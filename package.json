@@ -10,6 +10,7 @@
     "dev:mobile": "pnpm --filter mobile start",
     "dev:admin": "pnpm --filter admin dev",
     "storybook": "pnpm --filter @freshcart/ui storybook",
+    "deploy:storybook": "pnpm --filter @freshcart/ui deploy:storybook",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
@@ -18,12 +19,13 @@
     "e2e:admin": "pnpm --filter admin exec playwright test",
     "e2e:mobile": "maestro test apps/mobile/e2e",
     "a11y:contrast": "pnpm --filter @freshcart/ui a11y:contrast",
-    "gen:types": "supabase gen types typescript --local > packages/types/src/db.ts",
+    "gen:seed": "tsx scripts/gen-seed.ts",
+    "gen:types": "supabase gen types typescript --remote > packages/types/src/db.ts",
     "prepare": "husky"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs,cjs}": [
-      "eslint --fix --max-warnings=0",
+      "eslint --fix --max-warnings=0 --no-warn-ignored",
       "prettier --write"
     ],
     "*.{json,md,yml,yaml,css}": "prettier --write"
@@ -39,6 +41,7 @@
     "husky": "^9.1.7",
     "lint-staged": "^16.4.0",
     "prettier": "^3.10.3",
+    "supabase": "^3.6.0",
     "tsx": "^4.23.16",
     "turbo": "~2.11.14",
     "typescript": "~6.0.3",

@@ -73,7 +73,7 @@ const preset = {
     },
     borderRadius: mapValues(radius, px),
     extend: {
-      width: { sidebar: px(sizes.sidebar) },
+      width: { sidebar: px(sizes.sidebar), 'rail-card': px(sizes.railCard) },
       maxWidth: { content: px(sizes.content) },
       minWidth: { touch: px(sizes.touch) },
       minHeight: { touch: px(sizes.touch) },

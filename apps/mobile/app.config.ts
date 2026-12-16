@@ -53,6 +53,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         dark: { backgroundColor: NATIVE_COLORS.darkBg },
       },
     ],
+    // Native crash reporting and source-map upload in EAS builds. The upload needs
+    // SENTRY_AUTH_TOKEN (a CI/EAS secret, never in the repo); without it the build still
+    // succeeds, just without readable stack traces.
+    [
+      '@sentry/react-native/expo',
+      {
+        organization: process.env.SENTRY_ORG,
+        project: process.env.SENTRY_PROJECT_MOBILE,
+      },
+    ],
   ],
   experiments: {
     typedRoutes: true,

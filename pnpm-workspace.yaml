@@ -14,6 +14,9 @@ allowBuilds:
   esbuild: true
   # Ships prebuilt binaries; its script only builds from source as a fallback.
   '@parcel/watcher': false
+  # Binary comes from its per-platform optional package (@sentry/cli-win32-x64 etc.);
+  # the script only downloads one as a fallback.
+  '@sentry/cli': false
 
 overrides:
   # These plugins declare older eslint peers but their rules were verified to run on eslint 10

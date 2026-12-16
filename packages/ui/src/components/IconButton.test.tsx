@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { View } from 'react-native';
 
+import { colors } from '../tokens';
+
 import { IconButton } from './IconButton';
 
 const Heart = () => <View />;
@@ -20,6 +22,18 @@ describe('IconButton', () => {
       <IconButton icon={Heart} accessibilityLabel="Saved" onPress={jest.fn()} selected />,
     );
     expect(screen.getByRole('button', { name: 'Saved' })).toBeSelected();
+  });
+
+  it('draws the brand variant icon in on-brand unless a colour is given', async () => {
+    const Icon = jest.fn((_: { color?: string }) => <View />);
+    await render(
+      <>
+        <IconButton icon={Icon} accessibilityLabel="Add" onPress={jest.fn()} variant="brand" />
+        <IconButton icon={Icon} accessibilityLabel="Search" onPress={jest.fn()} />
+      </>,
+    );
+    const colorsUsed = Icon.mock.calls.map(([props]) => props.color);
+    expect(colorsUsed).toEqual([colors.light['on-brand'], colors.light.ink]);
   });
 
   it('pads smaller sizes to a 44 pt touch target', async () => {

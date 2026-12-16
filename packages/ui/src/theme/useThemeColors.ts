@@ -1,13 +1,12 @@
-import { useColorScheme } from 'react-native';
+import { colors, type ColorToken } from '../tokens';
 
-import { colors, type ColorScheme, type ColorToken } from '../tokens';
+import { useColorScheme } from './ColorSchemeProvider';
 
 /**
- * Hex values of the colour tokens for the current system scheme. For props that cannot take
- * a class name (icon `color`, `ActivityIndicator`, `android_ripple`); everything else uses
- * NativeWind classes.
+ * Hex values of the colour tokens for the current scheme (nearest `ColorSchemeProvider`, else
+ * the system). For props that cannot take a class name (icon `color`, `ActivityIndicator`,
+ * `android_ripple`); everything else uses NativeWind classes.
  */
 export function useThemeColors(): Readonly<Record<ColorToken, string>> {
-  const scheme: ColorScheme = useColorScheme() === 'dark' ? 'dark' : 'light';
-  return colors[scheme];
+  return colors[useColorScheme()];
 }

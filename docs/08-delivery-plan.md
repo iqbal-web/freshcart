@@ -35,11 +35,11 @@ gantt
 - [x] **FC-04** Expo app with Expo Router, NativeWind, Figtree font, light/dark theme
 - [x] **FC-05** Next.js admin with Tailwind using shared preset
 - [x] **FC-06** Tokens in `packages/ui` + Tailwind preset
-- [ ] **FC-07** Components: Button, IconButton, Chip, Badge, PriceTag, QuantityStepper, ProductCard, ListRow, Toast, Skeleton, EmptyState (+ stories, tests) — in progress: Button, IconButton, Chip, Badge, PriceTag done; stories with FC-08
-- [ ] **FC-08** Storybook (React Native web) deployed to Chromatic or Vercel
-- [ ] **FC-09** Supabase project + migrations 0001–0003 + seed (~300 products)
-- [ ] **FC-10** `pnpm gen:types`, zod schemas, mappers, query keys
-- [ ] **FC-11** Sentry in both apps
+- [x] **FC-07** Components: Button, IconButton, Chip, Badge, PriceTag, QuantityStepper, ProductCard, ListRow, Toast, Skeleton, EmptyState (+ stories, tests)
+- [x] **FC-08** Storybook (React Native web) deployed to Chromatic or Vercel — https://freshcart-storybook.vercel.app (`pnpm deploy:storybook`)
+- [x] **FC-09** Supabase project + migrations 0001–0003 + seed (~300 products) — hosted project (ADR-019), plus 0004 for advisor fixes
+- [x] **FC-10** `pnpm gen:types`, zod schemas, mappers, query keys
+- [ ] **FC-11** Sentry in both apps — wired in both apps (ADR-020); tick once a test event from each app reaches Sentry
 - [ ] **FC-12** pgTAP tests for RLS
 
 ## Phase 2 · Shop (weeks 3–4)

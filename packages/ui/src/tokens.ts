@@ -123,6 +123,8 @@ export const sizes = {
   iconButtonSm: 36,
   /** Cart count badge minimum width / height. */
   badge: 18,
+  /** ProductCard width in horizontal rails (deals, buy again). */
+  railCard: 160,
   /** Admin sidebar width. */
   sidebar: 240,
   /** Admin max content width. */
@@ -143,6 +145,8 @@ export const radius = {
 export const iconSize = {
   tab: 24,
   inline: 20,
+  /** EmptyState illustration. */
+  illustration: 40,
   strokeWidth: 2,
 } as const;
 

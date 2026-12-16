@@ -1,6 +1,5 @@
-import { colors, fontFamily, themeVars, type ColorScheme } from '@freshcart/ui/tokens';
+import { colors, fontFamily, type ColorScheme } from '@freshcart/ui/tokens';
 import { DarkTheme, DefaultTheme, type Theme } from 'expo-router';
-import { vars } from 'nativewind';
 
 /** Resolves React Native's colour scheme (which can be null or 'unspecified') to light or dark. */
 export function resolveColorScheme(scheme: string | null | undefined): ColorScheme {
@@ -30,12 +29,4 @@ export function navigationTheme(scheme: ColorScheme): Theme {
       heavy: { fontFamily: fontFamily.sans, fontWeight: '800' },
     },
   };
-}
-
-/**
- * NativeWind style that sets the `--fc-*` colour variables for a scheme. Applied on the root
- * view so every `bg-surface` / `text-ink` class resolves to the right value.
- */
-export function themeStyle(scheme: ColorScheme): ReturnType<typeof vars> {
-  return vars(themeVars(scheme));
 }

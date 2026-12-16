@@ -15,12 +15,19 @@ type Props = {
   accessibilityLabel: string;
   onPress: () => void;
   size?: IconButtonSize;
-  variant?: 'plain' | 'filled';
-  /** Icon colour token. */
+  /** plain: no fill; filled: surface disc (over images); brand: primary round action. */
+  variant?: 'plain' | 'filled' | 'brand';
+  /** Icon colour token. Defaults to on-brand for the brand variant, else ink. */
   color?: ColorToken;
   /** For toggles such as the wishlist heart. */
   selected?: boolean;
   disabled?: boolean;
+};
+
+const VARIANT: Record<NonNullable<Props['variant']>, string> = {
+  plain: 'bg-transparent',
+  filled: 'bg-surface',
+  brand: 'bg-brand',
 };
 
 const SIZE_CLASS: Record<IconButtonSize, string> = {
@@ -38,7 +45,7 @@ export function IconButton({
   onPress,
   size = 44,
   variant = 'plain',
-  color = 'ink',
+  color,
   selected,
   disabled = false,
 }: Props) {
@@ -55,11 +62,15 @@ export function IconButton({
       onPress={onPress}
       hitSlop={slop}
       className={`items-center justify-center overflow-hidden rounded-full ${SIZE_CLASS[size]} ${
-        variant === 'filled' ? 'bg-surface' : 'bg-transparent'
+        VARIANT[variant]
       } ${disabled ? 'opacity-50' : ''} ${pressedClassName}`}
       {...feedback}
     >
-      <Icon size={iconSize.inline} color={palette[color]} strokeWidth={iconSize.strokeWidth} />
+      <Icon
+        size={iconSize.inline}
+        color={palette[color ?? (variant === 'brand' ? 'on-brand' : 'ink')]}
+        strokeWidth={iconSize.strokeWidth}
+      />
     </Pressable>
   );
 }

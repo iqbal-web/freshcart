@@ -61,6 +61,7 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   { fg: 'on-accent', bg: 'accent', min: AA.text, use: 'Cart count and deal badge text' },
   { fg: 'warning', bg: 'surface', min: AA.text, use: 'Low stock text ("Only 3 left")' },
   { fg: 'offline-ink', bg: 'offline', min: AA.text, use: 'Offline banner text' },
+  { fg: 'surface', bg: 'ink', min: AA.text, use: 'Toast text and action (inverse)' },
 ];
 
 export type ContrastResult = ContrastPair & {

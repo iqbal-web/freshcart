@@ -129,3 +129,72 @@ Decision:
 - Lint: `react-native-a11y/has-accessibility-hint` is off (hints are optional per Apple and Material guidance; labels stay required), and `testing-library/no-await-sync-events` is off because RNTL 14 made `render` and `fireEvent` async.
 - `ui` tests run as two Jest projects: `*.test.ts` in Node, `*.test.tsx` under jest-expo.
 Consequences: Components are easy to test and translate. Callers write a little more (labels as props). Web code must import `@freshcart/ui/tokens` or `/tailwind-preset`, not the package root, which pulls in react-native.
+
+## ADR-016: React Native `Animated` for component motion until FC-43
+
+Status: accepted
+Context: Skeleton and Toast need light motion with reduce-motion support. Under jest-expo, Reanimated 4.7 runs its native initialisers even through its official mock (with the Worklets mock and resolver in place), so components using it cannot be tested without patching module resolution.
+Decision: `@freshcart/ui` uses React Native's built-in `Animated` (native driver) plus a `useReducedMotion` hook built on `AccessibilityInfo`. Reanimated stays installed (NativeWind needs it) and is revisited for the signature animations in FC-43.
+Consequences: Components are testable today and still respect reduce motion. Moving to Reanimated later needs a working Jest setup first.
+
+## ADR-017: NativeWind gotchas found in the first visual check
+
+Status: accepted
+Context: Running the mobile app on web (react-native-web) and screenshotting it showed problems that unit tests could not: NativeWind's web runtime throws when `darkMode` is `media`, and NativeWind does not apply `className` to `Animated.View`, so the Skeleton had no size or colour.
+Decision: `apps/mobile/tailwind.config.js` overrides `darkMode: 'class'`; native still follows the system scheme and colours come from `vars()` on the root view. The admin keeps `media`. In `@freshcart/ui`, animated components put classes on a plain `View` and animate only `opacity` on an inner or outer `Animated.View`, with token colours passed as styles where needed. `dark:` variants are avoided in `ui`; components read `useColorScheme()` instead.
+Consequences: The mobile app runs on iOS, Android and web. A screenshot check (headless Chrome against `expo start --web`) is worth repeating whenever shared components change.
+
+## ADR-018: Storybook setup for `@freshcart/ui`
+
+Status: accepted
+Context: FC-08 needs every `ui` component in a browsable library, in light and dark, with accessibility checks. The components are React Native and are styled with NativeWind.
+Decision:
+- Storybook 11 with `@storybook/react-native-web-vite`, with NativeWind's JSX runtime (`jsxImportSource: 'nativewind'`) and its packages transpiled. `packages/ui/tailwind.config.ts` uses the shared preset with `darkMode: 'class'`.
+- Each story renders twice, side by side, inside `ColorSchemeProvider` (light and dark), so one screenshot covers both schemes.
+- `addon-a11y` runs with `test: 'error'`: an accessibility violation fails the story.
+- `lucide-react-native` is aliased to `lucide-react` in Vite. They render the same icons with the same props, but the native package needs `react-native-svg`'s asset registry, which cannot run in Vite.
+- Stories pass all accessible labels as props, as apps do. Interactive stories (Chip filter, QuantityStepper, Toast, ProductCard shelves) hold their own state in a small named component.
+- Hosting: Vercel (static deploy of the built Storybook, project `freshcart-storybook`), chosen over Chromatic for FC-08. Chromatic visual diffs can be added later.
+Consequences: All 51 stories render in both schemes and are public at https://freshcart-storybook.vercel.app. Icons in Storybook come from a sibling package, so a lucide version bump must update both packages together.
+
+## ADR-019: Hosted Supabase and fixes to the documented schema (FC-09)
+
+Status: accepted
+Context: Local Supabase (`supabase start`) runs in Docker, and Docker cannot run on the development machine yet: hardware virtualisation is off in the BIOS. Reviewing the SQL in `docs/03-data-schema.md` for FC-09 also found a privilege escalation and a missing trigger.
+Decision:
+- **Hosted project.** Development uses a hosted Supabase project. The CLI is a root dev dependency (`pnpm exec supabase`). Migrations go in with `db push`, and `gen:types` uses `--remote`. Local Docker remains the target once virtualisation is available. The migrations do not depend on which one is used.
+- **Role guard.** The "own profile" policy lets a user update their own row, which included `role`: any shopper could make themselves admin. The `profiles_guard_role` trigger now rejects role changes unless the caller is an admin, or is a backend connection with no user (SQL editor, service role).
+- **Explicit table privileges.** 0002 revokes all table and sequence privileges from `anon` and `authenticated`, then grants only what the policies are written for. Profiles get no insert or delete (the signup trigger creates them), and coupons get nothing at all. RLS still decides which rows.
+- **Function privileges.** Postgres lets `PUBLIC` execute every new function. Trigger functions are revoked from all API roles. `place_order` is executable by `authenticated` only.
+- **Status trigger.** `orders_apply_status` implements the "Status transitions" section, which had no SQL. It rejects transitions not in the diagram. On `cancelled` it releases reservations and the slot; on `delivered` it deducts stock. It does not insert `order_events`, because callers already do (avoids duplicate events and duplicate pushes).
+- **`place_order` fixes.**
+  - It locks rows with `for update of i`, so only stock rows are locked, not the shopper's cart rows.
+  - A product with no inventory row, or an inactive product, now counts as out of stock. Before, both were skipped silently.
+  - Cash orders get a first event of `paid`, matching their real starting status.
+- **Seed.**
+  - `seed.sql` is generated by `scripts/gen-seed.ts` (deterministic): 299 products, 7 categories, 7 sample orders.
+  - Seed users have no password. The repo is public, so a seeded admin with a known password would be an open door. Real admins are promoted with one SQL line (`supabase/README.md`).
+- **Docs.** The doc's table count was corrected from 13 to 14.
+- **Advisor fixes (0004).** After the first push, `supabase db advisors` reported 46 warnings and no errors. 0004 fixes the three kinds that came from our SQL: `auth.uid()` and `is_admin()` now run once per query (wrapped in `select`); admin catalog policies are split per write action so reads run one policy; `is_admin` moved to a `private` schema the API does not expose. Four warnings remain, all expected: `place_order` is callable by signed-in users (it is the checkout), Supabase's own `rls_auto_enable` function (two warnings), and the leaked-password check, a dashboard setting that matters little with email-code sign-in.
+Consequences: The data layer is safer than specified, and the docs point to this ADR. Seeding and resetting run against the hosted project, so `db reset --remote` deletes real data there; it's fine for a portfolio dev project, never for production. pgTAP tests (FC-12) must cover the role guard and the transition trigger.
+
+## ADR-020: Sentry setup (FC-11)
+
+Status: accepted
+Context: Both apps need crash and performance reporting (docs/01 "Observability", the docs/10 performance budgets). Local development must not send events, and error reports must never carry shopper data.
+Decision:
+- **Off without a DSN.** Each app reads its DSN from a public env var (`EXPO_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`) and starts nothing when it is empty. The options live in a pure, unit-tested `sentryOptions()` in each app's `lib/sentry.ts`.
+- **Privacy.** `sendDefaultPii: false` everywhere: no IP addresses, cookies or request bodies. User context will be only an opaque id (FC-13).
+- **Sampling.** Every trace in development, 20% in builds.
+- **Mobile.**
+  - `Sentry.wrap` on the root layout.
+  - Render errors are reported through `wrapExpoRouterErrorBoundary` around Expo Router's `ErrorBoundary`.
+  - Metro uses `getSentryExpoConfig` (debug IDs for source maps), and the `@sentry/react-native/expo` config plugin handles native crashes and source-map upload in EAS builds.
+  - Navigation tracing uses `reactNavigationIntegration`, registered with `useNavigationContainerRef()`. Sentry's `expoRouterIntegration` is **not** used: in SDK 8.28 it reads `expo-router/build/global-state/router-store`, which expo-router 58 no longer has. Without that file it silently does nothing (Metro prints a harmless resolution warning for this lookup). Revisit when Sentry supports expo-router 58.
+- **Admin.**
+  - `instrumentation-client.ts` (browser) and `instrumentation.ts` (Node/Edge via `register()`, plus `onRequestError`).
+  - `app/global-error.tsx` for root-layout crashes.
+  - `withSentryConfig` comes from `@sentry/nextjs/config` (its v11 location), with telemetry off.
+- **Source maps.** They upload only when `SENTRY_AUTH_TOKEN` is set in CI, EAS or Vercel. Without it, builds still succeed.
+- **pnpm.** `@sentry/cli`'s install script is not allowed. Its binary comes from the per-platform optional package (`@sentry/cli-win32-x64` and others), which was verified to run.
+Consequences: Local work never reports. Readable stack traces need the auth token in each build environment. Navigation spans carry screen names from React Navigation rather than Expo Router's templated paths until the integration catches up.
