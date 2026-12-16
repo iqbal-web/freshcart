@@ -6,3 +6,6 @@ coverage/
 docs/
 CLAUDE.md
 README.md
+
+# Editor-extension runtime files (git-ignored by their own nested .gitignore).
+.github/modernize/

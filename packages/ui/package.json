@@ -5,12 +5,30 @@
   "type": "module",
   "main": "src/index.ts",
   "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens": "./src/tokens.ts",
+    "./tailwind-preset": "./src/tailwindPreset.ts"
+  },
   "scripts": {
     "lint": "eslint . --max-warnings=0",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "jest",
+    "a11y:contrast": "tsx scripts/contrast.ts"
   },
-  "dependencies": {},
+  "peerDependencies": {
+    "tailwindcss": "^3.4.0"
+  },
   "devDependencies": {
-    "@freshcart/config": "workspace:*"
+    "@babel/core": "^7.29.19",
+    "@babel/preset-env": "^7.29.17",
+    "@babel/preset-typescript": "^7.29.17",
+    "@freshcart/config": "workspace:*",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.20.8",
+    "babel-jest": "^30.5.2",
+    "jest": "^30.5.2",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^3.4.19"
   }
 }

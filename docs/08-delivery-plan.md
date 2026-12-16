@@ -34,7 +34,7 @@ gantt
 - [ ] **FC-03** GitHub Actions: lint, typecheck, test with Turbo cache
 - [ ] **FC-04** Expo app with Expo Router, NativeWind, Figtree font, light/dark theme
 - [ ] **FC-05** Next.js admin with Tailwind using shared preset
-- [ ] **FC-06** Tokens in `packages/ui` + Tailwind preset
+- [x] **FC-06** Tokens in `packages/ui` + Tailwind preset
 - [ ] **FC-07** Components: Button, IconButton, Chip, Badge, PriceTag, QuantityStepper, ProductCard, ListRow, Toast, Skeleton, EmptyState (+ stories, tests)
 - [ ] **FC-08** Storybook (React Native web) deployed to Chromatic or Vercel
 - [ ] **FC-09** Supabase project + migrations 0001–0003 + seed (~300 products)

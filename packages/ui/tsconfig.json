@@ -1,4 +1,7 @@
 {
   "extends": "@freshcart/config/tsconfig.base.json",
-  "include": ["src"]
+  "compilerOptions": {
+    "types": ["jest", "node"]
+  },
+  "include": ["src", "scripts"]
 }

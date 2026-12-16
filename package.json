@@ -17,6 +17,7 @@
     "format:check": "prettier --check .",
     "e2e:admin": "pnpm --filter admin exec playwright test",
     "e2e:mobile": "maestro test apps/mobile/e2e",
+    "a11y:contrast": "pnpm --filter @freshcart/ui a11y:contrast",
     "gen:types": "supabase gen types typescript --local > packages/types/src/db.ts",
     "prepare": "husky"
   },
@@ -38,6 +39,7 @@
     "husky": "^9.1.7",
     "lint-staged": "^16.4.0",
     "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
     "turbo": "^2.11.16",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.76.0"

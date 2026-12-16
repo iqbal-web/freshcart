@@ -4,7 +4,7 @@ FreshCart looks fresh, calm and fast: white or near-black surfaces, one confiden
 
 ## 1. Tokens
 
-Tokens live in `packages/ui/src/tokens.ts` and feed the shared Tailwind preset (`packages/config/tailwind-preset.js`) used by NativeWind and the admin.
+Tokens live in `packages/ui/src/tokens.ts` and feed the shared Tailwind preset (`@freshcart/ui/tailwind-preset`, see ADR-011) used by NativeWind and the admin.
 
 ### Colour
 
@@ -20,7 +20,8 @@ Tokens live in `packages/ui/src/tokens.ts` and feed the shared Tailwind preset (
 | `brand-deep` | `#0B5A2D` | `#0B5A2D` | Headers, splash |
 | `on-brand` | `#FFFFFF` | `#08140C` | Text/icons on `brand` |
 | `accent` | `#FF5A36` | `#FF5A36` | Deal badges, cart badge, favourite heart, destructive |
-| `warning` | `#B8741A` | `#D8891F` | Low stock |
+| `on-accent` | `#122017` | `#122017` | Text on `accent` fills (cart count, deal badge); see ADR-012 |
+| `warning` | `#9B6116` | `#D8891F` | Low stock text (darkened for AA, see ADR-012) |
 | `offline` | `#3B2A12` / text `#FFD79A` | same | Offline banner |
 
 Rules:
