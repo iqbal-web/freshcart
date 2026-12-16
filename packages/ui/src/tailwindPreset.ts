@@ -68,6 +68,8 @@ const preset = {
       touch: px(sizes.touch),
       'button-md': px(sizes.buttonMd),
       'button-lg': px(sizes.buttonLg),
+      'icon-sm': px(sizes.iconButtonSm),
+      badge: px(sizes.badge),
     },
     borderRadius: mapValues(radius, px),
     extend: {

@@ -95,3 +95,37 @@ Status: accepted
 Context: The `pnpm a11y:contrast` check (FC-06) found two light-mode failures against WCAG AA, which the PRD requires: `warning` `#B8741A` on white is 3.78:1 (low stock text needs 4.5:1), and the prototype's white text on `accent` (cart badge) is 3.10:1.
 Decision: Darken light `warning` to `#9B6116` (same hue, 4.5:1 or more on `surface`, `bg` and `surface-soft`). Add an `on-accent` token, `#122017` in both schemes (5.44:1), for text on `accent` fills; `accent` itself is unchanged.
 Consequences: The low stock label is slightly browner and the cart badge uses dark text on tomato red. Every new colour pair must be added to `CONTRAST_PAIRS` in `packages/ui/src/contrast.ts`; `pnpm test` fails if any pair is below AA. Note: `line` (about 1.3:1) is fine for dividers and card borders but not for input borders, which need 3:1; that is for FC-13 to resolve when the first input ships.
+
+## ADR-013: Mobile app setup details (FC-04)
+
+Status: accepted
+Context: Setting up Expo SDK 58 with NativeWind 4 in the monorepo turned up several constraints the docs do not cover.
+Decision:
+- Light/dark colours are applied on the root view with NativeWind `vars(themeVars(scheme))`, driven by `useColorScheme()`, as well as through the preset's `:root` variables. The explicit `vars()` path is documented NativeWind behaviour and does not depend on media-query support in native CSS.
+- Figtree is loaded with expo-font's multi-face family form (one `Figtree` family, weights 400/600/700/800), so `fontWeight` picks the face. Weights are imported from per-weight subpaths; the package root would bundle all 14 faces (about 560 KB).
+- `app.config.ts` cannot import workspace TypeScript (Expo's config loader does not transpile it), so its four native colours are literals checked against the tokens by `app.config.test.ts`.
+- `eslint-plugin-react-native-a11y` declares ESLint 8 as its peer; its rules were verified to work on ESLint 10, and a `:peer` override in `pnpm-workspace.yaml` records that.
+Consequences: Theming, fonts and lint work without forks or patches. When the a11y plugin or Expo's config loader changes, revisit the override and the mirrored colours.
+
+## ADR-014: Admin setup and strict release-age policy (FC-05)
+
+Status: accepted
+Context: Adding Next.js 16 turned up three issues. `create-next-app` now scaffolds Tailwind 4, but the shared preset is Tailwind 3.4 (ADR-011). `eslint-config-next` sets its own parser and enables only a few `jsx-a11y` rules. pnpm's built-in one-day `minimumReleaseAge` is lenient by default, so installing `next@16.5.2` (published the day before) silently added 19 entries to `minimumReleaseAgeExclude`.
+Decision:
+- The admin is hand-written instead of generated, on Tailwind 3.4 with the shared preset. `next/font` provides Figtree through `--font-figtree`, and the admin's Tailwind config points `font-sans` at that variable.
+- ESLint order is Next config, then `jsx-a11y` strict rules, then the shared base, so our parser and TypeScript rules win. The eslint-10 `:peer` overrides were extended after the rules were verified to fire.
+- `minimumReleaseAge: 1440` is set explicitly in `pnpm-workspace.yaml`, which makes the check strict: a version younger than a day fails to install instead of being exempted silently. The auto-added exemptions were removed, `next`/`eslint-config-next` were pinned to 16.5.1 and `turbo` to 2.11.14, and the lockfile was rebuilt from a fresh resolution that passes the policy.
+Consequences: Fewer surprise upgrades and a basic guard against hijacked fresh releases. Adding a package published within the last day fails; wait a day, or add a reviewed, version-pinned entry to `minimumReleaseAgeExclude`.
+
+## ADR-015: Component library rules (FC-07)
+
+Status: accepted
+Context: `@freshcart/ui` components are shared by every screen and must stay free of app concerns (i18n, data fetching) while enforcing accessibility.
+Decision:
+- No i18n inside `ui`. Every visible string and accessible name is a prop; TypeScript requires the ones that matter (`IconButton.accessibilityLabel`, `Badge` count label, `PriceTag.accessibilityLabel` when a compare-at price is shown). Apps pass `t('...')` values.
+- Icons are passed as components (`icon={Heart}`) matching `{ size, color, strokeWidth }`, so `ui` does not depend on an icon library.
+- Platform press feedback lives in one helper (`pressFeedback`): ripple on Android, opacity on iOS.
+- Sizes from the guidelines that are off the spacing scale become named tokens (`icon-sm` 36, `badge` 18) instead of arbitrary `[36px]` classes.
+- Lint: `react-native-a11y/has-accessibility-hint` is off (hints are optional per Apple and Material guidance; labels stay required), and `testing-library/no-await-sync-events` is off because RNTL 14 made `render` and `fireEvent` async.
+- `ui` tests run as two Jest projects: `*.test.ts` in Node, `*.test.tsx` under jest-expo.
+Consequences: Components are easy to test and translate. Callers write a little more (labels as props). Web code must import `@freshcart/ui/tokens` or `/tailwind-preset`, not the package root, which pulls in react-native.

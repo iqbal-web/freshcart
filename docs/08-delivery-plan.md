@@ -32,10 +32,10 @@ gantt
 - [x] **FC-01** Init pnpm + Turborepo monorepo with `apps/mobile`, `apps/admin`, `packages/{ui,api,types,config}` (apps scaffolded by FC-04 / FC-05)
 - [x] **FC-02** Shared tsconfig (strict), ESLint, Prettier, Husky + lint-staged
 - [ ] **FC-03** GitHub Actions: lint, typecheck, test with Turbo cache
-- [ ] **FC-04** Expo app with Expo Router, NativeWind, Figtree font, light/dark theme
-- [ ] **FC-05** Next.js admin with Tailwind using shared preset
+- [x] **FC-04** Expo app with Expo Router, NativeWind, Figtree font, light/dark theme
+- [x] **FC-05** Next.js admin with Tailwind using shared preset
 - [x] **FC-06** Tokens in `packages/ui` + Tailwind preset
-- [ ] **FC-07** Components: Button, IconButton, Chip, Badge, PriceTag, QuantityStepper, ProductCard, ListRow, Toast, Skeleton, EmptyState (+ stories, tests)
+- [ ] **FC-07** Components: Button, IconButton, Chip, Badge, PriceTag, QuantityStepper, ProductCard, ListRow, Toast, Skeleton, EmptyState (+ stories, tests) — in progress: Button, IconButton, Chip, Badge, PriceTag done; stories with FC-08
 - [ ] **FC-08** Storybook (React Native web) deployed to Chromatic or Vercel
 - [ ] **FC-09** Supabase project + migrations 0001–0003 + seed (~300 products)
 - [ ] **FC-10** `pnpm gen:types`, zod schemas, mappers, query keys

@@ -119,6 +119,10 @@ export const sizes = {
   buttonMd: 44,
   /** `Button` size lg (primary sticky footers). */
   buttonLg: 54,
+  /** `IconButton` small size; keeps a 44 pt target via hitSlop. */
+  iconButtonSm: 36,
+  /** Cart count badge minimum width / height. */
+  badge: 18,
   /** Admin sidebar width. */
   sidebar: 240,
   /** Admin max content width. */

@@ -17,18 +17,29 @@
     "a11y:contrast": "tsx scripts/contrast.ts"
   },
   "peerDependencies": {
-    "tailwindcss": "^3.4.0"
+    "tailwindcss": "^3.4.0",
+    "react": ">=19.3.0",
+    "react-native": ">=0.88.0",
+    "nativewind": "^4.2.0"
   },
   "devDependencies": {
     "@babel/core": "^7.29.19",
-    "@babel/preset-env": "^7.29.17",
-    "@babel/preset-typescript": "^7.29.17",
     "@freshcart/config": "workspace:*",
+    "@testing-library/react-native": "^14.1.1",
     "@types/jest": "^30.0.0",
     "@types/node": "^22.20.8",
+    "@types/react": "~19.3.4",
     "babel-jest": "^30.5.2",
+    "babel-preset-expo": "~58.0.30",
     "jest": "^30.5.2",
+    "jest-expo": "~58.0.16",
+    "nativewind": "^4.2.7",
     "postcss": "^8.5.35",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-reanimated": "4.7.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-worklets": "0.13.0",
     "tailwindcss": "^3.4.19"
   }
 }

@@ -34,12 +34,22 @@ describe('tailwind preset', () => {
   });
 
   it('exposes spacing, radius and touch-target tokens', async () => {
-    const css = await generate(['p-4', 'px-gutter', 'rounded-xl', 'min-h-touch', 'h-button-lg']);
+    const css = await generate([
+      'p-4',
+      'px-gutter',
+      'rounded-xl',
+      'min-h-touch',
+      'h-button-lg',
+      'h-icon-sm',
+      'min-w-badge',
+    ]);
     expect(css).toContain('padding: 16px');
     expect(css).toMatch(/padding-left: 16px;\s*padding-right: 16px/);
     expect(css).toContain('border-radius: 20px');
     expect(css).toContain('min-height: 44px');
     expect(css).toContain('height: 54px');
+    expect(css).toContain('height: 36px');
+    expect(css).toContain('min-width: 18px');
   });
 
   it('does not generate values outside the tokens', async () => {
