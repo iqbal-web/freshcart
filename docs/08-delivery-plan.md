@@ -1,0 +1,102 @@
+# 08 · Delivery plan
+
+Ten weeks at about 12–15 hours a week, with a working paid test order by the end of week 6. Tick tickets as they merge. If time runs short, cut admin charts and push notifications before anything in Shop or Checkout.
+
+```mermaid
+gantt
+  title FreshCart roadmap
+  dateFormat  X
+  axisFormat Week %s
+  section Foundations
+  Monorepo, CI, tokens, schema    :a1, 1, 2w
+  section Shop
+  Auth, catalog, search, cart     :a2, after a1, 2w
+  section Checkout
+  Address, slots, Stripe, tracking:a3, after a2, 2w
+  section Account and admin
+  Account, wishlist, admin        :a4, after a3, 2w
+  section Polish and ship
+  A11y, perf, E2E, release        :a5, after a4, 2w
+```
+
+## Gates
+
+| Gate | When | Criteria |
+| --- | --- | --- |
+| G1 Design system v1 | End of week 2 | Tokens + 10 components in Storybook, CI green, schema migrated with seed |
+| G2 MVP order flow | End of week 6 | Test card order paid end to end on Android and iOS; tracking updates live |
+| G3 Public demo | End of week 10 | APK + TestFlight/Expo link, admin on Vercel, README, video, case study |
+
+## Phase 1 · Foundations (weeks 1–2)
+
+- [x] **FC-01** Init pnpm + Turborepo monorepo with `apps/mobile`, `apps/admin`, `packages/{ui,api,types,config}` (apps scaffolded by FC-04 / FC-05)
+- [x] **FC-02** Shared tsconfig (strict), ESLint, Prettier, Husky + lint-staged
+- [ ] **FC-03** GitHub Actions: lint, typecheck, test with Turbo cache
+- [ ] **FC-04** Expo app with Expo Router, NativeWind, Figtree font, light/dark theme
+- [ ] **FC-05** Next.js admin with Tailwind using shared preset
+- [ ] **FC-06** Tokens in `packages/ui` + Tailwind preset
+- [ ] **FC-07** Components: Button, IconButton, Chip, Badge, PriceTag, QuantityStepper, ProductCard, ListRow, Toast, Skeleton, EmptyState (+ stories, tests)
+- [ ] **FC-08** Storybook (React Native web) deployed to Chromatic or Vercel
+- [ ] **FC-09** Supabase project + migrations 0001–0003 + seed (~300 products)
+- [ ] **FC-10** `pnpm gen:types`, zod schemas, mappers, query keys
+- [ ] **FC-11** Sentry in both apps
+- [ ] **FC-12** pgTAP tests for RLS
+
+## Phase 2 · Shop (weeks 3–4)
+
+- [ ] **FC-13** Auth: Welcome screen, sign up form (RHF + zod), email OTP sign-in, 6-box code input with paste and resend timer, guest mode, sign-in gates with return-to-intent, SecureStore session, auth gate in root layout (US-A1 to US-A8)
+- [ ] **FC-14** Tab layout (Home, Search, Cart, Orders, Account) with iOS/Android styles
+- [ ] **FC-15** Home: address chip, search entry, category chips, deals rail, buy-again rail, popular grid, skeletons
+- [ ] **FC-16** Search: debounced full-text query, category filter, sort, infinite scroll, empty state
+- [ ] **FC-17** Product detail with stock state, stepper, add to cart
+- [ ] **FC-18** Cart query + optimistic `useSetCartQty` with stock rollback
+- [ ] **FC-19** Cart screen: lines, remove with Undo, free-delivery progress, coupon, totals
+- [ ] **FC-20** Query persistence (MMKV) + offline mutation queue + offline/sync banner
+- [ ] **FC-21** i18n setup with English and Bangla for all Phase 2 strings
+
+## Phase 3 · Checkout (weeks 5–6)
+
+- [ ] **FC-22** Addresses: list, add with map pin, set default
+- [ ] **FC-23** Checkout state machine + persisted draft + step indicator
+- [ ] **FC-24** Slot picker (days, slots, full state) with live availability
+- [ ] **FC-25** Edge fn `place-order` + `place_order` RPC + error mapping
+- [ ] **FC-26** Stripe PaymentSheet (test) + `stripe-webhook` (idempotent)
+- [ ] **FC-27** Tracking screen: timeline, ETA, Realtime subscription
+- [ ] **FC-28** Push notifications: token registration, `notify` function, settings toggle
+- [ ] **FC-29** Maestro `checkout.yaml` green on Android emulator in CI
+
+## Phase 4 · Account, wishlist and admin (weeks 7–8)
+
+- [ ] **FC-30** Order history (infinite), order details with snapshot prices, reorder with unavailable list
+- [ ] **FC-31** Wishlist: heart on cards, wishlist screen, price-dropped badge, add all to cart
+- [ ] **FC-32** Account: profile, counts, menus, notifications toggle, language switch, help, sign out
+- [ ] **FC-33** Back button rules for stacks opened from Account
+- [ ] **FC-34** Admin auth (role check) and layout with sidebar
+- [ ] **FC-35** Admin orders kanban with Realtime and status moves
+- [ ] **FC-36** Admin inventory table (TanStack Table) with inline stock edit
+- [ ] **FC-37** Admin product CRUD with image upload to Storage
+- [ ] **FC-38** Admin sales chart (orders and revenue by hour, today)
+- [ ] **FC-39** Playwright flows green in CI
+
+## Phase 5 · Polish and ship (weeks 9–10)
+
+- [ ] **FC-40** VoiceOver + TalkBack pass on every screen; fix findings
+- [ ] **FC-41** Dynamic Type 200% pass; Bangla length pass
+- [ ] **FC-42** Performance: Flashlight scroll test, start-time trace, bundle budget in CI
+- [ ] **FC-43** Motion polish (badge bump, stepper, timeline) with reduce-motion support
+- [ ] **FC-44** Maestro `sign-in.yaml`, `reorder.yaml`
+- [ ] **FC-45** EAS Build profiles, Android APK release, iOS TestFlight or Expo Go link
+- [ ] **FC-46** EAS Update channels (preview, production)
+- [ ] **FC-47** README with GIFs, architecture diagram, 3-command run
+- [ ] **FC-48** 2-minute walkthrough video
+- [ ] **FC-49** Case study post on portfolio: problem, decisions, trade-offs, metrics
+- [ ] **FC-50** CI badges (build, tests, coverage)
+
+## Portfolio deliverables
+
+- [ ] Public GitHub monorepo
+- [ ] Android APK on GitHub Releases + iOS TestFlight / Expo Go link
+- [ ] Live admin on Vercel with read-only demo login
+- [ ] Storybook deployed
+- [ ] Walkthrough video
+- [ ] Case study on the portfolio site

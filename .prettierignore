@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+prototype/
+coverage/
+.turbo/
+# Hand-written project docs: keep their formatting as authored.
+docs/
+CLAUDE.md
+README.md

@@ -1,0 +1,128 @@
+# 04 · API contracts
+
+All data access goes through `packages/api`. Screens never import the Supabase client directly.
+
+## Query keys
+
+Defined once in `packages/api/src/keys.ts`:
+
+```ts
+export const qk = {
+  categories: () => ['categories'] as const,
+  products: (f: ProductFilter) => ['products', f] as const,
+  product: (id: string) => ['product', id] as const,
+  cart: () => ['cart'] as const,
+  favorites: () => ['favorites'] as const,
+  slots: (day: string) => ['slots', day] as const,
+  addresses: () => ['addresses'] as const,
+  orders: () => ['orders'] as const,
+  order: (id: string) => ['order', id] as const,
+  orderEvents: (id: string) => ['order', id, 'events'] as const,
+  profile: () => ['profile'] as const,
+};
+```
+
+## Shared zod schemas (`packages/types`)
+
+```ts
+export const Money = z.number().int().nonnegative();          // cents
+
+export const Product = z.object({
+  id: z.string().uuid(),
+  categoryId: z.string().uuid(),
+  name: z.string(),
+  slug: z.string(),
+  unit: z.string(),
+  priceCents: Money,
+  compareAtCents: Money.nullable(),
+  imageUrl: z.string().url().nullable(),
+  available: z.number().int(),                                 // stock - reserved
+});
+export type Product = z.infer<typeof Product>;
+
+export const ProductFilter = z.object({
+  q: z.string().trim().max(60).default(''),
+  category: z.string().default('all'),
+  sort: z.enum(['popular', 'price_asc', 'price_desc']).default('popular'),
+  cursor: z.number().int().default(0),
+});
+
+export const CartLine = z.object({ productId: z.string().uuid(), qty: z.number().int().min(1).max(99) });
+
+export const PlaceOrderInput = z.object({
+  addressId: z.string().uuid(),
+  slotId: z.string().uuid(),
+  coupon: z.string().trim().toUpperCase().max(20).optional(),
+  payMethod: z.enum(['card', 'cash']),
+});
+export const PlaceOrderResult = z.object({
+  orderId: z.string().uuid(),
+  orderNumber: z.string(),
+  totalCents: Money,
+  clientSecret: z.string().nullable(),       // null for cash
+});
+
+export const OrderStatus = z.enum(['pending_payment','paid','picking','out_for_delivery','delivered','cancelled']);
+```
+
+DB row types are generated with `supabase gen types typescript` into `packages/types/src/db.ts`. Mappers in `packages/api/src/mappers.ts` convert snake_case rows to the camelCase schemas above and parse them with zod.
+
+## Hooks
+
+| Hook | Kind | Source | Notes |
+| --- | --- | --- | --- |
+| `useCategories()` | query | `categories` | staleTime 1 h |
+| `useProducts(filter)` | infinite query | `products` + `inventory` view | page size 24; full-text via `search @@ websearch_to_tsquery` |
+| `useProduct(id)` | query | `products` | initialData from list cache |
+| `useCart()` | query | `cart_items` join `products` | persisted |
+| `useCartTotals()` | derived | `useCart` + coupon store | pure function `computeTotals()` in `features/cart/logic` |
+| `useSetCartQty()` | mutation | upsert/delete `cart_items` | optimistic; rollback on `out_of_stock` |
+| `useFavorites()` / `useToggleFavorite()` | query / mutation | `favorites` | optimistic |
+| `useMoveAllToCart()` | mutation | batch upsert | one request |
+| `useSlots(day)` | query | `delivery_slots` | staleTime 30 s; refetch on focus |
+| `useAddresses()` | query | `addresses` | |
+| `usePlaceOrder()` | mutation | Edge fn `place-order` | never optimistic; disabled offline |
+| `useOrders()` | infinite query | `orders` | cursor on `created_at` |
+| `useOrder(id)` | query | `orders` + `order_items` | |
+| `useOrderEvents(id)` | query + realtime | `order_events` | subscribes channel `order:{id}`, appends to cache |
+| `useReorder()` | mutation | Edge fn or RPC | returns `{ added, unavailable[] }` |
+| `useProfile()` / `useUpdateProfile()` | query / mutation | `profiles` | notifications, locale |
+
+## Edge Functions
+
+### `POST /functions/v1/place-order`
+
+Auth: user JWT. Body: `PlaceOrderInput`. Calls `rpc('place_order')` with the user's JWT, then creates a Stripe PaymentIntent for card payments and inserts a `payments` row.
+
+| Status | Body |
+| --- | --- |
+| 200 | `PlaceOrderResult` |
+| 400 | `{ code: 'validation', issues }` |
+| 409 | `{ code: 'out_of_stock', items: string[] }` · `{ code: 'slot_unavailable' }` · `{ code: 'coupon_invalid' }` · `{ code: 'cart_empty' }` |
+| 401 | `{ code: 'not_authenticated' }` |
+
+### `POST /functions/v1/stripe-webhook`
+
+Auth: Stripe signature. Handles `payment_intent.succeeded` (order → `paid`, event row, push) and `payment_intent.payment_failed` (payment status only). Idempotent on `stripe_intent_id`.
+
+### `POST /functions/v1/notify`
+
+Triggered by a database webhook on `order_events` insert. Sends Expo push to `profiles.push_token` when `notify_orders` is true.
+
+## Error handling contract
+
+- Every API error becomes an `AppError { code, message, retryable }` in `packages/api/src/errors.ts`.
+- `retryable` errors (network, 5xx) retry up to 3 times with backoff; 4xx never retry.
+- UI maps `code` to a translated message key: `errors.out_of_stock`, `errors.slot_unavailable`, ...
+
+## Realtime
+
+```ts
+supabase.channel(`order:${id}`)
+  .on('postgres_changes',
+      { event: 'INSERT', schema: 'public', table: 'order_events', filter: `order_id=eq.${id}` },
+      (p) => queryClient.setQueryData(qk.orderEvents(id), (old = []) => [...old, mapEvent(p.new)]))
+  .subscribe();
+```
+
+Admin subscribes to `orders` (all) to update the kanban live.
