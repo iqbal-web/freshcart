@@ -47,6 +47,13 @@ export const Product = z.object({
 });
 export type Product = z.infer<typeof Product>;
 
+/** Product detail screen (US-03): the card fields plus description and category name. */
+export const ProductDetail = Product.extend({
+  description: z.string().nullable(),
+  categoryName: z.string().nullable(),
+});
+export type ProductDetail = z.infer<typeof ProductDetail>;
+
 export const ProductFilter = z.object({
   q: z.string().trim().max(60).default(''),
   category: z.string().default('all'),

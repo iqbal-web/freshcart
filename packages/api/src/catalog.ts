@@ -3,14 +3,17 @@
  * `*_SELECT` string and parses rows through the mappers, so the zod schemas guard the boundary.
  * Row visibility is RLS's job: shoppers only ever receive active products and their own orders.
  */
-import type { Category, Product, ProductFilter } from '@freshcart/types';
+import type { Category, Product, ProductDetail, ProductFilter } from '@freshcart/types';
 
 import {
   CATEGORY_SELECT,
   type CategoryRow,
   mapCategory,
   mapProduct,
+  mapProductDetail,
+  PRODUCT_DETAIL_SELECT,
   PRODUCT_SELECT,
+  type ProductDetailRow,
   type ProductRow,
 } from './mappers';
 
@@ -159,4 +162,21 @@ export async function fetchProducts(
     nextCursor: items.length === PRODUCTS_PAGE_SIZE ? filter.cursor + PRODUCTS_PAGE_SIZE : null,
     total: isFirstPage ? (result.count ?? null) : null,
   };
+}
+
+/**
+ * One product for the detail screen (FC-17, US-03), or null when it does not exist or is no
+ * longer sold (RLS hides inactive products from shoppers).
+ */
+export async function fetchProduct(
+  client: FreshCartClient,
+  id: string,
+): Promise<ProductDetail | null> {
+  const result = await client
+    .from('products')
+    .select(PRODUCT_DETAIL_SELECT)
+    .eq('id', id)
+    .maybeSingle();
+  if (result.error) throw new CatalogError('product', result.error);
+  return result.data ? mapProductDetail(result.data as ProductDetailRow) : null;
 }

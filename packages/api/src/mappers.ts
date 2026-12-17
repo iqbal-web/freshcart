@@ -15,6 +15,7 @@ import {
   OrderDetail,
   OrderEvent,
   Product,
+  ProductDetail,
   Profile,
   Slot,
   type Database,
@@ -66,6 +67,17 @@ export const mapProduct = (r: ProductRow): Product =>
     imageUrl: r.image_url,
     // No inventory row means nothing to sell (place_order treats it the same way).
     available: r.inventory ? Math.max(0, r.inventory.stock_qty - r.inventory.reserved_qty) : 0,
+  });
+
+export const PRODUCT_DETAIL_SELECT = `${PRODUCT_SELECT}, description, category:categories(name)`;
+export type ProductDetailRow = ProductRow &
+  Pick2<'products', 'description'> & { category: Pick2<'categories', 'name'> | null };
+
+export const mapProductDetail = (r: ProductDetailRow): ProductDetail =>
+  ProductDetail.parse({
+    ...mapProduct(r),
+    description: r.description,
+    categoryName: r.category?.name ?? null,
   });
 
 // --- Cart and favorites -------------------------------------------------------------------

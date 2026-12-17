@@ -6,11 +6,12 @@ import {
   fetchCategories,
   fetchDeals,
   fetchPopular,
+  fetchProduct,
   fetchProducts,
   PRODUCTS_PAGE_SIZE,
   toPrefixQuery,
 } from './catalog';
-import { CATEGORY_SELECT, PRODUCT_SELECT, type ProductRow } from './mappers';
+import { CATEGORY_SELECT, PRODUCT_DETAIL_SELECT, PRODUCT_SELECT, type ProductRow } from './mappers';
 
 const CAT_ID = '00000000-0000-4000-8000-0000000000c1';
 
@@ -200,5 +201,38 @@ describe('fetchProducts', () => {
   it('throws a CatalogError when PostgREST fails', async () => {
     const { client } = fakeQueryClient({ data: null, error: { message: 'boom' } });
     await expect(fetchProducts(client, filter())).rejects.toBeInstanceOf(CatalogError);
+  });
+});
+
+describe('fetchProduct', () => {
+  it('reads one product with its description and category', async () => {
+    const { client, calls } = fakeQueryClient({
+      data: { ...productRow(id(7)), description: 'Sweet and ripe.', category: { name: 'Fruit' } },
+      error: null,
+    });
+    const product = await fetchProduct(client, id(7));
+
+    expect(calls).toEqual([
+      ['from', 'products'],
+      ['select', PRODUCT_DETAIL_SELECT],
+      ['eq', 'id', id(7)],
+      ['maybeSingle'],
+    ]);
+    expect(product).toMatchObject({
+      id: id(7),
+      description: 'Sweet and ripe.',
+      categoryName: 'Fruit',
+      available: 8,
+    });
+  });
+
+  it('is null when the product is gone or hidden', async () => {
+    const { client } = fakeQueryClient({ data: null, error: null });
+    await expect(fetchProduct(client, id(7))).resolves.toBeNull();
+  });
+
+  it('throws a CatalogError when PostgREST fails', async () => {
+    const { client } = fakeQueryClient({ data: null, error: { message: 'boom' } });
+    await expect(fetchProduct(client, id(7))).rejects.toBeInstanceOf(CatalogError);
   });
 });

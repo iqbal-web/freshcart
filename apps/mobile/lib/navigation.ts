@@ -14,3 +14,15 @@ export const tabRootScreenOptions: NativeStackNavigationOptions = {
   headerShadowVisible: false,
   headerLargeTitleShadowVisible: false,
 };
+
+/**
+ * Screens pushed over the tabs (Product, Order details, Checkout…): a header with the platform
+ * back button (iOS "‹ Back", Android ←). The root stack hides headers, so these opt back in.
+ */
+export const pushedScreenOptions: NativeStackNavigationOptions = {
+  headerShown: true,
+  headerBackTitle: 'Back',
+  headerTitleAlign: tabRootHeader.titleAlign,
+  headerTitleStyle: tabRootHeader.titleStyle,
+  headerShadowVisible: false,
+};

@@ -48,7 +48,7 @@ gantt
 - [x] **FC-14** Tab layout (Home, Search, Cart, Orders, Account) with iOS/Android styles — ADR-026; cart badge joins in FC-18
 - [x] **FC-15** Home: address chip, search entry, category chips, deals rail, buy-again rail, popular grid, skeletons — ADR-027; address picker with saved addresses, offline cache in FC-20
 - [x] **FC-16** Search: debounced full-text query, category filter, sort, infinite scroll, empty state — ADR-028
-- [ ] **FC-17** Product detail with stock state, stepper, add to cart
+- [x] **FC-17** Product detail with stock state, stepper, add to cart — ADR-029; the cart mutation behind the buttons arrives in FC-18
 - [ ] **FC-18** Cart query + optimistic `useSetCartQty` with stock rollback
 - [ ] **FC-19** Cart screen: lines, remove with Undo, free-delivery progress, coupon, totals
 - [ ] **FC-20** Query persistence (MMKV) + offline mutation queue + offline/sync banner

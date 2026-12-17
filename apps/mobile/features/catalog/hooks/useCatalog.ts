@@ -7,10 +7,18 @@ import {
   fetchCategories,
   fetchDeals,
   fetchPopular,
+  fetchProduct,
   fetchProducts,
   qk,
 } from '@freshcart/api';
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+
+import { findCachedProduct } from '../logic/cachedProduct';
 
 import type { SearchFilter } from '../logic/searchParams';
 
@@ -54,5 +62,22 @@ export function useProducts(filter: SearchFilter) {
     initialPageParam: 0,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * One product for the detail screen. A product the lists already loaded shows at once as
+ * placeholder data (no description yet); `isPlaceholderData` tells the screen which parts wait.
+ * `data` is null when the product no longer exists or is hidden.
+ */
+export function useProduct(id: string) {
+  const client = useQueryClient();
+  return useQuery({
+    queryKey: qk.product(id),
+    queryFn: () => fetchProduct(supabase, id),
+    placeholderData: () => {
+      const cached = findCachedProduct(client, id);
+      return cached ? { ...cached, description: null, categoryName: null } : undefined;
+    },
   });
 }

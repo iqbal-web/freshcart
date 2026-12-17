@@ -1,0 +1,175 @@
+import {
+  EmptyState,
+  IconButton,
+  iconSize,
+  PriceTag,
+  Skeleton,
+  spacing,
+  useThemeColors,
+} from '@freshcart/ui';
+import { Image } from 'expo-image';
+import { Stack, useRouter } from 'expo-router';
+import { CloudOff, Heart, PackageX, ShoppingBasket } from 'lucide-react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useProduct } from '../hooks/useCatalog';
+import { cardLabels } from '../logic/productCard';
+import { stockStatus } from '../logic/stock';
+
+import { ProductCartControls } from './ProductCartControls';
+
+import type { ReactNode } from 'react';
+
+import { useRequireAuth } from '@/features/auth/useRequireAuth';
+import { showToast } from '@/features/feedback/toastStore';
+
+/**
+ * Product detail (FC-17, US-03): image, name, unit, price with compare-at price, stock state,
+ * description, wishlist heart and cart controls. A product from a list shows at once; the
+ * description follows. Cart (FC-18) and wishlist (FC-31) are wired here as they land.
+ */
+export function ProductDetailScreen({ id }: { id: string }) {
+  const router = useRouter();
+  const palette = useThemeColors();
+  const insets = useSafeAreaInsets();
+  const requireAuth = useRequireAuth();
+  const query = useProduct(id);
+  const product = query.data;
+
+  if (product === null) {
+    return (
+      <Centered>
+        <EmptyState
+          icon={PackageX}
+          title="This product is no longer available"
+          body="It may have sold out for good or been removed."
+          action={{ label: 'Back to shopping', onPress: () => router.navigate('/') }}
+        />
+      </Centered>
+    );
+  }
+  if (!product) {
+    return query.isError ? (
+      <Centered>
+        <EmptyState
+          icon={CloudOff}
+          title="Couldn't load this product"
+          body="Check your connection and try again."
+          action={{ label: 'Try again', onPress: () => void query.refetch() }}
+        />
+      </Centered>
+    ) : (
+      <View
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel="Loading product"
+        className="flex-1 gap-4 bg-surface"
+      >
+        <Skeleton className="aspect-square w-full rounded-none" />
+        <View className="gap-3 px-gutter">
+          <Skeleton shape="text" className="w-3/4" />
+          <Skeleton shape="text" className="w-1/3" />
+        </View>
+      </View>
+    );
+  }
+
+  const labels = cardLabels(product);
+  const stock = stockStatus(product.available);
+  const comingSoon = (what: string) => showToast({ message: `${what} is coming soon` });
+  const meta = [product.unit, product.categoryName].filter(Boolean).join(' · ');
+
+  return (
+    <View className="flex-1 bg-surface">
+      <Stack.Screen options={{ title: product.name }} />
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName="gap-4 pb-6">
+        <View className="aspect-square items-center justify-center bg-surface-soft">
+          {product.imageUrl ? (
+            <Image
+              source={{ uri: product.imageUrl }}
+              style={StyleSheet.absoluteFill}
+              contentFit="contain"
+              accessibilityLabel={product.name}
+              accessibilityIgnoresInvertColors
+            />
+          ) : (
+            <ShoppingBasket
+              size={iconSize.illustration}
+              color={palette['ink-muted']}
+              strokeWidth={iconSize.strokeWidth}
+              accessibilityElementsHidden
+            />
+          )}
+          <View className="absolute right-3 top-3">
+            <IconButton
+              icon={Heart}
+              accessibilityLabel={labels.favourite}
+              variant="filled"
+              color="ink-muted"
+              selected={false}
+              onPress={() => {
+                if (requireAuth({ pathname: '/product/[id]', params: { id } })) {
+                  comingSoon('The wishlist');
+                }
+              }}
+            />
+          </View>
+        </View>
+
+        <View className="gap-3 px-gutter">
+          <View className="gap-1">
+            <Text accessibilityRole="header" className="font-sans text-title text-ink">
+              {product.name}
+            </Text>
+            {meta ? <Text className="font-sans text-caption text-ink-muted">{meta}</Text> : null}
+          </View>
+          {product.compareAtCents === null ? (
+            <PriceTag cents={product.priceCents} size="lg" />
+          ) : (
+            <PriceTag
+              cents={product.priceCents}
+              compareAtCents={product.compareAtCents}
+              accessibilityLabel={labels.price}
+              size="lg"
+            />
+          )}
+          <View className="flex-row items-center gap-2">
+            <View
+              className="h-2 w-2 rounded-full"
+              style={{ backgroundColor: palette[stock.color] }}
+            />
+            <Text className="font-sans text-label" style={{ color: palette[stock.color] }}>
+              {stock.label}
+            </Text>
+          </View>
+          {query.isPlaceholderData ? (
+            <View accessibilityLabel="Loading description" className="gap-2">
+              <Skeleton shape="text" className="w-full" />
+              <Skeleton shape="text" className="w-2/3" />
+            </View>
+          ) : product.description ? (
+            <Text className="font-sans text-body text-ink-muted">{product.description}</Text>
+          ) : null}
+        </View>
+      </ScrollView>
+
+      <View
+        className="border-t border-line bg-surface px-gutter pt-3"
+        style={{ paddingBottom: insets.bottom + spacing[3] }}
+      >
+        <ProductCartControls
+          product={product}
+          quantity={0}
+          onAdd={() => comingSoon('Adding to cart')}
+          onChangeQuantity={() => comingSoon('Adding to cart')}
+          onViewCart={() => router.navigate('/cart')}
+        />
+      </View>
+    </View>
+  );
+}
+
+function Centered({ children }: { children: ReactNode }) {
+  return <View className="flex-1 justify-center bg-surface px-gutter">{children}</View>;
+}

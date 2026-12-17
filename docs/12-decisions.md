@@ -313,3 +313,14 @@ Decision:
 - **New `SearchField` in `@freshcart/ui`**: search role, leading icon, clear button. The placeholder is not used as the label.
 - **Previous results stay on screen** while the next query loads (`keepPreviousData`); the skeleton shows on first load only.
 Consequences: Search ranks by the chosen sort, not by text relevance. Relevance ranking would need an RPC with `ts_rank`; revisit if the catalog grows.
+
+## ADR-029: Product detail (FC-17)
+
+Status: accepted
+Context: US-03 lists image, name, unit, price and compare-at price, stock state ("Only N left" at 6 or fewer), description, stepper and wishlist heart. The cart mutation is FC-18 and the wishlist is FC-31.
+Decision:
+- **New `ProductDetail` schema** (`Product` plus `description` and `categoryName`) and `fetchProduct`, which returns `null` for a missing or hidden product, so the screen can say "no longer available" instead of showing an error.
+- **`placeholderData`, not `initialData`, from list caches.** docs/04 planned `initialData`, but a list product has no description, and `initialData` would be cached as if it were complete. With placeholder data, the name, price and stock show at once, the description shows a skeleton, and the full record always loads.
+- **Route `app/product/[id].tsx`** sits in the root stack over the tabs, with the shared `pushedScreenOptions` (back button, title style from the UI kit).
+- **`ProductCartControls`** draws all three footer states now: Add to cart with price, a stepper capped at the stock left plus View cart, and Out of stock (disabled). The screen passes quantity 0 and "coming soon" handlers until FC-18 plugs in the cart. The wishlist heart asks guests to sign in first (US-A6) and returns them to the product.
+Consequences: FC-18 wires `quantity`, `onAdd` and `onChangeQuantity` in `ProductDetailScreen` and `CatalogCard`; no layout work remains.
