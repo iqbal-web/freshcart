@@ -6,7 +6,10 @@ import { addDays, storeDay } from '../logic/slots';
 import { OrderPlacedScreen, type OrderPlacedParams } from './OrderPlacedScreen';
 
 const mockNavigate = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }) }));
+const mockReplace = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ navigate: mockNavigate, replace: mockReplace }),
+}));
 
 const METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -42,12 +45,20 @@ describe('OrderPlacedScreen (FC-25)', () => {
     expect(screen.queryByText(/in cash/)).not.toBeOnTheScreen();
   });
 
+  it('opens live tracking in its place (FC-27)', async () => {
+    const id = '00000000-0000-4000-8000-0000000000d1';
+    await renderScreen({ id, number: 'FC-1042' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Track order' }));
+    expect(mockReplace).toHaveBeenCalledWith({ pathname: '/orders/[id]/track', params: { id } });
+  });
+
   it('leaves out details a link got wrong', async () => {
-    await renderScreen({ number: '<b>1</b>', total: '-5', startsAt: 'soon', endsAt });
+    await renderScreen({ id: '../x', number: '<b>1</b>', total: '-5', startsAt: 'soon', endsAt });
     expect(screen.getByText('Thanks! Your order is in.')).toBeOnTheScreen();
     expect(screen.queryByText(/^Order /)).not.toBeOnTheScreen();
     expect(screen.queryByText(/^Arriving/)).not.toBeOnTheScreen();
     expect(screen.queryByText(/in cash/)).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Track order' })).not.toBeOnTheScreen();
   });
 
   it('leads on to the orders or back to shopping', async () => {

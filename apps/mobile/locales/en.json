@@ -290,6 +290,51 @@
     "payCash": "Pay {{total}} in cash when it arrives.",
     "viewOrders": "View orders",
     "keepShopping": "Keep shopping",
-    "paidCard": "Paid {{total}} by card."
+    "paidCard": "Paid {{total}} by card.",
+    "track": "Track order"
+  },
+  "tracking": {
+    "title": "Track order",
+    "loading": "Loading your order",
+    "loadError": "Couldn't load your order",
+    "goneTitle": "We can't find this order",
+    "goneBody": "It may belong to another account.",
+    "live": "Live",
+    "arriving": "Arriving",
+    "window": "{{day}}, {{time}}",
+    "onItsWay": "On its way",
+    "by": "By {{time}}",
+    "deliveredHeading": "Delivered at",
+    "orderNumber": "Order {{number}}",
+    "progressTitle": "Order progress",
+    "progressLabel": "Order progress",
+    "state": {
+      "done": "done",
+      "current": "now",
+      "upcoming": "not yet"
+    },
+    "steps": {
+      "placed": "Order placed",
+      "paid": "Payment confirmed",
+      "confirmed": "Order confirmed",
+      "picking": "Picking your items",
+      "out": "Out for delivery",
+      "delivered": "Delivered"
+    },
+    "details": {
+      "placed": "We have your order",
+      "paid": "Paid by card",
+      "confirmed": "Pay in cash when it arrives",
+      "picking": "A shopper is filling your bags",
+      "out": "Your rider is on the way",
+      "delivered": "Enjoy your groceries"
+    },
+    "summary_one": "{{count, number}} item · {{total}}",
+    "summary_other": "{{count, number}} items · {{total}}",
+    "payCard": "Paid by card",
+    "payCash": "Cash on delivery",
+    "cancelledTitle": "Order cancelled",
+    "cancelledBody": "Order {{number}} was cancelled and won't be delivered.",
+    "cancelledCard": "Order {{number}} was cancelled and won't be delivered. If you paid, the money is on its way back to your card."
   }
 }

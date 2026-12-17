@@ -57,6 +57,16 @@ Cash orders work without this. For card orders:
 
 Test cards: `4242 4242 4242 4242` succeeds, `4000 0000 0000 9995` is declined, `4000 0025 0000 3155` asks for 3-D Secure; any future date and any CVC.
 
+## Moving an order along (until the admin app, FC-35)
+
+The tracking screen (FC-27) moves when an order's status changes. Until the admin kanban exists, change it in the SQL editor: update the order, then add its event, which Realtime sends to the phone. Use the next status each time: `paid` → `picking` → `out_for_delivery` → `delivered` (the status trigger refuses skipped steps).
+
+```sql
+update orders set status = 'picking' where number = 'FC-1042';
+insert into order_events (order_id, status)
+select id, 'picking' from orders where number = 'FC-1042';
+```
+
 ## Seed users and admin access
 
 The seed creates `admin@freshcart.test`, `sam@freshcart.test` and `riya@freshcart.test` **without passwords**. They own sample orders; nobody can sign in as them. This matters because the repo is public: a seeded admin with a known password would be an open door.

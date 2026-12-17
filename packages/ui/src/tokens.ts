@@ -128,6 +128,10 @@ export const sizes = {
   tabBar: 64,
   /** Cart count badge minimum width / height. */
   badge: 18,
+  /** `Timeline` step circle. */
+  timelineDot: 28,
+  /** `Timeline` line between steps. */
+  timelineLine: 2,
   /** ProductCard width in horizontal rails (deals, buy again). */
   railCard: 160,
   /** Admin sidebar width. */

@@ -71,6 +71,8 @@ const preset = {
       'icon-sm': px(sizes.iconButtonSm),
       badge: px(sizes.badge),
       'tab-bar': px(sizes.tabBar),
+      'timeline-dot': px(sizes.timelineDot),
+      'timeline-line': px(sizes.timelineLine),
     },
     borderRadius: mapValues(radius, px),
     extend: {

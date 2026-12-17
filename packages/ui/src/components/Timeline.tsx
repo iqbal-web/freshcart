@@ -79,7 +79,7 @@ export function Timeline({
               {last ? null : (
                 <View
                   testID="timeline-line"
-                  className={`w-0.5 flex-1 ${state === 'done' ? 'bg-brand' : 'bg-line'}`}
+                  className={`w-timeline-line flex-1 ${state === 'done' ? 'bg-brand' : 'bg-line'}`}
                 />
               )}
             </View>
@@ -109,7 +109,7 @@ function Dot({ state, children }: { state: State; children: React.ReactNode }) {
   return (
     <View
       testID={`timeline-dot-${state}`}
-      className={`h-7 w-7 items-center justify-center rounded-full border-2 ${DOT[state]}`}
+      className={`h-timeline-dot w-timeline-dot items-center justify-center rounded-full border-2 ${DOT[state]}`}
     >
       {state === 'current' ? <Pulse /> : children}
     </View>

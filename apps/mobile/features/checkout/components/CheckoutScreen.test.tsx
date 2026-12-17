@@ -331,7 +331,7 @@ describe('CheckoutScreen (FC-23)', () => {
     await waitFor(() =>
       expect(mockRouter.replace).toHaveBeenCalledWith({
         pathname: '/order-placed',
-        params: { number: 'FC-1042', total: '557' },
+        params: { id: ORDER.orderId, number: 'FC-1042', total: '557' },
       }),
     );
     expect(placeMock).toHaveBeenCalledTimes(1);
@@ -424,7 +424,7 @@ describe('CheckoutScreen card payments (FC-26, US-32)', () => {
     await waitFor(() =>
       expect(mockRouter.replace).toHaveBeenCalledWith({
         pathname: '/order-placed',
-        params: { number: 'FC-1042', total: '557', paid: 'card' },
+        params: { id: ORDER.orderId, number: 'FC-1042', total: '557', paid: 'card' },
       }),
     );
     expect(sheet.initPaymentSheet).toHaveBeenCalledWith({

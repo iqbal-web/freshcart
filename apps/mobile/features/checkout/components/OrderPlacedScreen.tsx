@@ -10,6 +10,8 @@ import { dayLabel, slotTime, storeDay } from '../logic/slots';
 import { formatLocale, money } from '@/lib/money';
 
 export type OrderPlacedParams = {
+  /** The order's id, for Track order (FC-27). */
+  id?: string | undefined;
   number?: string | undefined;
   /** Total in cents, as a string (route params are strings). */
   total?: string | undefined;
@@ -20,14 +22,22 @@ export type OrderPlacedParams = {
 };
 
 const ORDER_NUMBER = /^FC-\d+$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Shown in place of checkout once an order is placed (FC-25). The details come from the
  * place-order answer through route params and are checked here, since a link could carry
  * anything; whatever does not check out is left out. Cash is paid on delivery; a card order
- * says it is paid (FC-26). Tracking arrives with FC-27.
+ * says it is paid (FC-26). Track order opens live tracking in its place (FC-27).
  */
-export function OrderPlacedScreen({ number, total, startsAt, endsAt, paid }: OrderPlacedParams) {
+export function OrderPlacedScreen({
+  id,
+  number,
+  total,
+  startsAt,
+  endsAt,
+  paid,
+}: OrderPlacedParams) {
   const { t } = useTranslation();
   const router = useRouter();
   const palette = useThemeColors();
@@ -35,6 +45,7 @@ export function OrderPlacedScreen({ number, total, startsAt, endsAt, paid }: Ord
   const locale = formatLocale();
 
   const orderNumber = number && ORDER_NUMBER.test(number) ? number : null;
+  const orderId = id && UUID.test(id) ? id : null;
   const cents = total && /^\d+$/.test(total) ? Number(total) : null;
   const slot =
     startsAt && endsAt && !Number.isNaN(Date.parse(startsAt)) && !Number.isNaN(Date.parse(endsAt))
@@ -80,11 +91,21 @@ export function OrderPlacedScreen({ number, total, startsAt, endsAt, paid }: Ord
       </View>
 
       <View className="gap-3">
-        <Button
-          label={t('orderPlaced.viewOrders')}
-          fullWidth
-          onPress={() => router.navigate('/orders')}
-        />
+        {orderId ? (
+          <Button
+            label={t('orderPlaced.track')}
+            fullWidth
+            onPress={() =>
+              router.replace({ pathname: '/orders/[id]/track', params: { id: orderId } })
+            }
+          />
+        ) : (
+          <Button
+            label={t('orderPlaced.viewOrders')}
+            fullWidth
+            onPress={() => router.navigate('/orders')}
+          />
+        )}
         <Button
           label={t('orderPlaced.keepShopping')}
           variant="secondary"

@@ -103,6 +103,7 @@ function ShopperCheckout({ userId }: { userId: string }) {
     setExit({
       pathname: '/order-placed',
       params: {
+        id: order.orderId,
         number: order.orderNumber,
         total: String(order.totalCents),
         ...(paidByCard ? { paid: 'card' } : {}),
