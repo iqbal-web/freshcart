@@ -1,8 +1,11 @@
-import { Button } from '@freshcart/ui';
+import { Button, ListRow } from '@freshcart/ui';
+import { useRouter } from 'expo-router';
+import { ChevronRight, MapPin } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
+import { useAddresses } from '@/features/addresses/hooks/useAddresses';
 import { SignInPrompt } from '@/features/auth/components/SignInPrompt';
 import { useSession } from '@/features/auth/session';
 import { useSignOut } from '@/features/auth/useSignOut';
@@ -39,6 +42,7 @@ export function AccountScreen() {
         <Text className="font-sans text-caption text-ink-muted">{t('account.signedInAs')}</Text>
         <Text className="font-sans text-body text-ink">{session.session.user.email}</Text>
       </View>
+      <AddressesRow />
       <Button
         label={t('account.signOut')}
         variant="secondary"
@@ -52,5 +56,24 @@ export function AccountScreen() {
       />
       <LanguagePicker />
     </TabScreen>
+  );
+}
+
+/** "Addresses · 2 saved", opening the saved addresses (FC-22). Signed-in only. */
+function AddressesRow() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const count = useAddresses().data?.length;
+  return (
+    // ListRow brings its own gutter; this cancels the screen's so the row spans the width.
+    <View className="-mx-gutter">
+      <ListRow
+        title={t('addresses.title')}
+        {...(count === undefined ? {} : { meta: t('addresses.saved', { count }) })}
+        icon={MapPin}
+        chevron={ChevronRight}
+        onPress={() => router.push('/account/addresses')}
+      />
+    </View>
   );
 }

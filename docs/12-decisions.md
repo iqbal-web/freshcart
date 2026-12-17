@@ -377,3 +377,15 @@ Decision:
 - **Tests read English**: the Jest setup loads i18n and switches to `en`, and a catalogue test fails if a key or a placeholder is missing in either language.
 - Shipped in two PRs: setup with auth, tabs, account and orders, then home, catalog, cart, network and money.
 Consequences: Adding a string means adding it to both catalogues (the test enforces it). The Bangla copy is a first pass that still needs a native speaker's review for tone and length (docs/05: buttons must fit 30% longer text).
+
+## ADR-034: Saved addresses with RPC writes and one default (FC-22)
+
+Status: accepted
+Context: Checkout (FC-23) needs a saved address to preselect, and US-50 lists Addresses under Account. `addresses` allows one default per user through the partial unique index `one_default_address`, and Postgres checks a unique index row by row, so moving the default with one `UPDATE` can fail half way. The PRD has no acceptance criteria beyond "list, add with map pin, set default".
+Decision:
+- **Writes go through two security-invoker RPCs** (migration 0008). `set_default_address(p_id)` clears the old default, then sets the new one; `add_address(...)` trims and checks the fields (`invalid_address`), and makes the first address, or one added with `p_make_default`, the default. Both lock the caller's profile row, so two devices at once wait rather than fail. RLS still decides whose rows they touch; another user's id fails as `address_invalid`, like an unknown one.
+- **Optional RPC arguments have SQL defaults and come last**, so the generated client types let callers leave them out instead of sending `null`.
+- **The default is chosen with `OptionCard`s in a radiogroup** on the Addresses screen (pushed in the Account tab). The change shows at once and rolls back with a toast on failure. The mutation runs with `networkMode: 'always'`: offline it fails and rolls back straight away, rather than queue a write with no stored mutation function, which a restart could not replay (compare ADR-032).
+- **`OptionCard` joins `@freshcart/ui`** (docs/05) as the one choice card for addresses, slots and payment: radio or checkbox role, and a disabled state that shows and announces its reason (US-31).
+- **Edit and delete wait for FC-32** (Account). Shipped in two PRs: list and default, then add with a map pin (`react-native-maps`, chosen for FC-22).
+Consequences: Checkout can trust that a user with addresses has exactly one default. The hosted project needs migration 0008 (`supabase db push`) before the app can set a default there; `db.ts` was updated by hand to match, and `pnpm gen:types` should leave it unchanged.

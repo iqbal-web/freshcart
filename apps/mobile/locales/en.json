@@ -189,5 +189,19 @@
     "signedInAs": "Signed in as",
     "signOut": "Sign out",
     "language": "Language"
+  },
+  "addresses": {
+    "title": "Addresses",
+    "saved_one": "{{count, number}} saved",
+    "saved_other": "{{count, number}} saved",
+    "defaultLabel": "Default address",
+    "defaultNote": "Choose your default. Checkout selects it for you.",
+    "loading": "Loading addresses",
+    "loadError": "Couldn't load your addresses",
+    "emptyTitle": "No saved addresses yet",
+    "emptyBody": "Addresses you save will show here.",
+    "setDefaultFailed": "Couldn't change your default address. Check your connection and try again.",
+    "signInTitle": "Sign in to see your addresses",
+    "signInBody": "Save where you want your groceries delivered."
   }
 }

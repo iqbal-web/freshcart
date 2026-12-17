@@ -83,7 +83,8 @@ DB row types are generated with `supabase gen types typescript` into `packages/t
 | `useFavorites()` / `useToggleFavorite()` | query / mutation | `favorites` | optimistic |
 | `useMoveAllToCart()` | mutation | batch upsert | one request |
 | `useSlots(day)` | query | `delivery_slots` | staleTime 30 s; refetch on focus |
-| `useAddresses()` | query | `addresses` | |
+| `useAddresses()` | query | `addresses` | signed in only; default first, then oldest first |
+| `useSetDefaultAddress()` | mutation | RPC `set_default_address(p_id)` | optimistic; rolls back with a toast; fails at once offline (ADR-034) |
 | `usePlaceOrder()` | mutation | Edge fn `place-order` | never optimistic; disabled offline |
 | `useOrders()` | infinite query | `orders` | cursor on `created_at` |
 | `useOrder(id)` | query | `orders` + `order_items` | |

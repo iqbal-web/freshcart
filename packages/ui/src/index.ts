@@ -19,6 +19,7 @@ export { Chip } from './components/Chip';
 export { EmptyState } from './components/EmptyState';
 export { IconButton, type IconButtonSize } from './components/IconButton';
 export { ListRow } from './components/ListRow';
+export { OptionCard } from './components/OptionCard';
 export { PriceTag } from './components/PriceTag';
 export { ProductCard, type ProductCardData } from './components/ProductCard';
 export { OTP_LENGTH, OtpInput, type OtpInputHandle, sanitizeOtp } from './components/OtpInput';

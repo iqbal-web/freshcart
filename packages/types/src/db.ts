@@ -599,6 +599,35 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_address: {
+        Args: {
+          p_city: string
+          p_label: string
+          p_lat?: number
+          p_line1: string
+          p_line2?: string
+          p_lng?: number
+          p_make_default?: boolean
+        }
+        Returns: {
+          city: string
+          created_at: string
+          id: string
+          is_default: boolean
+          label: string
+          lat: number | null
+          line1: string
+          line2: string | null
+          lng: number | null
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "addresses"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       place_order: {
         Args: {
           p_address_id: string
@@ -616,6 +645,7 @@ export type Database = {
         Args: { p_product: string; p_qty: number }
         Returns: number
       }
+      set_default_address: { Args: { p_id: string }; Returns: undefined }
       validate_coupon: {
         Args: { p_code: string }
         Returns: {

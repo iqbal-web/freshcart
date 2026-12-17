@@ -73,6 +73,7 @@ freshcart/
 │  │  │  ├─ (tabs)/cart/index.tsx
 │  │  │  ├─ (tabs)/orders/index.tsx
 │  │  │  ├─ (tabs)/account/index.tsx
+│  │  │  ├─ (tabs)/account/addresses.tsx   # saved addresses, pushed from Account (ADR-034)
 │  │  │  ├─ product/[id].tsx
 │  │  │  ├─ orders/[id].tsx      # order details
 │  │  │  ├─ orders/[id]/track.tsx
@@ -85,6 +86,7 @@ freshcart/
 │  │  │  ├─ checkout/  { machine.ts, steps/ }
 │  │  │  ├─ orders/
 │  │  │  ├─ account/
+│  │  │  ├─ addresses/ { components/, hooks/, logic/ }
 │  │  │  └─ settings/  { components/, languageStore.ts }   # language choice (ADR-033)
 │  │  ├─ lib/          # queryClient, offlineQueue, supabase, sentry, i18n
 │  │  ├─ locales/      # en.json, bn.json (keys typed via types/i18next.d.ts)
