@@ -73,6 +73,7 @@ Lucide (`lucide-react-native` / `lucide-react`), 24 pt in tabs, 20 pt inline, st
 | `TextField` | `label`, `error`, `hint`, `disabled`, `ref` | 16 pt text, 44 pt min height; error turns the border `danger` and is read with the field |
 | `Checkbox` | `label`, `checked`, `icon`, `error` | Whole row is the 44 pt target; `accessibilityRole="checkbox"` |
 | `OtpInput` | `value`, `onChange`, `onComplete`, `error` | 6 boxes over one hidden field: auto-advance, backspace, paste, one-time-code autofill |
+| `TabBar` | `items`, `activeKey`, `badge` | iOS icon + label, active in `brand`; Android adds a pill behind the active icon; count read with the tab name |
 | `Switch` | | Native switch per platform |
 | `OptionCard` | radio/checkbox | Address, slot, payment selection; `disabled` with reason text |
 | `StepIndicator` | `steps`, `current` | Checkout; `accessibilityRole="progressbar"` |

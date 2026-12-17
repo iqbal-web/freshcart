@@ -271,3 +271,17 @@ Decision:
 - **Toasts** have a small app-level queue (`features/feedback`) and a `ToastHost` in the root layout above the bottom safe area. Later features reuse it for mutation feedback.
 - **Copy** lives in `features/auth/messages.ts`, so FC-21 can swap it for translation keys in one place.
 Consequences: Apple and Google buttons are visible but disabled, with a "Coming soon" hint (US-A7). Sign-in gates (US-A6) and sign-out (US-A8) are ready as hooks; the cart, wishlist and account screens call them when they are built. Migration 0005 is applied to the hosted project.
+
+## ADR-026: Tab layout (FC-14)
+
+Status: accepted
+Context: docs/05 §4 asks for different tab bars per platform: iOS icons and labels; on Android a Material 3 bar with a pill behind the active icon. Tab roots need an iOS large title or an Android 22 pt app bar, and platform checks may only live in `@freshcart/ui`.
+Decision:
+- **JS tabs with our own `TabBar`.** The tabs use `expo-router/js-tabs` (plain `Tabs` from `expo-router` is deprecated in SDK 58), with `TabBar` from `@freshcart/ui` as the tab bar. Native tabs (`expo-router/native-tabs`) were considered, but they need SF Symbols or Android drawables instead of our Lucide icons, and are still partly unstable. `TabBar` reads the cart count as words ("Cart, 3 items") and marks the selected tab.
+- **Vendored React Navigation API.** In SDK 58 the tab bar receives `emitter` and `navigateToTab(routeKey)`, not `navigation`. `AppTabBar` emits `tabPress` the same way the built-in bar does, so pressing the current tab still pops its stack to the root.
+- **A stack per tab.** Each tab is a folder with its own native stack (`(tabs)/(home)`, `search`, `cart`, `orders`, `account`). The root screen gets the tab-root header, and later screens (order details, Orders from Account) push inside their tab with a back button. Home sits in the `(home)` group, so it stays at `/`.
+- **Header style from the UI kit.** `tabRootHeader` in `@freshcart/ui` holds the per-platform title settings; `lib/navigation.ts` maps them to stack options without any platform checks.
+- **Guests on Orders and Account** see `SignInPrompt` (US-A6), which sets the return target to that tab. Account, when signed in, shows the email and Sign out (US-A8), until FC-32 adds the full screen.
+- **Auth opened from a tab** starts a new auth stack whose first screen has nothing to go back to inside that stack, so its header shows a Close button that returns to the tab.
+- **New size token `tabBar` (64).** Toasts sit this far above the bottom safe area on tab screens ("above the tab bar", docs/05).
+Consequences: The cart badge is ready in `TabBar` and gets its count from the cart query in FC-18. Search and Home stay placeholders until FC-16 and FC-15.

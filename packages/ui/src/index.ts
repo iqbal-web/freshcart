@@ -9,6 +9,7 @@ export * from './format';
 export { ColorSchemeProvider, useColorScheme } from './theme/ColorSchemeProvider';
 export { useThemeColors } from './theme/useThemeColors';
 export { useReducedMotion } from './theme/useReducedMotion';
+export { type ScreenHeaderStyle, tabRootHeader, tabRootHeaderFor } from './theme/screenHeader';
 
 export { Badge, BADGE_MAX_COUNT } from './components/Badge';
 export { Button, type ButtonSize, type ButtonVariant, type IconProps } from './components/Button';
@@ -22,5 +23,6 @@ export { ProductCard, type ProductCardData } from './components/ProductCard';
 export { OTP_LENGTH, OtpInput, type OtpInputHandle, sanitizeOtp } from './components/OtpInput';
 export { MAX_LINE_QTY, QuantityStepper } from './components/QuantityStepper';
 export { Skeleton } from './components/Skeleton';
+export { TabBar, type TabBarItem } from './components/TabBar';
 export { TextField } from './components/TextField';
 export { Toast } from './components/Toast';

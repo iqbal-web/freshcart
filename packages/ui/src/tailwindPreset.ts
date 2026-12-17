@@ -70,6 +70,7 @@ const preset = {
       'button-lg': px(sizes.buttonLg),
       'icon-sm': px(sizes.iconButtonSm),
       badge: px(sizes.badge),
+      'tab-bar': px(sizes.tabBar),
     },
     borderRadius: mapValues(radius, px),
     extend: {

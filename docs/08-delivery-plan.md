@@ -45,7 +45,7 @@ gantt
 ## Phase 2 · Shop (weeks 3–4)
 
 - [x] **FC-13** Auth: Welcome screen, sign up form (RHF + zod), email OTP sign-in, 6-box code input with paste and resend timer, guest mode, sign-in gates with return-to-intent, SecureStore session, auth gate in root layout (US-A1 to US-A8) — 3 PRs (ADR-023 to ADR-025). `useRequireAuth` and `useSignOut` are ready; the screens that call them arrive with FC-19 (cart), FC-31 (wishlist) and FC-32 (account)
-- [ ] **FC-14** Tab layout (Home, Search, Cart, Orders, Account) with iOS/Android styles
+- [x] **FC-14** Tab layout (Home, Search, Cart, Orders, Account) with iOS/Android styles — ADR-026; cart badge joins in FC-18
 - [ ] **FC-15** Home: address chip, search entry, category chips, deals rail, buy-again rail, popular grid, skeletons
 - [ ] **FC-16** Search: debounced full-text query, category filter, sort, infinite scroll, empty state
 - [ ] **FC-17** Product detail with stock state, stepper, add to cart

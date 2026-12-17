@@ -124,6 +124,8 @@ export const sizes = {
   buttonLg: 54,
   /** `IconButton` small size; keeps a 44 pt target via hitSlop. */
   iconButtonSm: 36,
+  /** Bottom tab bar height, above the bottom safe area. Toasts sit this far up on tab screens. */
+  tabBar: 64,
   /** Cart count badge minimum width / height. */
   badge: 18,
   /** ProductCard width in horizontal rails (deals, buy again). */
