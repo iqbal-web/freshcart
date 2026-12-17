@@ -1,6 +1,7 @@
 import '../global.css';
 
 import { ColorSchemeProvider } from '@freshcart/ui';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Stack, ThemeProvider, useNavigationContainerRef } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -9,7 +10,10 @@ import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { SessionProvider } from '@/features/auth/session';
+import { useAuthGate } from '@/features/auth/useAuthGate';
 import { FONT_FAMILIES } from '@/lib/fonts';
+import { queryClient } from '@/lib/queryClient';
 import { initSentry, navigationIntegration, wrapRoot } from '@/lib/sentry';
 import { navigationTheme, resolveColorScheme } from '@/lib/theme';
 
@@ -20,13 +24,28 @@ initSentry();
 void SplashScreen.preventAutoHideAsync();
 
 /**
- * Root layout: fonts, theme and providers. Query, i18n and the auth gate join here in
- * FC-13 / FC-18 / FC-21 (docs/02-architecture.md).
+ * Root layout: fonts, theme, server-state cache, session and the auth gate
+ * (docs/02-architecture.md). i18n joins here in FC-21.
  */
 function RootLayout() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <SessionProvider>
+        <RootNavigator />
+      </SessionProvider>
+    </QueryClientProvider>
+  );
+}
+
+function RootNavigator() {
   const scheme = resolveColorScheme(useColorScheme());
   const [fontsLoaded, fontError] = useFonts(FONT_FAMILIES);
-  const isReady = fontsLoaded || fontError !== null;
+  const fontsReady = fontsLoaded || fontError !== null;
+  // Mount the navigator once the gate has decided; keep the splash up until the user is on
+  // the right screen, so Home never flashes before a redirect to Welcome (US-A1).
+  const gate = useAuthGate();
+  const canMount = fontsReady && gate !== 'wait';
+  const canShow = canMount && gate === 'stay';
   const navigationRef = useNavigationContainerRef();
 
   // Lets Sentry name each screen transaction and time it (no-op while Sentry is off).
@@ -35,10 +54,10 @@ function RootLayout() {
   }, [navigationRef]);
 
   useEffect(() => {
-    if (isReady) void SplashScreen.hideAsync();
-  }, [isReady]);
+    if (canShow) void SplashScreen.hideAsync();
+  }, [canShow]);
 
-  if (!isReady) return null;
+  if (!canMount) return null;
 
   return (
     <SafeAreaProvider>

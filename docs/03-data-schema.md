@@ -257,7 +257,8 @@ create policy "read payments" on payments for select
 ## Migration `0003_functions.sql`
 
 ```sql
--- New auth user → profile + cart
+-- New auth user → profile + cart. Migration 0005 (ADR-023) also copies full_name and phone
+-- from the sign-up metadata, keeping only plausible values.
 create or replace function handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin

@@ -53,6 +53,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         dark: { backgroundColor: NATIVE_COLORS.darkBg },
       },
     ],
+    // Auth session storage (FC-13). Keeps SecureStore out of Android Auto Backup: a restored
+    // copy could not be decrypted on the new device and would break sign-in.
+    ['expo-secure-store', { configureAndroidBackup: true }],
     // Native crash reporting and source-map upload in EAS builds. The upload needs
     // SENTRY_AUTH_TOKEN (a CI/EAS secret, never in the repo); without it the build still
     // succeeds, just without readable stack traces.

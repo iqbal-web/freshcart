@@ -163,3 +163,43 @@ export const PlaceOrderResult = z.object({
   clientSecret: z.string().nullable(),
 });
 export type PlaceOrderResult = z.infer<typeof PlaceOrderResult>;
+
+// ── Auth forms (FC-13, docs/01 US-A2 to US-A4) ─────────────────────────────────
+// Messages are English until i18n lands (FC-21).
+
+/** Same rule as the signup trigger in migration 0005, so the form never sends what the DB drops. */
+const PHONE_PATTERN = /^\+?[0-9 ()-]{6,20}$/;
+
+export const Email = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email({ error: 'Enter a valid email address' }));
+export type Email = z.infer<typeof Email>;
+
+/** Sign in (US-A3): email only; "Send code" is enabled once this parses. */
+export const EmailForm = z.object({ email: Email });
+export type EmailForm = z.infer<typeof EmailForm>;
+
+/** Sign up (US-A2). Phone is optional: an empty field becomes undefined. */
+export const SignUpForm = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(2, { error: 'Enter your full name' })
+    .max(80, { error: 'Name is too long' }),
+  email: Email,
+  phone: z
+    .string()
+    .trim()
+    .transform((v) => (v === '' ? undefined : v))
+    .pipe(z.string().regex(PHONE_PATTERN, { error: 'Enter a valid phone number' }).optional())
+    .optional(),
+  acceptTerms: z.literal(true, { error: 'Accept the terms to continue' }),
+});
+export type SignUpFormInput = z.input<typeof SignUpForm>;
+export type SignUpForm = z.infer<typeof SignUpForm>;
+
+/** The 6-digit email code (US-A4). */
+export const OtpCode = z.string().regex(/^\d{6}$/, { error: 'Enter the 6-digit code' });
+export type OtpCode = z.infer<typeof OtpCode>;

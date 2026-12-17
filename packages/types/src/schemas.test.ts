@@ -11,12 +11,16 @@ import {
 import { Constants } from './db';
 import {
   CartLine,
+  Email,
+  EmailForm,
   Money,
   OrderStatus,
+  OtpCode,
   PlaceOrderInput,
   PlaceOrderResult,
   Product,
   ProductFilter,
+  SignUpForm,
 } from './schemas';
 
 const ID = '00000000-0000-4000-8000-0000000000aa';
@@ -113,5 +117,69 @@ describe('factories', () => {
       makeOrderEvent();
       makeProfile();
     }).not.toThrow();
+  });
+});
+
+describe('Email', () => {
+  it('trims and lower-cases before validating', () => {
+    expect(Email.parse('  Riya@Example.COM ')).toBe('riya@example.com');
+  });
+
+  it('rejects things that are not addresses', () => {
+    expect(Email.safeParse('riya@').success).toBe(false);
+    expect(Email.safeParse('').success).toBe(false);
+  });
+});
+
+describe('SignUpForm', () => {
+  const valid = { fullName: 'Riya Sen', email: 'riya@example.com', phone: '', acceptTerms: true };
+
+  it('accepts a complete form and drops an empty phone', () => {
+    expect(SignUpForm.parse(valid)).toEqual({
+      fullName: 'Riya Sen',
+      email: 'riya@example.com',
+      phone: undefined,
+      acceptTerms: true,
+    });
+  });
+
+  it('keeps a valid phone', () => {
+    expect(SignUpForm.parse({ ...valid, phone: ' +880 1711-000000 ' }).phone).toBe(
+      '+880 1711-000000',
+    );
+  });
+
+  it('reports each invalid field with its own message', () => {
+    const result = SignUpForm.safeParse({
+      fullName: ' R ',
+      email: 'x',
+      phone: 'abc',
+      acceptTerms: false,
+    });
+    expect(result.success).toBe(false);
+    const byField = Object.fromEntries(
+      (result.error?.issues ?? []).map((issue) => [issue.path[0], issue.message]),
+    );
+    expect(byField).toEqual({
+      fullName: 'Enter your full name',
+      email: 'Enter a valid email address',
+      phone: 'Enter a valid phone number',
+      acceptTerms: 'Accept the terms to continue',
+    });
+  });
+});
+
+describe('EmailForm', () => {
+  it('is valid only with an email', () => {
+    expect(EmailForm.safeParse({ email: 'a@b.co' }).success).toBe(true);
+    expect(EmailForm.safeParse({ email: 'a@b' }).success).toBe(false);
+  });
+});
+
+describe('OtpCode', () => {
+  it('accepts exactly six digits', () => {
+    expect(OtpCode.safeParse('012345').success).toBe(true);
+    expect(OtpCode.safeParse('12345').success).toBe(false);
+    expect(OtpCode.safeParse('12345a').success).toBe(false);
   });
 });
