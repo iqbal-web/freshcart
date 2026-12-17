@@ -1,9 +1,9 @@
 /** What the network banner says (US-15). Pure, so every state is unit-tested. */
 import type { BannerVariant } from '@freshcart/ui';
 
-export type NetworkBanner = { variant: BannerVariant; message: string } | null;
+import i18n from '@/lib/i18n';
 
-const changes = (n: number) => `${n} cart ${n === 1 ? 'change' : 'changes'}`;
+export type NetworkBanner = { variant: BannerVariant; message: string } | null;
 
 export function bannerMessage({
   isOnline,
@@ -21,11 +21,12 @@ export function bannerMessage({
       variant: 'offline',
       message:
         queued === 0
-          ? "You're offline. Showing saved data."
-          : `You're offline. ${changes(queued)} will sync when you're back online.`,
+          ? i18n.t('network.offline')
+          : i18n.t('network.offlineQueued', { count: queued }),
     };
   }
-  if (isSyncing && queued > 0)
-    return { variant: 'syncing', message: `Syncing ${changes(queued)}…` };
+  if (isSyncing && queued > 0) {
+    return { variant: 'syncing', message: i18n.t('network.syncing', { count: queued }) };
+  }
   return null;
 }

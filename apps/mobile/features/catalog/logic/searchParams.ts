@@ -5,6 +5,8 @@
  */
 import { ProductFilter } from '@freshcart/types';
 
+import i18n from '@/lib/i18n';
+
 export type SearchFilter = Omit<ProductFilter, 'cursor'>;
 export type SearchParams = {
   q?: string | string[];
@@ -23,10 +25,11 @@ export function parseSearchParams(params: SearchParams): SearchFilter {
   };
 }
 
-export const SORT_OPTIONS: { value: SearchFilter['sort']; label: string }[] = [
-  { value: 'popular', label: 'Popular' },
-  { value: 'price_asc', label: 'Lowest price' },
-  { value: 'price_desc', label: 'Highest price' },
-];
+/** Sort chips in display order, with the catalogue key of each label. */
+export const SORT_OPTIONS = [
+  { value: 'popular', labelKey: 'search.sortPopular' },
+  { value: 'price_asc', labelKey: 'search.sortPriceAsc' },
+  { value: 'price_desc', labelKey: 'search.sortPriceDesc' },
+] as const satisfies readonly { value: SearchFilter['sort']; labelKey: string }[];
 
-export const resultCount = (n: number) => `${n} ${n === 1 ? 'result' : 'results'}`;
+export const resultCount = (count: number) => i18n.t('search.results', { count });

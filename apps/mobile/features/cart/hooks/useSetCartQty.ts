@@ -21,6 +21,7 @@ import { cartKey, useCartQuantity } from './useCart';
 
 import { useSession } from '@/features/auth/session';
 import { showToast } from '@/features/feedback/toastStore';
+import i18n from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
 export type SetCartQty = { product: Product; qty: number };
@@ -76,7 +77,7 @@ export function useSetCartQty() {
     },
     onError: (_error, _vars, context) => {
       if (context?.previous) client.setQueryData(key, context.previous);
-      showToast({ message: "Couldn't update your cart. Check your connection and try again." });
+      showToast({ message: i18n.t('cart.updateFailed') });
     },
     onSettled: () => {
       // Refetch once the last queued write is done, so an older answer never overwrites a

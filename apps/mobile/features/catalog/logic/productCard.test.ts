@@ -2,6 +2,8 @@ import type { Product } from '@freshcart/types';
 
 import { cardLabels, percentOff, toCardData } from './productCard';
 
+import i18n from '@/lib/i18n';
+
 const bananas: Product = {
   id: '00000000-0000-4000-8000-000000000001',
   categoryId: '00000000-0000-4000-8000-0000000000c1',
@@ -52,5 +54,18 @@ describe('cardLabels', () => {
 
   it('announces a plain price when there is no deal', () => {
     expect(cardLabels({ ...bananas, compareAtCents: null }).price).toBe('$1.99');
+  });
+
+  it('speaks Bangla with Bangla digits', async () => {
+    await i18n.changeLanguage('bn');
+    try {
+      const labels = cardLabels(bananas);
+      expect(labels.deal).toBe('২০% ছাড়');
+      expect(labels.lowStock).toBe('মাত্র ৪টি বাকি');
+      expect(labels.price).toContain('১.৯৯');
+      expect(labels.stepper.value(2)).toBe('কার্টে ২টি Bananas');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 });

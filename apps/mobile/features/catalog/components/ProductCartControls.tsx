@@ -1,10 +1,13 @@
-import { Button, formatMoney, QuantityStepper } from '@freshcart/ui';
+import { Button, QuantityStepper } from '@freshcart/ui';
 import { Minus, Plus, Trash2 } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import type { Product } from '@freshcart/types';
 
 import { cardLabels } from '../logic/productCard';
+
+import { money } from '@/lib/money';
 
 const STEPPER_ICONS = { increase: Plus, decrease: Minus, remove: Trash2 };
 
@@ -28,13 +31,14 @@ export function ProductCartControls({
   onChangeQuantity,
   onViewCart,
 }: Props) {
+  const { t } = useTranslation();
   if (product.available <= 0) {
-    return <Button label="Out of stock" onPress={onAdd} disabled size="lg" fullWidth />;
+    return <Button label={t('common.outOfStock')} onPress={onAdd} disabled size="lg" fullWidth />;
   }
   if (quantity === 0) {
     return (
       <Button
-        label={`Add to cart · ${formatMoney(product.priceCents)}`}
+        label={t('product.addToCart', { price: money(product.priceCents) })}
         onPress={onAdd}
         size="lg"
         fullWidth
@@ -51,7 +55,13 @@ export function ProductCartControls({
         labels={cardLabels(product).stepper}
       />
       <View className="flex-1">
-        <Button label="View cart" variant="secondary" onPress={onViewCart} size="lg" fullWidth />
+        <Button
+          label={t('product.viewCart')}
+          variant="secondary"
+          onPress={onViewCart}
+          size="lg"
+          fullWidth
+        />
       </View>
     </View>
   );

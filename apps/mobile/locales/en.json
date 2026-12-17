@@ -83,6 +83,7 @@
   "home": {
     "deliveryTime": "Delivery in about 45 min",
     "deliveryFrom": "Fresh from our local store",
+    "searchHint": "Opens search",
     "loadError": "Couldn't load groceries",
     "loading": "Loading groceries",
     "deals": "Deals this week",

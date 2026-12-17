@@ -1,5 +1,6 @@
 import { onlineManager, useMutationState } from '@tanstack/react-query';
 import { useState, useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { bannerMessage, type NetworkBanner } from './bannerMessage';
 
@@ -25,6 +26,8 @@ export function useQueuedCartChanges(): number {
  * online never flashes it.
  */
 export function useNetworkBanner(): NetworkBanner {
+  // Re-renders on a language change, so the message below is read again in the new language.
+  useTranslation();
   const isOnline = useIsOnline();
   const queued = useQueuedCartChanges();
   const [wasOffline, setWasOffline] = useState(!isOnline);

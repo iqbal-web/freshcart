@@ -10,6 +10,7 @@ import {
 import { Image } from 'expo-image';
 import { Stack, useRouter } from 'expo-router';
 import { CloudOff, Heart, PackageX, ShoppingBasket } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -27,6 +28,7 @@ import { useRequireAuth } from '@/features/auth/useRequireAuth';
 import { useCartLine } from '@/features/cart/hooks/useSetCartQty';
 import { showToast } from '@/features/feedback/toastStore';
 import { NetworkBanner } from '@/features/network/components/NetworkBanner';
+import { formatLocale } from '@/lib/money';
 
 /**
  * Product detail (FC-17, US-03): image, name, unit, price with compare-at price, stock state,
@@ -34,6 +36,7 @@ import { NetworkBanner } from '@/features/network/components/NetworkBanner';
  * description follows. The wishlist (FC-31) is wired here when it lands.
  */
 export function ProductDetailScreen({ id }: { id: string }) {
+  const { t } = useTranslation();
   const router = useRouter();
   const palette = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -46,9 +49,9 @@ export function ProductDetailScreen({ id }: { id: string }) {
       <Centered>
         <EmptyState
           icon={PackageX}
-          title="This product is no longer available"
-          body="It may have sold out for good or been removed."
-          action={{ label: 'Back to shopping', onPress: () => router.navigate('/') }}
+          title={t('product.goneTitle')}
+          body={t('product.goneBody')}
+          action={{ label: t('product.backToShopping'), onPress: () => router.navigate('/') }}
         />
       </Centered>
     );
@@ -58,16 +61,16 @@ export function ProductDetailScreen({ id }: { id: string }) {
       <Centered>
         <EmptyState
           icon={CloudOff}
-          title="Couldn't load this product"
-          body="Check your connection and try again."
-          action={{ label: 'Try again', onPress: () => void query.refetch() }}
+          title={t('product.loadError')}
+          body={t('common.checkConnection')}
+          action={{ label: t('common.tryAgain'), onPress: () => void query.refetch() }}
         />
       </Centered>
     ) : (
       <View
         accessible
         accessibilityRole="progressbar"
-        accessibilityLabel="Loading product"
+        accessibilityLabel={t('product.loading')}
         className="flex-1 gap-4 bg-surface"
       >
         <Skeleton className="aspect-square w-full rounded-none" />
@@ -81,7 +84,7 @@ export function ProductDetailScreen({ id }: { id: string }) {
 
   const labels = cardLabels(product);
   const stock = stockStatus(product.available);
-  const comingSoon = (what: string) => showToast({ message: `${what} is coming soon` });
+  const locale = formatLocale();
   const meta = [product.unit, product.categoryName].filter(Boolean).join(' · ');
 
   return (
@@ -115,7 +118,7 @@ export function ProductDetailScreen({ id }: { id: string }) {
               selected={false}
               onPress={() => {
                 if (requireAuth({ pathname: '/product/[id]', params: { id } })) {
-                  comingSoon('The wishlist');
+                  showToast({ message: t('common.wishlistComingSoon') });
                 }
               }}
             />
@@ -130,12 +133,13 @@ export function ProductDetailScreen({ id }: { id: string }) {
             {meta ? <Text className="font-sans text-caption text-ink-muted">{meta}</Text> : null}
           </View>
           {product.compareAtCents === null ? (
-            <PriceTag cents={product.priceCents} size="lg" />
+            <PriceTag cents={product.priceCents} locale={locale} size="lg" />
           ) : (
             <PriceTag
               cents={product.priceCents}
               compareAtCents={product.compareAtCents}
               accessibilityLabel={labels.price}
+              locale={locale}
               size="lg"
             />
           )}
@@ -149,7 +153,7 @@ export function ProductDetailScreen({ id }: { id: string }) {
             </Text>
           </View>
           {query.isPlaceholderData ? (
-            <View accessibilityLabel="Loading description" className="gap-2">
+            <View accessibilityLabel={t('product.loadingDescription')} className="gap-2">
               <Skeleton shape="text" className="w-full" />
               <Skeleton shape="text" className="w-2/3" />
             </View>

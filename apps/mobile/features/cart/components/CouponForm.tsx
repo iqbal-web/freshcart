@@ -1,5 +1,6 @@
-import { Button, formatMoney, TextField } from '@freshcart/ui';
+import { Button, TextField } from '@freshcart/ui';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { useCouponStore } from '../couponStore';
@@ -7,28 +8,27 @@ import { useApplyCoupon } from '../hooks/useCartTotals';
 
 import type { CartTotals } from '../logic/totals';
 
-const ERRORS: Record<string, string> = {
-  invalid: "This code isn't valid or has expired",
-  network: "Couldn't check the code. Check your connection and try again.",
-};
+import { money } from '@/lib/money';
 
 type Props = { status: CartTotals['coupon']; isGone: boolean };
 
 /** US-14: apply a code; invalid codes get an inline message, not a toast. */
 export function CouponForm({ status, isGone }: Props) {
+  const { t } = useTranslation();
   const [text, setText] = useState('');
   const apply = useApplyCoupon();
   const appliedCode = useCouponStore((s) => s.code);
   const clear = useCouponStore((s) => s.clear);
 
   if (appliedCode) {
+    const code = appliedCode;
     const note = isGone
-      ? `${appliedCode} is no longer valid`
+      ? t('cart.coupon.gone', { code })
       : status.kind === 'belowMinimum'
-        ? `Spend ${formatMoney(status.shortCents)} more to use ${appliedCode}`
+        ? t('cart.coupon.belowMinimum', { code, amount: money(status.shortCents) })
         : status.kind === 'applied'
-          ? `${appliedCode} applied · −${formatMoney(status.discountCents)}`
-          : `${appliedCode} applied`;
+          ? t('cart.coupon.appliedWithDiscount', { code, amount: money(status.discountCents) })
+          : t('cart.coupon.applied', { code });
     return (
       <View className="flex-row items-center gap-3 rounded-xl border border-line px-4 py-2">
         <Text
@@ -38,9 +38,9 @@ export function CouponForm({ status, isGone }: Props) {
           {note}
         </Text>
         <Button
-          label="Remove"
+          label={t('cart.coupon.remove')}
           variant="ghost"
-          accessibilityHint={`Removes the coupon ${appliedCode}`}
+          accessibilityHint={t('cart.coupon.removeHint', { code })}
           onPress={() => {
             clear();
             setText('');
@@ -50,13 +50,18 @@ export function CouponForm({ status, isGone }: Props) {
     );
   }
 
-  const error = apply.error ? (ERRORS[apply.error.message] ?? ERRORS.network) : undefined;
+  // The apply hook throws 'invalid' for a code the server rejects; anything else is the network.
+  const error = apply.error
+    ? apply.error.message === 'invalid'
+      ? t('cart.coupon.invalid')
+      : t('cart.coupon.network')
+    : undefined;
   return (
     <View className="flex-row items-start gap-3">
       <View className="flex-1">
         <TextField
-          label="Coupon code"
-          placeholder="e.g. FRESH10"
+          label={t('cart.coupon.label')}
+          placeholder={t('cart.coupon.placeholder')}
           value={text}
           onChangeText={(next) => {
             setText(next);
@@ -73,7 +78,7 @@ export function CouponForm({ status, isGone }: Props) {
       {/* Lines the button up with the field under the label. */}
       <View className="pt-7">
         <Button
-          label="Apply"
+          label={t('cart.coupon.apply')}
           variant="secondary"
           loading={apply.isPending}
           disabled={text.trim() === ''}

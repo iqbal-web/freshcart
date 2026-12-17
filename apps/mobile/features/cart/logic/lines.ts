@@ -5,6 +5,8 @@ import type { CartItem, Product } from '@freshcart/types';
 
 import type { GuestLine } from '../store';
 
+import i18n from '@/lib/i18n';
+
 /** The cart with `product` at `qty`: replaced in place, added at the end, or removed at 0. */
 export function withQty(items: readonly CartItem[], product: Product, qty: number): CartItem[] {
   if (qty <= 0) return items.filter((i) => i.product.id !== product.id);
@@ -23,8 +25,8 @@ export const quantityOf = (items: readonly CartItem[], productId: string) =>
 /** US-11: says why the quantity just went down. */
 export const shortageMessage = (name: string, stored: number) =>
   stored === 0
-    ? `${name} just sold out, so it's no longer in your cart`
-    : `Only ${stored} ${name} left, so we've updated your cart`;
+    ? i18n.t('cart.soldOut', { name })
+    : i18n.t('cart.shortage', { count: stored, name });
 
 /** Guest lines joined with live products, in the order they were added. Retired ones drop out. */
 export function guestItems(lines: readonly GuestLine[], products: readonly Product[]): CartItem[] {

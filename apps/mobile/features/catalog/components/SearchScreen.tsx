@@ -3,6 +3,7 @@ import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { CloudOff, Search, SearchX, X } from 'lucide-react-native';
 import { useEffect, useEffectEvent, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
 import { useCategories, useProducts } from '../hooks/useCatalog';
@@ -32,6 +33,7 @@ const HALF_GAP = spacing[3] / 2;
  * button and Home's category chips restore them.
  */
 export function SearchScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const palette = useThemeColors();
   const filter = parseSearchParams(useLocalSearchParams<SearchParams>());
@@ -55,9 +57,9 @@ export function SearchScreen() {
     <View className="gap-4 pb-4">
       <NetworkBanner />
       <SearchField
-        label="Search products"
-        clearLabel="Clear search"
-        placeholder="Milk, apples, rice…"
+        label={t('common.searchProducts')}
+        clearLabel={t('search.clear')}
+        placeholder={t('common.searchPlaceholder')}
         icons={SEARCH_ICONS}
         value={text}
         onChangeText={setText}
@@ -65,13 +67,13 @@ export function SearchScreen() {
       />
       <ScrollView
         horizontal
-        accessibilityLabel="Categories"
+        accessibilityLabel={t('common.categories')}
         showsHorizontalScrollIndicator={false}
         className="-mx-gutter"
         contentContainerClassName="gap-2 px-gutter"
       >
         <Chip
-          label="All"
+          label={t('search.all')}
           selected={filter.category === 'all'}
           onPress={() => setFilter({ category: 'all' })}
         />
@@ -84,11 +86,11 @@ export function SearchScreen() {
           />
         ))}
       </ScrollView>
-      <View accessibilityLabel="Sort" className="flex-row flex-wrap gap-2">
+      <View accessibilityLabel={t('search.sort')} className="flex-row flex-wrap gap-2">
         {SORT_OPTIONS.map((o) => (
           <Chip
             key={o.value}
-            label={o.label}
+            label={t(o.labelKey)}
             selected={filter.sort === o.value}
             onPress={() => setFilter({ sort: o.value })}
           />
@@ -107,7 +109,7 @@ export function SearchScreen() {
     <View
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel="Loading products"
+      accessibilityLabel={t('search.loading')}
       className="flex-row gap-3"
     >
       <CardSkeleton className="flex-1" />
@@ -116,16 +118,16 @@ export function SearchScreen() {
   ) : products.isError ? (
     <EmptyState
       icon={CloudOff}
-      title="Couldn't load products"
-      body="Check your connection and try again."
-      action={{ label: 'Try again', onPress: () => void products.refetch() }}
+      title={t('search.loadError')}
+      body={t('common.checkConnection')}
+      action={{ label: t('common.tryAgain'), onPress: () => void products.refetch() }}
     />
   ) : (
     <View className="gap-4">
       <EmptyState
         icon={SearchX}
-        title={filter.q ? `No matches for “${filter.q}”` : 'Nothing here yet'}
-        body="Try one of these categories instead."
+        title={filter.q ? t('search.noMatches', { query: filter.q }) : t('search.nothingHere')}
+        body={t('search.tryCategories')}
       />
       <View className="flex-row flex-wrap justify-center gap-2">
         {suggestions.map((c) => (
@@ -161,7 +163,7 @@ export function SearchScreen() {
       ListFooterComponent={
         products.isFetchingNextPage ? (
           <ActivityIndicator
-            accessibilityLabel="Loading more products"
+            accessibilityLabel={t('search.loadingMore')}
             color={palette.brand}
             className="py-4"
           />

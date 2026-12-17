@@ -1,6 +1,7 @@
 import { Chip, EmptyState, useThemeColors } from '@freshcart/ui';
 import { useRouter } from 'expo-router';
 import { Clock, CloudOff, Search } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { HomeSkeleton } from './HomeSkeleton';
@@ -22,6 +23,7 @@ import { TabScreen } from '@/features/navigation/components/TabScreen';
  * and refreshes in the background.
  */
 export function HomeScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const palette = useThemeColors();
   const categories = useCategories();
@@ -39,29 +41,29 @@ export function HomeScreen() {
       <View className="flex-row items-center gap-3 rounded-xl bg-surface-soft px-4 py-3">
         <Clock size={20} color={palette.brand} accessibilityElementsHidden />
         <View accessible className="flex-1">
-          <Text className="font-sans text-label text-ink">Delivery in about 45 min</Text>
-          <Text className="font-sans text-caption text-ink-muted">Fresh from our local store</Text>
+          <Text className="font-sans text-label text-ink">{t('home.deliveryTime')}</Text>
+          <Text className="font-sans text-caption text-ink-muted">{t('home.deliveryFrom')}</Text>
         </View>
       </View>
 
       <Pressable
         accessibilityRole="search"
-        accessibilityLabel="Search products"
-        accessibilityHint="Opens search"
+        accessibilityLabel={t('common.searchProducts')}
+        accessibilityHint={t('home.searchHint')}
         onPress={() => router.navigate('/search')}
         className="min-h-touch flex-row items-center gap-3 rounded-xl border border-line bg-surface px-4"
       >
         <Search size={20} color={palette['ink-muted']} />
-        <Text className="font-sans text-body text-ink-muted">Milk, apples, rice…</Text>
+        <Text className="font-sans text-body text-ink-muted">{t('common.searchPlaceholder')}</Text>
       </Pressable>
 
       {hasFailed ? (
         <EmptyState
           icon={CloudOff}
-          title="Couldn't load groceries"
-          body="Check your connection and try again."
+          title={t('home.loadError')}
+          body={t('common.checkConnection')}
           action={{
-            label: 'Try again',
+            label: t('common.tryAgain'),
             onPress: () => queries.forEach((q) => void q.refetch()),
           }}
         />
@@ -72,7 +74,7 @@ export function HomeScreen() {
           {categories.data?.length ? (
             <ScrollView
               horizontal
-              accessibilityLabel="Categories"
+              accessibilityLabel={t('common.categories')}
               showsHorizontalScrollIndicator={false}
               className="-mx-gutter"
               contentContainerClassName="gap-2 px-gutter"
@@ -93,23 +95,23 @@ export function HomeScreen() {
           {deals.data?.length ? (
             <View className="gap-3">
               <SectionHeader
-                title="Deals this week"
-                note={`${deals.data.length} ${deals.data.length === 1 ? 'offer' : 'offers'}`}
+                title={t('home.deals')}
+                note={t('home.offers', { count: deals.data.length })}
               />
-              <ProductRail label="Deals this week" products={deals.data} />
+              <ProductRail label={t('home.deals')} products={deals.data} />
             </View>
           ) : null}
 
           {buyAgain.data?.length ? (
             <View className="gap-3">
-              <SectionHeader title="Buy again" note="From your recent orders" />
-              <ProductRail label="Buy again" products={buyAgain.data} />
+              <SectionHeader title={t('home.buyAgain')} note={t('home.buyAgainNote')} />
+              <ProductRail label={t('home.buyAgain')} products={buyAgain.data} />
             </View>
           ) : null}
 
           {popular.data?.length ? (
             <View className="gap-3">
-              <SectionHeader title="Popular near you" />
+              <SectionHeader title={t('home.popular')} />
               <ProductGrid products={popular.data} />
             </View>
           ) : null}

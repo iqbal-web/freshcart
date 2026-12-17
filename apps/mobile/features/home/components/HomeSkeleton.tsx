@@ -1,4 +1,5 @@
 import { Skeleton } from '@freshcart/ui';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { CardSkeleton } from '@/features/catalog/components/CardSkeleton';
@@ -8,11 +9,12 @@ import { CardSkeleton } from '@/features/catalog/components/CardSkeleton';
  * readers hear one "Loading groceries" instead of a list of empty shapes.
  */
 export function HomeSkeleton() {
+  const { t } = useTranslation();
   return (
     <View
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel="Loading groceries"
+      accessibilityLabel={t('home.loading')}
       className="gap-6"
     >
       <View className="flex-row gap-2">

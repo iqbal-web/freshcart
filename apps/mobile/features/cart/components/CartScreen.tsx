@@ -1,6 +1,7 @@
-import { Button, EmptyState, formatMoney } from '@freshcart/ui';
+import { Button, EmptyState } from '@freshcart/ui';
 import { useRouter } from 'expo-router';
 import { ShoppingCart } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 
 import { useCartTotals } from '../hooks/useCartTotals';
@@ -17,6 +18,7 @@ import { showToast } from '@/features/feedback/toastStore';
 import { TabScreen } from '@/features/navigation/components/TabScreen';
 import { NetworkBanner } from '@/features/network/components/NetworkBanner';
 import { useIsOnline } from '@/features/network/useNetworkStatus';
+import { money } from '@/lib/money';
 
 /**
  * Cart tab (FC-19, US-12 to US-14): lines with steppers and Remove (Undo for 4 s), free-delivery
@@ -24,6 +26,7 @@ import { useIsOnline } from '@/features/network/useNetworkStatus';
  * (US-A6); their cart comes with them.
  */
 export function CartScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const requireAuth = useRequireAuth();
   const { cart, items, totals, couponGone } = useCartTotals();
@@ -37,9 +40,9 @@ export function CartScreen() {
       <TabScreen>
         <EmptyState
           icon={ShoppingCart}
-          title="Your cart is empty"
-          body="Deals and your usual items are on Home."
-          action={{ label: 'Start shopping', onPress: () => router.navigate('/') }}
+          title={t('cart.emptyTitle')}
+          body={t('cart.emptyBody')}
+          action={{ label: t('common.startShopping'), onPress: () => router.navigate('/') }}
         />
       </TabScreen>
     );
@@ -73,14 +76,14 @@ export function CartScreen() {
           // US-34: checkout needs the server for stock, slot and payment.
           label={
             isOnline
-              ? `Checkout · ${formatMoney(totals.totalCents)}`
-              : 'Checkout needs a connection'
+              ? t('cart.checkout', { total: money(totals.totalCents) })
+              : t('cart.checkoutOffline')
           }
           disabled={!isOnline}
           size="lg"
           fullWidth
           onPress={() => {
-            if (requireAuth('/cart')) showToast({ message: 'Checkout is coming soon' });
+            if (requireAuth('/cart')) showToast({ message: t('cart.checkoutComingSoon') });
           }}
         />
       </View>

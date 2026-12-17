@@ -7,6 +7,7 @@ import { guestLinesWhenReady, useGuestCart } from '../store';
 
 import { useSession } from '@/features/auth/session';
 import { showToast } from '@/features/feedback/toastStore';
+import i18n from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
 /**
@@ -26,7 +27,7 @@ export function useGuestCartMerge() {
       try {
         await mergeGuestCart(supabase, lines, (id) => useGuestCart.getState().setQty(id, 0));
       } catch {
-        showToast({ message: "We couldn't move your cart to your account yet. We'll try again." });
+        showToast({ message: i18n.t('cart.mergeFailed') });
       } finally {
         void client.invalidateQueries({ queryKey: qk.cart() });
       }
