@@ -71,7 +71,9 @@ DB row types are generated with `supabase gen types typescript` into `packages/t
 
 | Hook | Kind | Source | Notes |
 | --- | --- | --- | --- |
-| `useCategories()` | query | `categories` | staleTime 1 h |
+| `useCategories()` | query | `categories` | staleTime 1 h; top level only |
+| `useDeals()` / `usePopular()` | query | `products` + `inventory` | Home rails; keys `['products', 'deals' \| 'popular']` |
+| `useBuyAgain()` | query | own `orders` → `order_items` → `products` | signed in only; last 5 orders, each product once |
 | `useProducts(filter)` | infinite query | `products` + `inventory` view | page size 24; full-text via `search @@ websearch_to_tsquery` |
 | `useProduct(id)` | query | `products` | initialData from list cache |
 | `useCart()` | query | `cart_items` join `products` | persisted |

@@ -306,6 +306,12 @@ importers:
       '@expo-google-fonts/figtree':
         specifier: ^0.4.1
         version: 0.4.1
+      '@freshcart/api':
+        specifier: workspace:*
+        version: link:../../packages/api
+      '@freshcart/types':
+        specifier: workspace:*
+        version: link:../../packages/types
       '@freshcart/ui':
         specifier: workspace:*
         version: link:../../packages/ui

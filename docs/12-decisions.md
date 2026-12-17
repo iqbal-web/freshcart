@@ -285,3 +285,17 @@ Decision:
 - **Auth opened from a tab** starts a new auth stack whose first screen has nothing to go back to inside that stack, so its header shows a Close button that returns to the tab.
 - **New size token `tabBar` (64).** Toasts sit this far above the bottom safe area on tab screens ("above the tab bar", docs/05).
 Consequences: The cart badge is ready in `TabBar` and gets its count from the cart query in FC-18. Search and Home stay placeholders until FC-16 and FC-15.
+
+## ADR-027: Home screen (FC-15)
+
+Status: accepted
+Context: US-01 asks for category chips, a deals rail and a "Buy again" rail, with skeletons while loading and cached data on return. Cart (FC-18), product detail (FC-17), wishlist (FC-31) and saved addresses are not built yet.
+Decision:
+- **Catalog reads live in `@freshcart/api`** (`fetchCategories`, `fetchDeals`, `fetchPopular`, `fetchBuyAgain`) and parse rows through the existing mappers. The TanStack hooks live in `apps/mobile/features/catalog/hooks` because they need the app's Supabase client; screens never touch the client.
+- **Deals are products with a compare-at price; Popular excludes them**, so the same product does not appear twice on Home. Both are ordered by `popularity`.
+- **Buy again** reads the shopper's last five non-cancelled orders (RLS limits them to their own) and lists each product once, newest first. The query is disabled for guests, so it never runs without a session.
+- **Rails and the 12-card grid are plain ScrollView and View**, not FlashList. Both are short and fixed-length; FlashList comes with Search's paged list (FC-16), where it pays off.
+- **The address chip is a delivery-time banner** ("Delivery in about 45 min") with no Change action. A control that opens nothing would break the accessibility rules; the address picker joins with saved addresses at checkout.
+- **Card actions say "coming soon"** (toast) until FC-17, FC-18 and FC-31 wire them in `CatalogCard`. Search will reuse the same card.
+- **The design-system preview screens are removed.** Storybook covers the components.
+Consequences: Cached data shows instantly on return within the session. Showing it offline after a restart needs the persisted query cache from FC-20.

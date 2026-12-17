@@ -1,3 +1,3 @@
-import { StartPlaceholder } from '@/features/home/components/StartPlaceholder';
+import { HomeScreen } from '@/features/home/components/HomeScreen';
 
-export default StartPlaceholder;
+export default HomeScreen;
