@@ -4,3 +4,24 @@ packages:
 
 # Expo / Metro need a flat node_modules in a pnpm monorepo. See ADR-009.
 nodeLinker: hoisted
+
+# Supply-chain guard: never install a version published less than a day ago. Setting it
+# explicitly makes it strict, so a too-new version fails instead of being silently exempted.
+minimumReleaseAge: 1440
+
+# Dependencies allowed to run install scripts (pnpm blocks all others).
+allowBuilds:
+  esbuild: true
+  # Ships prebuilt binaries; its script only builds from source as a fallback.
+  '@parcel/watcher': false
+  # Binary comes from its per-platform optional package (@sentry/cli-win32-x64 etc.);
+  # the script only downloads one as a fallback.
+  '@sentry/cli': false
+
+overrides:
+  # These plugins declare older eslint peers but their rules were verified to run on eslint 10
+  # (FC-04 for react-native-a11y; FC-05 for the three used by eslint-config-next). See ADR-013.
+  eslint-plugin-react-native-a11y>eslint:peer: ^10.0.0
+  eslint-plugin-jsx-a11y>eslint:peer: ^10.0.0
+  eslint-plugin-react>eslint:peer: ^10.0.0
+  eslint-plugin-import>eslint:peer: ^10.0.0

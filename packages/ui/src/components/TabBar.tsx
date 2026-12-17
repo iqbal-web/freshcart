@@ -1,0 +1,95 @@
+import { type ComponentType } from 'react';
+import { Platform, Pressable, Text, View } from 'react-native';
+
+import { useThemeColors } from '../theme/useThemeColors';
+import { iconSize } from '../tokens';
+
+import { Badge } from './Badge';
+import { type IconProps } from './Button';
+import { pressFeedback } from './pressFeedback';
+
+export type TabBarItem = {
+  key: string;
+  label: string;
+  icon: ComponentType<IconProps>;
+  /** Cart count. `accessibilityLabel` is read after the tab name, e.g. "3 items in cart". */
+  badge?: { count: number; accessibilityLabel: string } | undefined;
+};
+
+type Props = {
+  items: readonly TabBarItem[];
+  activeKey: string;
+  onPress: (key: string) => void;
+  onLongPress?: ((key: string) => void) | undefined;
+  /** Bottom safe-area inset (home indicator / gesture bar), from the app. */
+  bottomInset: number;
+};
+
+const isAndroid = Platform.OS === 'android';
+
+/**
+ * Bottom tab bar (docs/05 §4). iOS: icon and label, active in `brand`. Android: Material 3
+ * navigation bar with a pill behind the active icon. Each tab is announced as a tab with its
+ * selected state, and the cart count is read as words.
+ */
+export function TabBar({ items, activeKey, onPress, onLongPress, bottomInset }: Props) {
+  const palette = useThemeColors();
+  const { pressedClassName, ...feedback } = pressFeedback(palette.line);
+
+  return (
+    <View
+      accessibilityRole="tabbar"
+      className="flex-row border-t border-line bg-surface"
+      style={{ paddingBottom: bottomInset }}
+    >
+      {items.map(({ key, label, icon: Icon, badge }) => {
+        const active = key === activeKey;
+        const showBadge = badge !== undefined && badge.count > 0;
+        return (
+          <Pressable
+            key={key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            accessibilityLabel={showBadge ? `${label}, ${badge.accessibilityLabel}` : label}
+            onPress={() => onPress(key)}
+            onLongPress={onLongPress ? () => onLongPress(key) : undefined}
+            className={`h-tab-bar flex-1 items-center justify-center gap-1 ${pressedClassName}`}
+            {...feedback}
+          >
+            <View
+              className={`items-center justify-center rounded-full px-5 py-1 ${
+                isAndroid && active ? 'bg-brand/15' : ''
+              }`}
+            >
+              <Icon
+                size={iconSize.tab}
+                color={active ? palette.brand : palette['ink-muted']}
+                strokeWidth={iconSize.strokeWidth}
+              />
+              {showBadge ? (
+                // Read as part of the tab label above, so hidden here.
+                <View
+                  className="absolute right-2 top-0"
+                  importantForAccessibility="no-hide-descendants"
+                  accessibilityElementsHidden
+                >
+                  <Badge
+                    variant="count"
+                    count={badge.count}
+                    accessibilityLabel={badge.accessibilityLabel}
+                  />
+                </View>
+              ) : null}
+            </View>
+            <Text
+              className={`font-sans text-micro ${active ? 'text-brand' : 'text-ink-muted'}`}
+              numberOfLines={1}
+            >
+              {label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}

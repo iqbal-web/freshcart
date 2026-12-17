@@ -68,9 +68,9 @@ freshcart/
 │  │  ├─ (auth)/sign-up.tsx
 │  │  ├─ (auth)/verify.tsx       # 6-digit email code
 │  │  │  ├─ (tabs)/_layout.tsx   # Home, Search, Cart, Orders, Account
-│  │  │  ├─ (tabs)/index.tsx
-│  │  │  ├─ (tabs)/search.tsx
-│  │  │  ├─ (tabs)/cart.tsx
+│  │  │  ├─ (tabs)/(home)/index.tsx   # each tab is a folder with its own stack (ADR-026)
+│  │  │  ├─ (tabs)/search/index.tsx
+│  │  │  ├─ (tabs)/cart/index.tsx
 │  │  │  ├─ (tabs)/orders/index.tsx
 │  │  │  ├─ (tabs)/account/index.tsx
 │  │  │  ├─ product/[id].tsx
