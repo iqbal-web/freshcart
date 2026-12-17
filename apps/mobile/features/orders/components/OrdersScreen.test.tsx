@@ -6,6 +6,8 @@ let mockStatus = 'signedOut';
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), navigate: jest.fn() }) }));
 jest.mock('@/features/auth/session', () => ({ useSession: () => ({ status: mockStatus }) }));
 jest.mock('@/lib/secureStorage');
+// The offline banner is covered by its own tests.
+jest.mock('@/features/network/components/NetworkBanner', () => ({ NetworkBanner: () => null }));
 
 describe('OrdersScreen', () => {
   it('asks a guest to sign in (US-A6)', async () => {

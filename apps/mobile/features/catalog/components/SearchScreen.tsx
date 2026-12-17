@@ -18,6 +18,8 @@ import {
 import { CardSkeleton } from './CardSkeleton';
 import { CatalogCard } from './CatalogCard';
 
+import { NetworkBanner } from '@/features/network/components/NetworkBanner';
+
 /** US-02: the query runs once typing has paused this long. */
 export const SEARCH_DEBOUNCE_MS = 200;
 const SEARCH_ICONS = { search: Search, clear: X };
@@ -51,6 +53,7 @@ export function SearchScreen() {
 
   const header = (
     <View className="gap-4 pb-4">
+      <NetworkBanner />
       <SearchField
         label="Search products"
         clearLabel="Clear search"

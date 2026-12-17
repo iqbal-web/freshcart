@@ -1,7 +1,7 @@
 import '../global.css';
 
 import { ColorSchemeProvider } from '@freshcart/ui';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { useFonts } from 'expo-font';
 import { Stack, ThemeProvider, useNavigationContainerRef } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -13,9 +13,12 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SessionProvider } from '@/features/auth/session';
 import { useAuthGate } from '@/features/auth/useAuthGate';
 import { useGuestCartMerge } from '@/features/cart/hooks/useGuestCartMerge';
+import { registerCartMutationDefaults } from '@/features/cart/hooks/useSetCartQty';
 import { ToastHost } from '@/features/feedback/components/ToastHost';
 import { FONT_FAMILIES } from '@/lib/fonts';
+import { startNetworkListeners } from '@/lib/network';
 import { queryClient } from '@/lib/queryClient';
+import { persistOptions } from '@/lib/queryPersistence';
 import { initSentry, navigationIntegration, wrapRoot } from '@/lib/sentry';
 import { navigationTheme, resolveColorScheme } from '@/lib/theme';
 
@@ -25,17 +28,27 @@ export { ErrorBoundary } from '@/lib/sentry';
 initSentry();
 void SplashScreen.preventAutoHideAsync();
 
+// Before the cache is restored: replayed cart writes need their defaults, and queries need to
+// know whether the device is online.
+startNetworkListeners();
+registerCartMutationDefaults(queryClient);
+
 /**
  * Root layout: fonts, theme, server-state cache, session and the auth gate
  * (docs/02-architecture.md). i18n joins here in FC-21.
  */
 function RootLayout() {
   return (
-    <QueryClientProvider client={queryClient}>
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={persistOptions}
+      // Cart changes queued offline before the app closed are sent once the cache is back.
+      onSuccess={() => void queryClient.resumePausedMutations()}
+    >
       <SessionProvider>
         <RootNavigator />
       </SessionProvider>
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   );
 }
 

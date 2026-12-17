@@ -1,9 +1,10 @@
 import { qk } from '@freshcart/api';
-import { QueryClient } from '@tanstack/react-query';
 
 import type { Product } from '@freshcart/types';
 
 import { findCachedProduct } from './cachedProduct';
+
+import { createTestQueryClient } from '@/test/queryClient';
 
 const product = (id: string, name: string): Product => ({
   id,
@@ -19,7 +20,7 @@ const product = (id: string, name: string): Product => ({
 
 describe('findCachedProduct', () => {
   it('finds a product in a rail, a search page or Buy again', () => {
-    const client = new QueryClient();
+    const client = createTestQueryClient();
     client.setQueryData(qk.deals(), [product('a', 'Bananas')]);
     client.setQueryData(qk.products({ q: '', category: 'all', sort: 'popular', cursor: 0 }), {
       pages: [{ items: [product('b', 'Milk')], nextCursor: null, total: 1 }],
@@ -33,6 +34,6 @@ describe('findCachedProduct', () => {
   });
 
   it('is undefined when no list has it', () => {
-    expect(findCachedProduct(new QueryClient(), 'x')).toBeUndefined();
+    expect(findCachedProduct(createTestQueryClient(), 'x')).toBeUndefined();
   });
 });

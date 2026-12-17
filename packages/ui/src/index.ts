@@ -12,6 +12,7 @@ export { useReducedMotion } from './theme/useReducedMotion';
 export { type ScreenHeaderStyle, tabRootHeader, tabRootHeaderFor } from './theme/screenHeader';
 
 export { Badge, BADGE_MAX_COUNT } from './components/Badge';
+export { Banner, type BannerVariant } from './components/Banner';
 export { Button, type ButtonSize, type ButtonVariant, type IconProps } from './components/Button';
 export { Checkbox } from './components/Checkbox';
 export { Chip } from './components/Chip';

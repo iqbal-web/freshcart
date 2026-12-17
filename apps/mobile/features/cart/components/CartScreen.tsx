@@ -15,6 +15,8 @@ import { FreeDeliveryProgress } from './FreeDeliveryProgress';
 import { useRequireAuth } from '@/features/auth/useRequireAuth';
 import { showToast } from '@/features/feedback/toastStore';
 import { TabScreen } from '@/features/navigation/components/TabScreen';
+import { NetworkBanner } from '@/features/network/components/NetworkBanner';
+import { useIsOnline } from '@/features/network/useNetworkStatus';
 
 /**
  * Cart tab (FC-19, US-12 to US-14): lines with steppers and Remove (Undo for 4 s), free-delivery
@@ -27,6 +29,7 @@ export function CartScreen() {
   const { cart, items, totals, couponGone } = useCartTotals();
   const { mutate: setQty } = useSetCartQty();
   const remove = useRemoveLine();
+  const isOnline = useIsOnline();
 
   if (cart.isPending) return <TabScreen>{null}</TabScreen>;
   if (items.length === 0) {
@@ -49,6 +52,7 @@ export function CartScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerClassName="gap-6 px-gutter py-6"
       >
+        <NetworkBanner />
         <FreeDeliveryProgress totals={totals} />
         <View>
           {items.map((item) => (
@@ -66,7 +70,13 @@ export function CartScreen() {
       {/* Outside the scroll view, so it never covers the last row (docs/05 sticky footer). */}
       <View className="border-t border-line bg-surface px-gutter py-3">
         <Button
-          label={`Checkout · ${formatMoney(totals.totalCents)}`}
+          // US-34: checkout needs the server for stock, slot and payment.
+          label={
+            isOnline
+              ? `Checkout · ${formatMoney(totals.totalCents)}`
+              : 'Checkout needs a connection'
+          }
+          disabled={!isOnline}
           size="lg"
           fullWidth
           onPress={() => {

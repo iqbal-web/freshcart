@@ -43,7 +43,7 @@ flowchart TB
 | Mobile | Expo (latest stable SDK), React Native, TypeScript | One codebase for iOS + Android; EAS builds Android without a Mac |
 | Navigation | Expo Router | File-based routes like Next.js; typed routes; deep links |
 | Styling | NativeWind + shared Tailwind preset | Same tokens as admin |
-| Server state | TanStack Query (+ persist to MMKV) | Cache, retries, optimistic updates, offline |
+| Server state | TanStack Query (+ persisted to AsyncStorage, MMKV later; ADR-032) | Cache, retries, optimistic updates, offline |
 | Client state | Zustand + MMKV | Small, typed, persisted |
 | Forms | React Hook Form + zod | Shared validation with Edge Functions |
 | Lists / images / motion | FlashList, expo-image, Reanimated, Gesture Handler | 60 fps and polish |

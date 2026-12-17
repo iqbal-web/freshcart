@@ -1,5 +1,5 @@
 import { fetchBuyAgain, fetchCategories, fetchDeals, fetchPopular } from '@freshcart/api';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import type { Category, Product } from '@freshcart/types';
@@ -8,6 +8,7 @@ import { HomeScreen } from './HomeScreen';
 
 import { useGuestCart } from '@/features/cart/store';
 import { useToastStore } from '@/features/feedback/toastStore';
+import { createTestQueryClient } from '@/test/queryClient';
 
 const mockRouter = { navigate: jest.fn(), push: jest.fn() };
 let mockStatus = 'signedOut';
@@ -55,9 +56,7 @@ const api = {
 };
 
 function renderHome() {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
-  });
+  const client = createTestQueryClient();
   return render(
     <QueryClientProvider client={client}>
       <HomeScreen />

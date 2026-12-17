@@ -1,6 +1,6 @@
 import { fetchProductsByIds, validateCoupon } from '@freshcart/api';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import type { Product } from '@freshcart/types';
 
@@ -11,6 +11,7 @@ import { CartScreen } from './CartScreen';
 
 import { useAuthStore } from '@/features/auth/store';
 import { useToastStore } from '@/features/feedback/toastStore';
+import { createTestQueryClient } from '@/test/queryClient';
 
 const mockRouter = { navigate: jest.fn(), push: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
@@ -41,9 +42,7 @@ const products = jest.mocked(fetchProductsByIds);
 const coupon = jest.mocked(validateCoupon);
 
 function renderCart() {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } },
-  });
+  const client = createTestQueryClient();
   return render(
     <QueryClientProvider client={client}>
       <CartScreen />
@@ -119,5 +118,14 @@ describe('CartScreen', () => {
     await fireEvent.press(await screen.findByRole('button', { name: /^Checkout/ }));
     expect(mockRouter.push).toHaveBeenCalledWith('/sign-in');
     expect(useAuthStore.getState().returnTo).toBe('/cart');
+  });
+
+  it('blocks checkout while offline (US-34)', async () => {
+    await renderCart();
+    await screen.findByText('Milk');
+    await act(async () => onlineManager.setOnline(false));
+    expect(screen.getByRole('button', { name: 'Checkout needs a connection' })).toBeDisabled();
+    await act(async () => onlineManager.setOnline(true));
+    expect(screen.getByRole('button', { name: /^Checkout ·/ })).toBeEnabled();
   });
 });

@@ -350,3 +350,16 @@ Decision:
 - **Remove with Undo** removes at once and puts the old quantity back from the toast action, so a removal is never left half-done.
 - **Checkout** asks guests to sign in and returns them to the cart; the button opens checkout when its ticket lands.
 Consequences: Totals in the cart match what `place_order` charges. An offline cart (US-15) and the disabled Checkout offline come with FC-20.
+
+## ADR-032: Offline cache and cart queue on AsyncStorage (FC-20)
+
+Status: accepted
+Context: US-15 asks that cart changes made offline are queued and replayed on reconnect with a banner that counts them; US-01 asks for cached data offline; US-34 blocks checkout offline. docs/02 planned MMKV for the persisted cache, but `react-native-mmkv` needs a development build and does not run in Expo Go, which is how the app is tested today.
+Decision:
+- **AsyncStorage for the persisted query cache**, through `@tanstack/query-async-storage-persister` in one file (`lib/queryPersistence.ts`). Moving to MMKV once there is a dev build changes only its `storage`. The cache lives for a day, has a version buster, and is wiped on sign-out with the in-memory cache, so the next person on the device never sees the previous cart. The session stays in SecureStore.
+- **NetInfo drives `onlineManager`; AppState drives `focusManager`.** Offline, queries and account cart writes pause instead of failing.
+- **Queued cart writes survive a restart.** Account writes have their own mutation key with defaults (the RPC call, then a cart refetch) registered before the cache is restored, and the provider resumes paused mutations once it is. Writes keep their single scope, so they replay in order. Guest writes run offline (`networkMode: 'always'`), since they only touch the device.
+- **`Banner` in `@freshcart/ui`** and a `NetworkBanner` at the top of each screen's content: "You're offline. Showing saved data." with the queued count, then "Syncing N cart changes…" after reconnecting. Syncing only shows after an offline spell, so ordinary taps never flash it.
+- **Checkout reads "Checkout needs a connection" and is disabled offline** (US-34).
+- **Tests use `createTestQueryClient`** (no retries, no gc timers), which also ends Jest's long wait for open timers after the run.
+Consequences: Catalog, cart and order data open offline after a restart. Switching to MMKV is a one-file change when the project moves to a development build (EAS Build, FC-45).

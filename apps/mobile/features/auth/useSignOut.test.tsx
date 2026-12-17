@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react-native';
 
 import { useAuthStore } from './store';
@@ -6,18 +6,26 @@ import { useSignOut } from './useSignOut';
 
 import type { ReactNode } from 'react';
 
+import { createTestQueryClient } from '@/test/queryClient';
+
 jest.mock('@/lib/supabase', () => ({
   supabase: { auth: { signOut: jest.fn().mockResolvedValue({ error: null }) } },
 }));
 jest.mock('@/lib/secureStorage');
+jest.mock('@/lib/queryPersistence', () => ({
+  queryPersister: { removeClient: jest.fn().mockResolvedValue(undefined) },
+}));
 
+const { queryPersister } = jest.requireMock<{ queryPersister: { removeClient: jest.Mock } }>(
+  '@/lib/queryPersistence',
+);
 const { supabase } = jest.requireMock<{ supabase: { auth: { signOut: jest.Mock } } }>(
   '@/lib/supabase',
 );
 
 describe('useSignOut', () => {
-  it('ends this device session, clears cached data and the guest flag', async () => {
-    const queryClient = new QueryClient();
+  it('ends this device session, clears cached data (memory and device) and the guest flag', async () => {
+    const queryClient = createTestQueryClient();
     queryClient.setQueryData(['cart'], { lines: [] });
     useAuthStore.getState().continueAsGuest();
     useAuthStore.getState().rememberReturnTo('/');
@@ -30,6 +38,8 @@ describe('useSignOut', () => {
 
     expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
     expect(queryClient.getQueryData(['cart'])).toBeUndefined();
+    // The copy saved on the device goes too, so the next person never sees this cart.
+    expect(queryPersister.removeClient).toHaveBeenCalled();
     expect(useAuthStore.getState()).toMatchObject({ isGuest: false, returnTo: null });
   });
 });

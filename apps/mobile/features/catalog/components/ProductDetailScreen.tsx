@@ -26,6 +26,7 @@ import type { ReactNode } from 'react';
 import { useRequireAuth } from '@/features/auth/useRequireAuth';
 import { useCartLine } from '@/features/cart/hooks/useSetCartQty';
 import { showToast } from '@/features/feedback/toastStore';
+import { NetworkBanner } from '@/features/network/components/NetworkBanner';
 
 /**
  * Product detail (FC-17, US-03): image, name, unit, price with compare-at price, stock state,
@@ -87,6 +88,7 @@ export function ProductDetailScreen({ id }: { id: string }) {
     <View className="flex-1 bg-surface">
       <Stack.Screen options={{ title: product.name }} />
       <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName="gap-4 pb-6">
+        <NetworkBanner className="px-gutter" />
         <View className="aspect-square items-center justify-center bg-surface-soft">
           {product.imageUrl ? (
             <Image

@@ -1,5 +1,5 @@
 import { fetchProduct, qk } from '@freshcart/api';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -9,6 +9,7 @@ import { ProductDetailScreen } from './ProductDetailScreen';
 
 import { useAuthStore } from '@/features/auth/store';
 import { useToastStore } from '@/features/feedback/toastStore';
+import { createTestQueryClient } from '@/test/queryClient';
 
 const mockRouter = { navigate: jest.fn(), push: jest.fn() };
 let mockStatus = 'signedOut';
@@ -46,9 +47,7 @@ const METRICS = {
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
 };
 
-function renderDetail(
-  client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } }),
-) {
+function renderDetail(client = createTestQueryClient()) {
   return render(
     <SafeAreaProvider initialMetrics={METRICS}>
       <QueryClientProvider client={client}>
@@ -78,9 +77,7 @@ describe('ProductDetailScreen (US-03)', () => {
   });
 
   it('shows a product from a list at once while the description loads', async () => {
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
-    });
+    const client = createTestQueryClient();
     const { description: _d, categoryName: _c, ...listed } = avocado;
     client.setQueryData<Product[]>(qk.deals(), [listed]);
     fetchMock.mockReturnValue(new Promise(() => undefined));

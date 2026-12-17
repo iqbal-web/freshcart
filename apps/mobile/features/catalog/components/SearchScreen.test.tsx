@@ -1,10 +1,12 @@
 import { fetchCategories, fetchProducts } from '@freshcart/api';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import type { Category, Product } from '@freshcart/types';
 
 import { SEARCH_DEBOUNCE_MS, SearchScreen } from './SearchScreen';
+
+import { createTestQueryClient } from '@/test/queryClient';
 
 let mockParams: Record<string, string> = {};
 const mockSetParams = jest.fn((next: Record<string, string>) => {
@@ -49,9 +51,7 @@ const category = (n: number, name: string, slug: string): Category => ({
 const api = { categories: jest.mocked(fetchCategories), products: jest.mocked(fetchProducts) };
 
 function renderSearch() {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
-  });
+  const client = createTestQueryClient();
   return render(
     <QueryClientProvider client={client}>
       <SearchScreen />

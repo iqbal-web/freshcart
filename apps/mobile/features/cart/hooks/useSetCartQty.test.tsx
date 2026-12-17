@@ -1,5 +1,11 @@
 import { setCartQty } from '@freshcart/api';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  dehydrate,
+  hydrate,
+  onlineManager,
+  type QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import type { CartItem, Product } from '@freshcart/types';
@@ -7,11 +13,12 @@ import type { CartItem, Product } from '@freshcart/types';
 import { useGuestCart } from '../store';
 
 import { cartKey } from './useCart';
-import { useSetCartQty } from './useSetCartQty';
+import { registerCartMutationDefaults, useSetCartQty } from './useSetCartQty';
 
 import type { ReactNode } from 'react';
 
 import { useToastStore } from '@/features/feedback/toastStore';
+import { createTestQueryClient } from '@/test/queryClient';
 
 let mockStatus = 'signedIn';
 jest.mock('@/features/auth/session', () => ({ useSession: () => ({ status: mockStatus }) }));
@@ -38,9 +45,7 @@ const avocado: Product = {
 
 function setup(status: 'signedIn' | 'signedOut', items: CartItem[] = []) {
   mockStatus = status;
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } },
-  });
+  const client = createTestQueryClient();
   const key = cartKey(status);
   client.setQueryData(key, items);
   const wrapper = ({ children }: { children: ReactNode }) => (
@@ -51,6 +56,8 @@ function setup(status: 'signedIn' | 'signedOut', items: CartItem[] = []) {
 
 const qtyIn = (client: QueryClient, key: readonly unknown[]) =>
   client.getQueryData<CartItem[]>(key)?.find((i) => i.product.id === avocado.id)?.qty ?? 0;
+
+afterEach(() => onlineManager.setOnline(true));
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -112,5 +119,52 @@ describe('useSetCartQty, guest (US-A6)', () => {
     expect(useToastStore.getState().queue[0]?.message).toBe(
       "Only 2 Avocado left, so we've updated your cart",
     );
+  });
+});
+
+describe('useSetCartQty, offline (US-15, docs/07)', () => {
+  it('updates the cart at once, pauses, and sends the change on reconnect', async () => {
+    rpc.mockResolvedValue(2);
+    onlineManager.setOnline(false);
+    const { client, key, wrapper } = setup('signedIn');
+    const { result } = await renderHook(() => useSetCartQty(), { wrapper });
+
+    await act(() => result.current.mutate({ product: avocado, qty: 2 }));
+    await waitFor(() => expect(result.current.isPaused).toBe(true));
+    expect(qtyIn(client, key)).toBe(2);
+    expect(rpc).not.toHaveBeenCalled();
+
+    await act(async () => onlineManager.setOnline(true));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(rpc).toHaveBeenCalledWith({}, avocado.id, 2);
+  });
+
+  it('replays a change queued before the app closed', async () => {
+    rpc.mockResolvedValue(3);
+    onlineManager.setOnline(false);
+    const { client, wrapper } = setup('signedIn');
+    registerCartMutationDefaults(client);
+    const { result } = await renderHook(() => useSetCartQty(), { wrapper });
+    await act(() => result.current.mutate({ product: avocado, qty: 3 }));
+    await waitFor(() => expect(result.current.isPaused).toBe(true));
+
+    // What the persister saves, restored into a fresh client as on the next launch.
+    const saved = JSON.parse(JSON.stringify(dehydrate(client))) as ReturnType<typeof dehydrate>;
+    const relaunched = createTestQueryClient();
+    registerCartMutationDefaults(relaunched);
+    hydrate(relaunched, saved);
+    onlineManager.setOnline(true);
+    await act(() => relaunched.resumePausedMutations());
+
+    expect(rpc).toHaveBeenCalledWith({}, avocado.id, 3);
+  });
+
+  it('runs a guest change offline, since it never needs the network', async () => {
+    onlineManager.setOnline(false);
+    const { wrapper } = setup('signedOut');
+    const { result } = await renderHook(() => useSetCartQty(), { wrapper });
+    await act(() => result.current.mutate({ product: avocado, qty: 1 }));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(useGuestCart.getState().lines).toEqual([{ productId: avocado.id, qty: 1 }]);
   });
 });
