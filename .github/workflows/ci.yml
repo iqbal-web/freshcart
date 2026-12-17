@@ -1,0 +1,66 @@
+# FC-03: lint, typecheck and test every PR and every push to the default branch.
+# See docs/09-ci-cd-and-environments.md and ADR-021.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [Upstream]
+
+# A new push to the same PR or branch cancels the run already in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # PRs only run tasks for packages the PR touches (and their dependents).
+      TURBO_AFFECTED: ${{ github.event_name == 'pull_request' && '--affected' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # --affected compares against the PR base, so it needs history.
+          fetch-depth: 0
+
+      # Version comes from the packageManager field in package.json.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Turbo's local cache, kept between runs. Every run saves a new entry keyed by commit
+      # and restores the newest one from its branch, or the default branch, before that.
+      - uses: actions/cache@v4
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            turbo-${{ runner.os }}-${{ github.ref_name }}-
+            turbo-${{ runner.os }}-Upstream-
+
+      - name: Format
+        run: pnpm format:check
+
+      - name: Lint and typecheck
+        run: pnpm turbo run lint typecheck $TURBO_AFFECTED
+
+      # Separate from lint/typecheck because `-- --coverage` is passed to every task in a run.
+      - name: Test with coverage
+        run: pnpm turbo run test $TURBO_AFFECTED -- --coverage
+
+      - name: Upload coverage
+        if: ${{ !cancelled() }}
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false

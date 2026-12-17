@@ -6,30 +6,22 @@ Every pull request is linted, type-checked and tested in under 10 minutes. `main
 
 | Workflow | Trigger | Jobs |
 | --- | --- | --- |
-| `ci.yml` | PR, push to `main` | install (pnpm cache) → `turbo run lint typecheck test --affected` → coverage upload |
-| `db.yml` | PR touching `supabase/**` | `supabase start` → `db reset` → `supabase test db` |
+| `ci.yml` | PR, push to `Upstream` | install (pnpm cache) → format check → `turbo run lint typecheck` → `turbo run test --coverage` (`--affected` on PRs) → coverage upload |
+| `db.yml` | PR or push to `Upstream` touching `supabase/**` | `supabase start` (applies migrations and seed) → `supabase test db` |
 | `admin-e2e.yml` | PR touching `apps/admin/**` or `packages/**` | build admin → local Supabase → Playwright → upload trace on failure |
 | `mobile-e2e.yml` | push to `main`, PR label `e2e` | EAS build (Android, `e2e` profile) → emulator → Maestro → upload recordings |
 | `lighthouse.yml` | Vercel preview deployed | Lighthouse CI against preview URL, budgets enforced |
 | `release.yml` | tag `v*` | EAS Build Android + iOS (`production`) → GitHub Release with APK → EAS Update `production` |
 
-### `ci.yml` (outline)
+### `ci.yml`
 
-```yaml
-name: ci
-on: [pull_request, push]
-jobs:
-  check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm turbo run lint typecheck test -- --coverage
-      - uses: codecov/codecov-action@v4
-```
+The real file is `.github/workflows/ci.yml` (FC-03, ADR-021). In short:
+
+- Triggers: every pull request, and pushes to `Upstream` (the default branch). A newer push cancels the run in progress.
+- Node from `.nvmrc` (22), pnpm from the `packageManager` field, pnpm store cached by `setup-node`.
+- Turbo's local cache (`.turbo/cache`) is kept between runs with `actions/cache`. No remote cache.
+- Steps: `pnpm format:check` → `turbo run lint typecheck` → `turbo run test -- --coverage` → Codecov upload (non-blocking; needs the `CODECOV_TOKEN` secret).
+- On pull requests the turbo runs add `--affected`, so only changed packages and their dependents are checked.
 
 ## EAS
 

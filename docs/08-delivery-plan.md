@@ -31,7 +31,7 @@ gantt
 
 - [x] **FC-01** Init pnpm + Turborepo monorepo with `apps/mobile`, `apps/admin`, `packages/{ui,api,types,config}` (apps scaffolded by FC-04 / FC-05)
 - [x] **FC-02** Shared tsconfig (strict), ESLint, Prettier, Husky + lint-staged
-- [ ] **FC-03** GitHub Actions: lint, typecheck, test with Turbo cache
+- [ ] **FC-03** GitHub Actions: lint, typecheck, test with Turbo cache — `.github/workflows/ci.yml` written (ADR-021); tick once the first run on GitHub is green
 - [x] **FC-04** Expo app with Expo Router, NativeWind, Figtree font, light/dark theme
 - [x] **FC-05** Next.js admin with Tailwind using shared preset
 - [x] **FC-06** Tokens in `packages/ui` + Tailwind preset
@@ -40,7 +40,7 @@ gantt
 - [x] **FC-09** Supabase project + migrations 0001–0003 + seed (~300 products) — hosted project (ADR-019), plus 0004 for advisor fixes
 - [x] **FC-10** `pnpm gen:types`, zod schemas, mappers, query keys
 - [ ] **FC-11** Sentry in both apps — wired in both apps (ADR-020); tick once a test event from each app reaches Sentry
-- [ ] **FC-12** pgTAP tests for RLS
+- [x] **FC-12** pgTAP tests for RLS — `supabase/tests/` (91 assertions, green on the hosted project) + `db.yml` (ADR-022)
 
 ## Phase 2 · Shop (weeks 3–4)
 

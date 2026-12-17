@@ -198,3 +198,35 @@ Decision:
 - **Source maps.** They upload only when `SENTRY_AUTH_TOKEN` is set in CI, EAS or Vercel. Without it, builds still succeed.
 - **pnpm.** `@sentry/cli`'s install script is not allowed. Its binary comes from the per-platform optional package (`@sentry/cli-win32-x64` and others), which was verified to run.
 Consequences: Local work never reports. Readable stack traces need the auth token in each build environment. Navigation spans carry screen names from React Navigation rather than Expo Router's templated paths until the integration catches up.
+
+## ADR-021: CI workflow (FC-03)
+
+Status: accepted
+Context: docs/09 sketched `ci.yml` before the repo existed. Some details no longer match the repo.
+Decision:
+- **Default branch.** Pushes to `Upstream` trigger CI, not `main`, because `Upstream` is the repo's default branch.
+- **Node 22 from `.nvmrc`**, not Node 20, to match `engines.node` (`>=22.12`).
+- **Two turbo runs.** `turbo run lint typecheck` and then `turbo run test -- --coverage`. Turbo passes the arguments after `--` to every task in a run, so one combined run would hand `--coverage` to ESLint and `tsc`.
+- **Format check in CI.** `pnpm format:check` runs too, so formatting is enforced even when the Husky hook is skipped.
+- **`--affected` only on pull requests.** Pushes to `Upstream` check everything. Turbo's cache keeps the unchanged work fast.
+- **Turbo cache through `actions/cache`** on `.turbo/cache`, with no Vercel remote cache. It needs no token and stays within the free tier.
+- **Codecov does not block.** The upload uses the `CODECOV_TOKEN` secret with `fail_ci_if_error: false`, so a Codecov outage or a missing token never turns CI red. Coverage thresholds and badges are FC-50.
+Consequences: To require `ci / check` on `Upstream`, add it to branch protection by hand on GitHub. The first green run on GitHub ticks FC-03.
+
+## ADR-022: pgTAP tests (FC-12)
+
+Status: accepted
+Context: docs/07 asks for pgTAP tests of the RLS policies and `place_order`, and ADR-019 adds the role guard and the status trigger. The development machine has no Docker, and `supabase test db` needs Docker even for `--remote`, because pg_prove runs in a container.
+Decision:
+- **Five files in `supabase/tests/`, 91 assertions:**
+  - `01`: every table has RLS and the API roles get only the ADR-019 grants.
+  - `02`: shoppers see and change only their own rows; anon sees only the catalog; admins see everything and move orders.
+  - `03`: the profile role guard.
+  - `04`: every `place_order` error, no partial rows after a failure, and the full effects of a card order and a cash order.
+  - `05`: every allowed and rejected status transition, and the stock and slot effects of cancel and deliver.
+- **Self-contained fixtures.** Each file creates its own users, products, slots and coupons with fixed UUIDs, and names its coupons and orders with a `PGTAP` prefix. The tests do not depend on `seed.sql`.
+- **Every file rolls back.** Each runs in one transaction that ends in `rollback`, so a run against the hosted project leaves no rows. The only trace is `order_number_seq`, which a run advances by 2.
+- **CI.** `db.yml` runs `supabase start` and `supabase test db` on GitHub's runners, which have Docker.
+- **Locally, until Docker works.** The files were verified against the hosted project with `supabase db query --remote`. The runner ends the transaction with an error that carries the TAP output, so the run always rolls back. It is not committed.
+- **Not covered: the race for the last unit.** docs/07 asks for a test where two sessions buy the last unit. pgTAP runs on one connection, so it cannot test this. The `for update of i` lock in `place_order` is what prevents overselling. Revisit with `dblink` or a two-client script if it ever regresses.
+Consequences: Policy, grant and checkout changes are caught in CI. A finding is documented in `03`: the "own profile" policy's `with check (id = auth.uid())` stops an admin from editing another user's profile through the API, even though the role guard would allow it. That matches the current README (admins are promoted in SQL). The admin app (FC-34) needs an RPC or a policy change if admins should edit profiles.
