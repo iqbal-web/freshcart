@@ -78,7 +78,7 @@ DB row types are generated with `supabase gen types typescript` into `packages/t
 | `useProduct(id)` | query | `products` + `inventory` + category name | placeholderData from list caches (no description yet); `null` when gone |
 | `useCart()` | query | `cart_items` join `products` | persisted |
 | `useCartTotals()` | derived | `useCart` + coupon store | pure function `computeTotals()` in `features/cart/logic` |
-| `useSetCartQty()` | mutation | upsert/delete `cart_items` | optimistic; rollback on `out_of_stock` |
+| `useSetCartQty()` | mutation | RPC `set_cart_qty(p_product, p_qty)` → stored qty | optimistic; rolls back to the returned qty when stock is short (ADR-030); guests write the device cart |
 | `useFavorites()` / `useToggleFavorite()` | query / mutation | `favorites` | optimistic |
 | `useMoveAllToCart()` | mutation | batch upsert | one request |
 | `useSlots(day)` | query | `delivery_slots` | staleTime 30 s; refetch on focus |

@@ -23,6 +23,7 @@ export function fakeQueryClient(result: { data: unknown; error: unknown; count?:
     'range',
     'textSearch',
     'maybeSingle',
+    'in',
   ]) {
     builder[method] = (...args: unknown[]) => {
       calls.push([method, ...args]);
@@ -32,6 +33,10 @@ export function fakeQueryClient(result: { data: unknown; error: unknown; count?:
   const client = {
     from: (table: string) => {
       calls.push(['from', table]);
+      return builder;
+    },
+    rpc: (fn: string, args: unknown) => {
+      calls.push(['rpc', fn, args]);
       return builder;
     },
   } as unknown as FreshCartClient;

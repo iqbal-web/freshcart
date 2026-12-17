@@ -8,6 +8,7 @@ import {
   fetchPopular,
   fetchProduct,
   fetchProducts,
+  fetchProductsByIds,
   PRODUCTS_PAGE_SIZE,
   toPrefixQuery,
 } from './catalog';
@@ -234,5 +235,20 @@ describe('fetchProduct', () => {
   it('throws a CatalogError when PostgREST fails', async () => {
     const { client } = fakeQueryClient({ data: null, error: { message: 'boom' } });
     await expect(fetchProduct(client, id(7))).rejects.toBeInstanceOf(CatalogError);
+  });
+});
+
+describe('fetchProductsByIds', () => {
+  it('reads live products for a guest cart', async () => {
+    const { client, calls } = fakeQueryClient({ data: [productRow(id(1))], error: null });
+    const products = await fetchProductsByIds(client, [id(1), id(2)]);
+    expect(calls).toContainEqual(['in', 'id', [id(1), id(2)]]);
+    expect(products.map((p) => p.id)).toEqual([id(1)]);
+  });
+
+  it('skips the request for an empty cart', async () => {
+    const { client, calls } = fakeQueryClient({ data: [], error: null });
+    await expect(fetchProductsByIds(client, [])).resolves.toEqual([]);
+    expect(calls).toEqual([]);
   });
 });

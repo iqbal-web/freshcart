@@ -324,3 +324,14 @@ Decision:
 - **Route `app/product/[id].tsx`** sits in the root stack over the tabs, with the shared `pushedScreenOptions` (back button, title style from the UI kit).
 - **`ProductCartControls`** draws all three footer states now: Add to cart with price, a stepper capped at the stock left plus View cart, and Out of stock (disabled). The screen passes quantity 0 and "coming soon" handlers until FC-18 plugs in the cart. The wishlist heart asks guests to sign in first (US-A6) and returns them to the product.
 Consequences: FC-18 wires `quantity`, `onAdd` and `onChangeQuantity` in `ProductDetailScreen` and `CatalogCard`; no layout work remains.
+
+## ADR-030: Cart writes go through `set_cart_qty`; guests keep their cart on the device (FC-18)
+
+Status: accepted
+Context: US-10 asks for an optimistic add; US-11 asks that a quantity above the stock rolls back to the stock level with a message. docs/04 planned plain upserts on `cart_items`, which have no stock check, so nothing would ever report a shortage. US-A6 lets guests fill a cart, but `carts` belong to a signed-in user.
+Decision:
+- **One RPC, `set_cart_qty(p_product, p_qty)` (migration 0006).** It caps the quantity at `stock - reserved` for an active product, writes or deletes the line, and returns the stored quantity. The app sets its optimistic value first and, when the server stores less, rolls back to that number and says why. It runs as security invoker, so the existing RLS still decides whose cart is written; anon cannot execute it. Stock is not reserved: `place_order` locks and checks it again.
+- **Guest cart on the device.** A guest's cart is product ids and quantities in a persisted Zustand store: client state, since no server holds it (CLAUDE.md rule 2). Prices and stock are always read live with `fetchProductsByIds`, never stored. The lines move to the server cart on sign-in (next PR).
+- **Lines for retired products are dropped** from `fetchCart` (RLS hides them), and checkout cannot buy them anyway.
+- **Tested before applying.** The pgTAP file ran against the hosted project with the migration inside the same rolled-back transaction, so nothing was created until the migration was applied.
+Consequences: Every cart write is one round trip that also validates stock. The next PR adds the guest store, `useCart`, the optimistic `useSetCartQty`, the merge on sign-in and the tab badge.

@@ -180,3 +180,19 @@ export async function fetchProduct(
   if (result.error) throw new CatalogError('product', result.error);
   return result.data ? mapProductDetail(result.data as ProductDetailRow) : null;
 }
+
+/**
+ * Products by id, for a guest cart kept on the device (FC-18): the app stores ids and
+ * quantities, and reads live prices and stock from here. Missing or retired ids are left out.
+ */
+export async function fetchProductsByIds(
+  client: FreshCartClient,
+  ids: readonly string[],
+): Promise<Product[]> {
+  if (ids.length === 0) return [];
+  const result = await client
+    .from('products')
+    .select(PRODUCT_SELECT)
+    .in('id', [...ids]);
+  return rows<ProductRow>('products', result).map(mapProduct);
+}

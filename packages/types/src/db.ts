@@ -612,6 +612,10 @@ export type Database = {
           total_cents: number
         }[]
       }
+      set_cart_qty: {
+        Args: { p_product: string; p_qty: number }
+        Returns: number
+      }
     }
     Enums: {
       coupon_type: "percent" | "fixed"
