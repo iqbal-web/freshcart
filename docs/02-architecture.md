@@ -79,7 +79,8 @@ freshcart/
 │  │  │  ├─ orders/[id].tsx      # order details
 │  │  │  ├─ orders/[id]/track.tsx
 │  │  │  ├─ wishlist.tsx
-│  │  │  └─ checkout.tsx         # all three steps; the step lives in the draft (ADR-035)
+│  │  │  ├─ checkout.tsx         # all three steps; the step lives in the draft (ADR-035)
+│  │  │  └─ order-placed.tsx     # replaces checkout once the order is placed (ADR-037)
 │  │  ├─ features/
 │  │  │  ├─ catalog/   { components/, hooks/, logic/ }
 │  │  │  ├─ cart/      { components/, hooks/, logic/, store.ts }

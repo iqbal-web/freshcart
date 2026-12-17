@@ -95,3 +95,50 @@ describe('checkout draft (US-35)', () => {
     expect(state().draft).toBeNull();
   });
 });
+
+describe('place-order request id (FC-25)', () => {
+  const ids = ['00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000000e2'];
+  const maker = () => {
+    let n = 0;
+    return () => ids[n++] ?? 'too-many';
+  };
+
+  it('makes one id per attempt and gives it back on every retry', () => {
+    const make = maker();
+    state().send(RIYA, { type: 'chooseAddress', addressId: ADDRESS }, NOW);
+    expect(state().requestId(RIYA, NOW, make)).toBe(ids[0]);
+    expect(state().requestId(RIYA, NOW + 1000, make)).toBe(ids[0]);
+    // Choices made after a failed attempt keep it: that attempt placed nothing.
+    state().send(RIYA, { type: 'back' }, NOW + 2000);
+    expect(state().draft).toMatchObject({ requestId: ids[0] });
+  });
+
+  it('keeps the id across a restart', async () => {
+    await AsyncStorage.setItem(
+      KEY,
+      JSON.stringify({
+        state: {
+          draft: {
+            ...INITIAL_CHECKOUT,
+            userId: RIYA,
+            savedAt: NOW,
+            requestId: ids[0],
+          },
+        },
+        version: 0,
+      }),
+    );
+    await useCheckoutDraft.persist.rehydrate();
+    expect(state().requestId(RIYA, NOW + 1000, maker())).toBe(ids[0]);
+  });
+
+  it('makes a new one for another account or after a placed order', () => {
+    const make = maker();
+    state().requestId(RIYA, NOW, make);
+    expect(state().requestId(SAM, NOW, make)).toBe(ids[1]);
+    expect(state().draft).toMatchObject({ userId: SAM, step: 'address' });
+
+    state().clear();
+    expect(state().requestId(SAM, NOW, maker())).toBe(ids[0]);
+  });
+});

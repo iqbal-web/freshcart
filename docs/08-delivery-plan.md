@@ -59,7 +59,7 @@ gantt
 - [x] **FC-22** Addresses: list, add with map pin, set default — 2 PRs (ADR-034): `add_address` / `set_default_address` RPCs, `OptionCard`, Addresses screen from Account, add screen with a fixed-pin map (`react-native-maps`) and reverse-geocoded street and city; edit and delete come with FC-32
 - [x] **FC-23** Checkout state machine + persisted draft + step indicator — 2 PRs (ADR-035): machine, per-account draft on the device, `StepIndicator`; one `/checkout` route with Address, Delivery (placeholder until FC-24) and Payment steps
 - [x] **FC-24** Slot picker (days, slots, full state) with live availability — 2 PRs (ADR-036): slots on the Dhaka clock topped up daily by `pg_cron`, `slots_for_day` RPC; day chips and a two-column slot grid with Full slots disabled, refreshed every 30 s, the slot's day kept in the draft
-- [ ] **FC-25** Edge fn `place-order` + `place_order` RPC + error mapping — 2 PRs (ADR-037); PR 1 done: repeat-safe `place_order` with coded errors, `place-order` Edge Function with Deno tests in CI, `placeOrder()` and `AppError`. PR 2: the app
+- [x] **FC-25** Edge fn `place-order` + `place_order` RPC + error mapping — 2 PRs (ADR-037): repeat-safe `place_order` with coded errors, `place-order` Edge Function with Deno tests in CI, `placeOrder()` and `AppError`; `usePlaceOrder` with the request id in the draft, each refusal back to the step that fixes it, Order placed screen; cash only until FC-26
 - [ ] **FC-26** Stripe PaymentSheet (test) + `stripe-webhook` (idempotent)
 - [ ] **FC-27** Tracking screen: timeline, ETA, Realtime subscription
 - [ ] **FC-28** Push notifications: token registration, `notify` function, settings toggle

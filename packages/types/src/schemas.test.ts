@@ -272,8 +272,8 @@ describe('CheckoutDraft', () => {
     payMethod: null,
   };
 
-  it('accepts a draft in progress, one saved before slot days included', () => {
-    expect(CheckoutDraft.parse(draft)).toEqual({ ...draft, slotDay: null });
+  it('accepts a draft in progress, one saved before slot days and request ids included', () => {
+    expect(CheckoutDraft.parse(draft)).toEqual({ ...draft, slotDay: null, requestId: null });
     expect(CheckoutDraft.parse({ ...draft, slotDay: '2026-12-18' }).slotDay).toBe('2026-12-18');
   });
 

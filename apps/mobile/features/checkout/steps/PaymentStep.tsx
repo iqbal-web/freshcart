@@ -7,7 +7,7 @@ import type { CheckoutEvent, CheckoutState } from '../logic/machine';
 
 type Props = { state: CheckoutState; send: (event: CheckoutEvent) => void };
 
-/** Step 3: how to pay (US-32). Card runs through Stripe PaymentSheet once FC-26 lands. */
+/** Step 3: how to pay (US-32). Cash for now; card runs through Stripe PaymentSheet from FC-26. */
 export function PaymentStep({ state, send }: Props) {
   const { t } = useTranslation();
   return (
@@ -26,6 +26,9 @@ export function PaymentStep({ state, send }: Props) {
             title={t(`checkout.${method}`)}
             description={t(`checkout.${method}Note`)}
             selected={state.payMethod === method}
+            // Card runs through Stripe PaymentSheet from FC-26 (ADR-037).
+            disabled={method === 'card'}
+            disabledReason={t('checkout.cardSoon')}
             onPress={() => send({ type: 'choosePayment', payMethod: method })}
           />
         ))}

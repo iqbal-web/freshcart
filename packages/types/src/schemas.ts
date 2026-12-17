@@ -328,5 +328,7 @@ export const CheckoutDraft = z.object({
   /** The store day of the chosen slot, so the picker reopens on it. Absent in drafts saved before FC-24. */
   slotDay: SlotDay.nullable().default(null),
   payMethod: PayMethod.nullable(),
+  /** The place-order attempt in flight, reused on retry so it cannot place a second order (FC-25). */
+  requestId: Uuid.nullable().default(null),
 });
 export type CheckoutDraft = z.infer<typeof CheckoutDraft>;

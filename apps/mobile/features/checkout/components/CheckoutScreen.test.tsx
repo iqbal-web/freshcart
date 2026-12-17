@@ -1,4 +1,4 @@
-import { fetchAddresses, fetchCart, fetchSlots } from '@freshcart/api';
+import { AppError, fetchAddresses, fetchCart, fetchSlots, placeOrder } from '@freshcart/api';
 import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -11,6 +11,7 @@ import { addDays, storeDay } from '../logic/slots';
 import { CheckoutScreen } from './CheckoutScreen';
 
 import { useAuthStore } from '@/features/auth/store';
+import { useCouponStore } from '@/features/cart/couponStore';
 import { useToastStore } from '@/features/feedback/toastStore';
 import { createTestQueryClient } from '@/test/queryClient';
 
@@ -23,9 +24,11 @@ let mockBack: { prevent: boolean; stepBack: () => void } = {
   prevent: false,
   stepBack: () => undefined,
 };
-const mockPush = jest.fn();
+// One object, like expo-router's own router, so effects that use it run once.
+const mockRouter = { push: jest.fn(), navigate: jest.fn(), replace: jest.fn() };
+const mockPush = mockRouter.push;
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, navigate: jest.fn() }),
+  useRouter: () => mockRouter,
   usePreventRemove: (prevent: boolean, stepBack: () => void) => {
     mockBack = { prevent, stepBack };
   },
@@ -49,6 +52,7 @@ jest.mock('@freshcart/api', () => ({
   fetchAddresses: jest.fn(),
   fetchCart: jest.fn(),
   fetchSlots: jest.fn(),
+  placeOrder: jest.fn(),
 }));
 
 const address = (n: number, label: string, isDefault: boolean): Address => ({
@@ -94,6 +98,19 @@ const TOMORROW = addDays(TODAY, 1);
 
 const addressesMock = jest.mocked(fetchAddresses);
 const slotsMock = jest.mocked(fetchSlots);
+const placeMock = jest.mocked(placeOrder);
+
+const ORDER = {
+  orderId: '00000000-0000-4000-8000-0000000000d1',
+  orderNumber: 'FC-1042',
+  totalCents: 557,
+  clientSecret: null,
+};
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** A checkout ready to place: Work, a slot, cash. */
+const atPayment = () =>
+  saved({ step: 'payment', addressId: work.id, slotId: SLOT, payMethod: 'cash' });
+const toast = () => useToastStore.getState().queue.at(-1)?.message;
 const cartMock = jest.mocked(fetchCart);
 const METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -121,6 +138,7 @@ const saved = (rest: Partial<CheckoutDraft>) =>
       slotId: null,
       slotDay: null,
       payMethod: null,
+      requestId: null,
       ...rest,
     },
   });
@@ -134,6 +152,7 @@ beforeEach(async () => {
   mockScreenOptions = {};
   useToastStore.setState({ queue: [] });
   useAuthStore.getState().reset();
+  useCouponStore.getState().clear();
   await useCheckoutDraft.persist.rehydrate();
   useCheckoutDraft.getState().clear();
   addressesMock.mockResolvedValue([home, work]);
@@ -273,12 +292,100 @@ describe('CheckoutScreen (FC-23)', () => {
     await fireEvent.press(screen.getByRole('radio', { name: /^Cash on delivery/ }));
     expect(draft()).toMatchObject({ payMethod: 'cash' });
     expect(place).toBeEnabled();
-    await fireEvent.press(place);
-    expect(useToastStore.getState().queue[0]?.message).toBe('Placing orders is coming soon');
+  });
+
+  it('keeps card off until card payment exists (FC-26)', async () => {
+    saved({ step: 'payment', addressId: work.id, slotId: SLOT, payMethod: 'card' });
+    await renderScreen();
+    const card = await screen.findByRole('radio', {
+      name: /^Card, .*Card payments are coming soon$/,
+    });
+    expect(card).toBeDisabled();
+    expect(screen.getByRole('button', { name: /^Place order/ })).toBeDisabled();
+  });
+
+  it('places a cash order once and opens the order-placed screen (US-33)', async () => {
+    useCouponStore.getState().apply('FRESH10');
+    placeMock.mockResolvedValue(ORDER);
+    atPayment();
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: /^Place order/ }));
+
+    await waitFor(() =>
+      expect(mockRouter.replace).toHaveBeenCalledWith({
+        pathname: '/order-placed',
+        params: { number: 'FC-1042', total: '557' },
+      }),
+    );
+    expect(placeMock).toHaveBeenCalledTimes(1);
+    expect(placeMock).toHaveBeenCalledWith(
+      {},
+      {
+        addressId: work.id,
+        slotId: SLOT,
+        payMethod: 'cash',
+        requestId: expect.stringMatching(UUID) as string,
+        coupon: 'FRESH10',
+      },
+    );
+    expect(draft()).toBeNull();
+    expect(useCouponStore.getState().code).toBeNull();
+    // Checkout may be left now: Back no longer steps back.
+    expect(mockBack.prevent).toBe(false);
+  });
+
+  it('retries a failed attempt with the same request id', async () => {
+    placeMock
+      .mockRejectedValueOnce(new AppError('network', { retryable: true }))
+      .mockResolvedValueOnce(ORDER);
+    atPayment();
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: /^Place order/ }));
+
+    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalled(), { timeout: 4000 });
+    const ids = placeMock.mock.calls.map(([, input]) => input.requestId);
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).toBe(ids[1]);
+  });
+
+  it('sends a full slot back to the Delivery step', async () => {
+    placeMock.mockRejectedValue(new AppError('slot_unavailable'));
+    atPayment();
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: /^Place order/ }));
+
+    expect(await screen.findByText('When should we deliver?')).toBeOnTheScreen();
+    expect(toast()).toBe('That delivery slot just filled up. Pick another time.');
+    expect(placeMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends the shopper to the cart when items ran out, naming them', async () => {
+    placeMock.mockRejectedValue(new AppError('out_of_stock', { items: ['Milk', 'Eggs'] }));
+    atPayment();
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: /^Place order/ }));
+
+    await waitFor(() => expect(mockRouter.navigate).toHaveBeenCalledWith('/cart'));
+    expect(toast()).toBe('Sorry, Milk, Eggs just ran out. Check your cart and try again.');
+    expect(mockBack.prevent).toBe(false);
+  });
+
+  it('drops a coupon that no longer applies and stays to show the new total', async () => {
+    useCouponStore.getState().apply('FRESH10');
+    placeMock.mockRejectedValue(new AppError('coupon_invalid'));
+    atPayment();
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: /^Place order/ }));
+
+    await waitFor(() => expect(useCouponStore.getState().code).toBeNull());
+    expect(toast()).toBe(
+      "Your coupon no longer applies, so we've removed it. Check the new total.",
+    );
+    expect(screen.getByLabelText('Payment method')).toBeOnTheScreen();
   });
 
   it('blocks placing the order while offline (US-34)', async () => {
-    saved({ step: 'payment', addressId: work.id, slotId: SLOT, payMethod: 'card' });
+    atPayment();
     await renderScreen();
     await screen.findByLabelText('Payment method');
     await act(async () => onlineManager.setOnline(false));

@@ -235,7 +235,6 @@
     "progressValue": "Step {{current, number}} of {{total, number}}, {{name}}",
     "continue": "Continue",
     "placeOrder": "Place order · {{total}}",
-    "placeOrderSoon": "Placing orders is coming soon",
     "signInTitle": "Sign in to check out",
     "signInBody": "Your cart comes with you.",
     "addressTitle": "Where should we deliver?",
@@ -261,6 +260,26 @@
     "card": "Card",
     "cardNote": "Pay securely with Stripe (test mode)",
     "cash": "Cash on delivery",
-    "cashNote": "Pay the rider when your groceries arrive"
+    "cashNote": "Pay the rider when your groceries arrive",
+    "cardSoon": "Card payments are coming soon",
+    "errors": {
+      "out_of_stock_items": "Sorry, {{items}} just ran out. Check your cart and try again.",
+      "out_of_stock": "Some items just ran out. Check your cart and try again.",
+      "cart_empty": "Your cart is empty.",
+      "slot_unavailable": "That delivery slot just filled up. Pick another time.",
+      "address_invalid": "That address isn't saved any more. Pick another.",
+      "coupon_invalid": "Your coupon no longer applies, so we've removed it. Check the new total.",
+      "not_authenticated": "Your session has ended. Sign in again to place your order.",
+      "unknown": "Couldn't place your order. Check your connection and try again."
+    }
+  },
+  "orderPlaced": {
+    "title": "Order placed",
+    "heading": "Thanks! Your order is in.",
+    "number": "Order {{number}}",
+    "when": "Arriving {{day}}, {{time}}",
+    "payCash": "Pay {{total}} in cash when it arrives.",
+    "viewOrders": "View orders",
+    "keepShopping": "Keep shopping"
   }
 }

@@ -5,10 +5,11 @@
  *
  * A draft belongs to one account and lasts a day. Another account on the device, or an old
  * draft, starts from the beginning: slots and stock will have moved on. Sign-out clears it, and
- * so will a placed order (FC-25).
+ * so does a placed order (FC-25).
  */
 import { CheckoutDraft } from '@freshcart/types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { randomUUID } from 'expo-crypto';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
@@ -35,10 +36,19 @@ export function draftFor(
   return { step, addressId, slotId, slotDay, payMethod };
 }
 
+/** `userId`'s draft if it is still theirs to resume, else null. */
+const liveDraft = (draft: CheckoutDraft | null, userId: string, now: number) =>
+  draft && draft.userId === userId && now - draft.savedAt <= DRAFT_TTL_MS ? draft : null;
+
 type DraftState = {
   draft: CheckoutDraft | null;
   /** Applies an event to `userId`'s draft and saves the result. */
   send(userId: string, event: CheckoutEvent, now?: number): void;
+  /**
+   * The id of `userId`'s place-order attempt: the one already made, so a retry (even after a
+   * restart) cannot place a second order, else a new one, saved before it is sent.
+   */
+  requestId(userId: string, now?: number, makeId?: () => string): string;
   clear(): void;
 };
 
@@ -51,7 +61,17 @@ export const useCheckoutDraft = create<DraftState>()(
         const next = checkoutReducer(current, event);
         // A refused or empty event changes nothing and does not refresh the draft's age.
         if (next === current) return;
-        set({ draft: { ...next, userId, savedAt: now } });
+        const requestId = liveDraft(get().draft, userId, now)?.requestId ?? null;
+        set({ draft: { ...next, userId, savedAt: now, requestId } });
+      },
+      requestId: (userId, now = Date.now(), makeId = randomUUID) => {
+        const saved = liveDraft(get().draft, userId, now)?.requestId;
+        if (saved) return saved;
+        const id = makeId();
+        set({
+          draft: { ...draftFor(get().draft, userId, now), userId, savedAt: now, requestId: id },
+        });
+        return id;
       },
       clear: () => set({ draft: null }),
     }),
