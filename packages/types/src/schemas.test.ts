@@ -10,6 +10,8 @@ import {
 
 import { Constants } from './db';
 import {
+  AddressForm,
+  AddressInput,
   CartLine,
   Email,
   EmailForm,
@@ -181,5 +183,57 @@ describe('OtpCode', () => {
     expect(OtpCode.safeParse('012345').success).toBe(true);
     expect(OtpCode.safeParse('12345').success).toBe(false);
     expect(OtpCode.safeParse('12345a').success).toBe(false);
+  });
+});
+
+describe('AddressForm', () => {
+  const valid = {
+    label: ' Home ',
+    line1: ' 12 Market Street ',
+    line2: '  ',
+    city: 'Springfield',
+    makeDefault: false,
+  };
+
+  it('trims fields and drops an empty second line', () => {
+    expect(AddressForm.parse(valid)).toEqual({
+      label: 'Home',
+      line1: '12 Market Street',
+      line2: undefined,
+      city: 'Springfield',
+      makeDefault: false,
+    });
+  });
+
+  it.each([
+    ['label', 'Enter a name for this address'],
+    ['line1', 'Enter the street address'],
+    ['city', 'Enter the city'],
+  ] as const)('requires %s', (field, message) => {
+    const r = AddressForm.safeParse({ ...valid, [field]: '   ' });
+    expect(r.error?.issues[0]?.message).toBe(message);
+  });
+
+  it('keeps to the database limits', () => {
+    expect(AddressForm.safeParse({ ...valid, label: 'x'.repeat(30) }).success).toBe(true);
+    const r = AddressForm.safeParse({ ...valid, label: 'x'.repeat(31) });
+    expect(r.error?.issues[0]?.message).toBe('This is too long');
+    expect(AddressForm.safeParse({ ...valid, line2: 'x'.repeat(121) }).success).toBe(false);
+  });
+});
+
+describe('AddressInput', () => {
+  const form = { label: 'Home', line1: '1 Road', city: 'Town', makeDefault: true };
+
+  it('takes a pin or none', () => {
+    expect(AddressInput.parse({ ...form, pin: { lat: 23.81, lng: 90.41 } }).pin).toEqual({
+      lat: 23.81,
+      lng: 90.41,
+    });
+    expect(AddressInput.parse({ ...form, pin: null }).pin).toBeNull();
+  });
+
+  it('refuses a pin off the globe', () => {
+    expect(AddressInput.safeParse({ ...form, pin: { lat: 91, lng: 0 } }).success).toBe(false);
   });
 });

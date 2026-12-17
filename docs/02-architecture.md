@@ -73,7 +73,8 @@ freshcart/
 │  │  │  ├─ (tabs)/cart/index.tsx
 │  │  │  ├─ (tabs)/orders/index.tsx
 │  │  │  ├─ (tabs)/account/index.tsx
-│  │  │  ├─ (tabs)/account/addresses.tsx   # saved addresses, pushed from Account (ADR-034)
+│  │  │  ├─ (tabs)/account/addresses/index.tsx   # saved addresses, pushed from Account (ADR-034)
+│  │  │  ├─ (tabs)/account/addresses/new.tsx     # add with a map pin
 │  │  │  ├─ product/[id].tsx
 │  │  │  ├─ orders/[id].tsx      # order details
 │  │  │  ├─ orders/[id]/track.tsx

@@ -10,7 +10,8 @@ import { useToastStore } from '@/features/feedback/toastStore';
 import { createTestQueryClient } from '@/test/queryClient';
 
 let mockStatus = 'signedIn';
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), navigate: jest.fn() }) }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, navigate: jest.fn() }) }));
 jest.mock('@/features/auth/session', () => ({ useSession: () => ({ status: mockStatus }) }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/lib/secureStorage');
@@ -97,10 +98,18 @@ describe('AddressesScreen (FC-22)', () => {
     );
   });
 
-  it('says when there are no addresses yet', async () => {
+  it('opens the add screen', async () => {
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add address' }));
+    expect(mockPush).toHaveBeenCalledWith('/account/addresses/new');
+  });
+
+  it('says when there are no addresses yet and offers to add one', async () => {
     fetchMock.mockResolvedValue([]);
     await renderScreen();
     expect(await screen.findByText('No saved addresses yet')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Add address' }));
+    expect(mockPush).toHaveBeenCalledWith('/account/addresses/new');
   });
 
   it('offers a retry when loading fails', async () => {

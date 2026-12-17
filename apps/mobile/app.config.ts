@@ -35,6 +35,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       monochromeImage: './assets/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    // Google Maps for the address pin (FC-22, ADR-034). An API key restricted to this package
+    // and signing key, set as an EAS secret; Expo Go brings its own, so local work needs none.
+    ...(process.env.GOOGLE_MAPS_ANDROID_API_KEY
+      ? { config: { googleMaps: { apiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY } } }
+      : {}),
   },
   web: {
     bundler: 'metro',
@@ -56,6 +61,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Auth session storage (FC-13). Keeps SecureStore out of Android Auto Backup: a restored
     // copy could not be decrypted on the new device and would break sign-in.
     ['expo-secure-store', { configureAndroidBackup: true }],
+    // "Use my location" on the add-address map (FC-22). Only while the app is open.
+    [
+      'expo-location',
+      {
+        locationWhenInUsePermission:
+          'FreshCart uses your location to put the delivery pin on your door.',
+        isAndroidBackgroundLocationEnabled: false,
+        isIosBackgroundLocationEnabled: false,
+      },
+    ],
     // Native crash reporting and source-map upload in EAS builds. The upload needs
     // SENTRY_AUTH_TOKEN (a CI/EAS secret, never in the repo); without it the build still
     // succeeds, just without readable stack traces.

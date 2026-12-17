@@ -2,10 +2,10 @@
  * Saved addresses as server state (FC-22, docs/04 useAddresses). Signed-in only: a guest has
  * none, and checkout asks them to sign in first (US-A6).
  */
-import { fetchAddresses, qk, setDefaultAddress } from '@freshcart/api';
+import { addAddress, fetchAddresses, qk, setDefaultAddress } from '@freshcart/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { Address } from '@freshcart/types';
+import type { Address, AddressInput } from '@freshcart/types';
 
 import { withDefault } from '../logic/addresses';
 
@@ -45,5 +45,26 @@ export function useSetDefaultAddress() {
       showToast({ message: i18n.t('addresses.setDefaultFailed') });
     },
     onSettled: () => client.invalidateQueries({ queryKey: key }),
+  });
+}
+
+/**
+ * Saves a new address. Not optimistic: the server trims the fields and decides the default, so
+ * the list shows the stored row. Like the default switch, it does not queue offline.
+ */
+export function useAddAddress() {
+  const client = useQueryClient();
+  const key = qk.addresses();
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: (input: AddressInput) => addAddress(supabase, input),
+    onSuccess: (saved) => {
+      client.setQueryData<Address[]>(key, (list) => {
+        if (!list) return list;
+        const next = [...list, saved];
+        return saved.isDefault ? withDefault(next, saved.id) : next;
+      });
+      void client.invalidateQueries({ queryKey: key });
+    },
   });
 }

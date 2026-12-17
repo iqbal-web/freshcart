@@ -56,7 +56,7 @@ gantt
 
 ## Phase 3 · Checkout (weeks 5–6)
 
-- [ ] **FC-22** Addresses: list, add with map pin, set default — 2 PRs (ADR-034); PR 1 done: `add_address` / `set_default_address` RPCs, `OptionCard`, Addresses screen from Account. PR 2: add with map pin
+- [x] **FC-22** Addresses: list, add with map pin, set default — 2 PRs (ADR-034): `add_address` / `set_default_address` RPCs, `OptionCard`, Addresses screen from Account, add screen with a fixed-pin map (`react-native-maps`) and reverse-geocoded street and city; edit and delete come with FC-32
 - [ ] **FC-23** Checkout state machine + persisted draft + step indicator
 - [ ] **FC-24** Slot picker (days, slots, full state) with live availability
 - [ ] **FC-25** Edge fn `place-order` + `place_order` RPC + error mapping

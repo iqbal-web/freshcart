@@ -1,5 +1,6 @@
-import { EmptyState, OptionCard, Skeleton } from '@freshcart/ui';
-import { CloudOff, MapPin } from 'lucide-react-native';
+import { Button, EmptyState, OptionCard, Skeleton } from '@freshcart/ui';
+import { useRouter } from 'expo-router';
+import { CloudOff, MapPin, Plus } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
@@ -12,10 +13,11 @@ import { TabScreen } from '@/features/navigation/components/TabScreen';
 
 /**
  * Saved addresses (FC-22), opened from Account. Choosing a card makes it the default, which
- * checkout preselects. Adding an address with a map pin arrives in the next PR.
+ * checkout preselects. "Add address" opens the map and form.
  */
 export function AddressesScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const { status } = useSession();
   const addresses = useAddresses();
   const setDefault = useSetDefaultAddress();
@@ -33,6 +35,7 @@ export function AddressesScreen() {
   }
 
   const list = addresses.data;
+  const addNew = () => router.push('/account/addresses/new');
   return (
     <TabScreen>
       {list === undefined ? (
@@ -59,6 +62,7 @@ export function AddressesScreen() {
           icon={MapPin}
           title={t('addresses.emptyTitle')}
           body={t('addresses.emptyBody')}
+          action={{ label: t('addresses.add'), onPress: addNew }}
         />
       ) : (
         <View className="gap-3">
@@ -82,6 +86,13 @@ export function AddressesScreen() {
               />
             ))}
           </View>
+          <Button
+            label={t('addresses.add')}
+            icon={Plus}
+            variant="secondary"
+            onPress={addNew}
+            fullWidth
+          />
         </View>
       )}
     </TabScreen>

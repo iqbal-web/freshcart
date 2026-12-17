@@ -78,7 +78,11 @@
     "nameTooLong": "Name is too long",
     "phone": "Enter a valid phone number",
     "acceptTerms": "Accept the terms to continue",
-    "otp": "Enter the 6-digit code"
+    "otp": "Enter the 6-digit code",
+    "addressLabel": "Enter a name for this address",
+    "addressLine1": "Enter the street address",
+    "addressCity": "Enter the city",
+    "tooLong": "This is too long"
   },
   "home": {
     "deliveryTime": "Delivery in about 45 min",
@@ -202,6 +206,23 @@
     "emptyBody": "Addresses you save will show here.",
     "setDefaultFailed": "Couldn't change your default address. Check your connection and try again.",
     "signInTitle": "Sign in to see your addresses",
-    "signInBody": "Save where you want your groceries delivered."
+    "signInBody": "Save where you want your groceries delivered.",
+    "add": "Add address",
+    "addTitle": "New address",
+    "map": "Map. Move it so the pin sits on your door, or fill in the form below.",
+    "useMyLocation": "Use my location",
+    "locationDenied": "Location is off. Move the map or type the address instead.",
+    "locationFailed": "Couldn't find your location. Move the map or type the address instead.",
+    "name": "Name",
+    "nameHome": "Home",
+    "nameWork": "Work",
+    "line1": "Street address",
+    "line2": "Flat, floor or landmark (optional)",
+    "city": "City",
+    "makeDefault": "Make this my default address",
+    "save": "Save address",
+    "savedToast": "Address saved",
+    "saveFailed": "Couldn't save the address. Check your connection and try again.",
+    "invalid": "Some details look wrong. Check them and try again."
   }
 }

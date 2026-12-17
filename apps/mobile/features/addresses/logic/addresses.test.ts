@@ -1,6 +1,6 @@
 import type { Address } from '@freshcart/types';
 
-import { addressSummary, withDefault } from './addresses';
+import { addressSummary, fromGeocode, pinOf, withDefault } from './addresses';
 
 const address = (id: string, isDefault: boolean, line2: string | null = null): Address => ({
   id,
@@ -39,5 +39,33 @@ describe('addressSummary', () => {
 
   it('leaves out an empty second line', () => {
     expect(addressSummary(address('home', true))).toBe('12 Market Street, Springfield');
+  });
+});
+
+describe('fromGeocode', () => {
+  it('uses the number and street, and the city', () => {
+    expect(
+      fromGeocode({ streetNumber: '12', street: 'Market Street', name: 'Shop 4', city: 'Dhaka' }),
+    ).toEqual({ line1: '12 Market Street', city: 'Dhaka' });
+  });
+
+  it('falls back to the place name and a wider area', () => {
+    expect(fromGeocode({ name: 'Gulshan Avenue', subregion: 'Dhaka District' })).toEqual({
+      line1: 'Gulshan Avenue',
+      city: 'Dhaka District',
+    });
+  });
+
+  it('returns nothing it does not know', () => {
+    expect(fromGeocode({ street: null, city: '' })).toEqual({});
+  });
+});
+
+describe('pinOf', () => {
+  it('rounds the map centre to five decimals', () => {
+    expect(pinOf({ latitude: 23.810331234, longitude: 90.412518999 })).toEqual({
+      lat: 23.81033,
+      lng: 90.41252,
+    });
   });
 });

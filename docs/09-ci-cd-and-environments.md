@@ -58,6 +58,7 @@ Runtime version policy: `appVersion`. JS-only fixes ship with `eas update --chan
 | `EXPO_PUBLIC_SENTRY_DSN` | mobile | — | set | set |
 | `EXPO_PUBLIC_APP_ENV` | mobile (Sentry environment) | `development` | `preview` | `production` |
 | `NEXT_PUBLIC_SENTRY_DSN` | admin | — | set | set |
+| `GOOGLE_MAPS_ANDROID_API_KEY` | EAS build env, Android only (address map, ADR-034); restricted to the app's package and signing key | — (Expo Go has its own) | set | set |
 | `SENTRY_ORG` / `SENTRY_PROJECT_MOBILE` / `SENTRY_PROJECT_ADMIN` | EAS / Vercel build env (not secret) | — | set | set |
 | `NEXT_PUBLIC_SUPABASE_URL` / `_ANON_KEY` | admin | local | staging | prod |
 | `STRIPE_SECRET_KEY` | Edge Functions secret | test | test | test |

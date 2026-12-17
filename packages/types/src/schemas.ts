@@ -196,6 +196,10 @@ export const VALIDATION_MESSAGES = {
   phone: 'Enter a valid phone number',
   acceptTerms: 'Accept the terms to continue',
   otp: 'Enter the 6-digit code',
+  addressLabel: 'Enter a name for this address',
+  addressLine1: 'Enter the street address',
+  addressCity: 'Enter the city',
+  tooLong: 'This is too long',
 } as const;
 export type ValidationMessageKey = keyof typeof VALIDATION_MESSAGES;
 
@@ -237,3 +241,36 @@ export type SignUpForm = z.infer<typeof SignUpForm>;
 /** The 6-digit email code (US-A4). */
 export const OtpCode = z.string().regex(/^\d{6}$/, { error: VALIDATION_MESSAGES.otp });
 export type OtpCode = z.infer<typeof OtpCode>;
+
+// ── Addresses (FC-22) ─────────────────────────────────────────────────────────────
+// Same limits as add_address in migration 0008, so the form never sends what the RPC refuses.
+
+/** A map pin. */
+export const Coordinates = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+});
+export type Coordinates = z.infer<typeof Coordinates>;
+
+const requiredText = (max: number, error: string) =>
+  z.string().trim().min(1, { error }).max(max, { error: VALIDATION_MESSAGES.tooLong });
+
+/** The add-address form. An empty second line becomes undefined. */
+export const AddressForm = z.object({
+  label: requiredText(30, VALIDATION_MESSAGES.addressLabel),
+  line1: requiredText(120, VALIDATION_MESSAGES.addressLine1),
+  line2: z
+    .string()
+    .trim()
+    .max(120, { error: VALIDATION_MESSAGES.tooLong })
+    .transform((v) => (v === '' ? undefined : v))
+    .optional(),
+  city: requiredText(60, VALIDATION_MESSAGES.addressCity),
+  makeDefault: z.boolean(),
+});
+export type AddressFormInput = z.input<typeof AddressForm>;
+export type AddressForm = z.infer<typeof AddressForm>;
+
+/** What add_address stores: the form plus the pin, if one was placed. */
+export const AddressInput = AddressForm.extend({ pin: Coordinates.nullable() });
+export type AddressInput = z.infer<typeof AddressInput>;
