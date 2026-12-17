@@ -1,6 +1,15 @@
 import { fakeQueryClient } from '../test/fakeQuery';
 
-import { CatalogError, fetchBuyAgain, fetchCategories, fetchDeals, fetchPopular } from './catalog';
+import {
+  CatalogError,
+  fetchBuyAgain,
+  fetchCategories,
+  fetchDeals,
+  fetchPopular,
+  fetchProducts,
+  PRODUCTS_PAGE_SIZE,
+  toPrefixQuery,
+} from './catalog';
 import { CATEGORY_SELECT, PRODUCT_SELECT, type ProductRow } from './mappers';
 
 const CAT_ID = '00000000-0000-4000-8000-0000000000c1';
@@ -120,5 +129,76 @@ describe('fetchBuyAgain', () => {
   it('returns nothing for a shopper with no orders', async () => {
     const { client } = fakeQueryClient({ data: [], error: null });
     await expect(fetchBuyAgain(client)).resolves.toEqual([]);
+  });
+});
+
+const filter = (over: Partial<Parameters<typeof fetchProducts>[1]> = {}) => ({
+  q: '',
+  category: 'all',
+  sort: 'popular' as const,
+  cursor: 0,
+  ...over,
+});
+
+describe('toPrefixQuery', () => {
+  it('matches every word as a prefix', () => {
+    expect(toPrefixQuery('Ban')).toBe('ban:*');
+    expect(toPrefixQuery('  whole   MILK ')).toBe('whole:* & milk:*');
+  });
+
+  it('drops tsquery syntax so input cannot break the query', () => {
+    expect(toPrefixQuery("rice & !beans | (oat's):*")).toBe('rice:* & beans:* & oat:* & s:*');
+    expect(toPrefixQuery('&|!:*()')).toBe('');
+  });
+
+  it('keeps Bangla words whole, vowel signs included', () => {
+    expect(toPrefixQuery('দুধ চাল')).toBe('দুধ:* & চাল:*');
+  });
+});
+
+describe('fetchProducts', () => {
+  it('counts matches on the first page and sorts by popularity with a stable tie-break', async () => {
+    const { client, calls } = fakeQueryClient({ data: [productRow(id(1))], error: null, count: 1 });
+    const page = await fetchProducts(client, filter({ q: 'ban' }));
+
+    expect(calls).toEqual([
+      ['from', 'products'],
+      ['select', PRODUCT_SELECT, { count: 'exact' }],
+      ['textSearch', 'search', 'ban:*', { config: 'simple' }],
+      ['order', 'popularity', { ascending: false }],
+      ['order', 'id'],
+      ['range', 0, PRODUCTS_PAGE_SIZE - 1],
+    ]);
+    expect(page).toMatchObject({ nextCursor: null, total: 1 });
+    expect(page.items[0]?.id).toBe(id(1));
+  });
+
+  it('filters by category slug through the category join', async () => {
+    const { client, calls } = fakeQueryClient({ data: [], error: null, count: 0 });
+    await fetchProducts(client, filter({ category: 'bakery', sort: 'price_asc' }));
+
+    expect(calls).toContainEqual([
+      'select',
+      `${PRODUCT_SELECT}, category:categories!inner(slug)`,
+      { count: 'exact' },
+    ]);
+    expect(calls).toContainEqual(['eq', 'category.slug', 'bakery']);
+    expect(calls).toContainEqual(['order', 'price_cents', { ascending: true }]);
+    expect(calls.some(([m]) => m === 'textSearch')).toBe(false);
+  });
+
+  it('pages on by offset and skips the count after the first page', async () => {
+    const full = Array.from({ length: PRODUCTS_PAGE_SIZE }, (_, i) => productRow(id(i + 10)));
+    const { client, calls } = fakeQueryClient({ data: full, error: null, count: null });
+    const page = await fetchProducts(client, filter({ cursor: 24, sort: 'price_desc' }));
+
+    expect(calls).toContainEqual(['select', PRODUCT_SELECT, undefined]);
+    expect(calls).toContainEqual(['range', 24, 47]);
+    expect(page).toMatchObject({ nextCursor: 48, total: null });
+  });
+
+  it('throws a CatalogError when PostgREST fails', async () => {
+    const { client } = fakeQueryClient({ data: null, error: { message: 'boom' } });
+    await expect(fetchProducts(client, filter())).rejects.toBeInstanceOf(CatalogError);
   });
 });

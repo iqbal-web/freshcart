@@ -299,3 +299,17 @@ Decision:
 - **Card actions say "coming soon"** (toast) until FC-17, FC-18 and FC-31 wire them in `CatalogCard`. Search will reuse the same card.
 - **The design-system preview screens are removed.** Storybook covers the components.
 Consequences: Cached data shows instantly on return within the session. Showing it offline after a restart needs the persisted query cache from FC-20.
+
+## ADR-028: Search (FC-16)
+
+Status: accepted
+Context: US-02 asks for a query 200 ms after typing stops, a result count, category and sort filters that survive back navigation, and an empty state that suggests categories. docs/04 planned `websearch_to_tsquery`.
+Decision:
+- **Prefix matching instead of `websearch_to_tsquery`.** Websearch syntax matches whole words only, so "ban" finds nothing until "bananas" is typed in full. `toPrefixQuery` turns the input into `ban:* & mil:*` for `to_tsquery('simple', …)`. It keeps only letters, combining marks (for Bangla vowel signs) and digits, so input cannot inject tsquery syntax, and it uses at most six terms. No migration is needed: the existing `search` column and GIN index serve prefix queries.
+- **Offset paging, 24 per page,** ordered by the sort column and then `id`, so pages never repeat or skip a product. The exact count is requested on the first page only.
+- **Filters live in route params** (`q`, `category`, `sort`), parsed field by field with the `ProductFilter` schema, so one bad param falls back on its own. Home's category chips link straight to them. The typed text stays local and is written to `q` once it settles; the write runs only when the text changes, never when `q` is changed from elsewhere.
+- **Category filter by slug** through an inner join on `categories` (all categories are top level today).
+- **FlashList v2** for the 2-column results. The search box, chips and count sit in its header, so the list is the screen's scroll view and the iOS large title still collapses.
+- **New `SearchField` in `@freshcart/ui`**: search role, leading icon, clear button. The placeholder is not used as the label.
+- **Previous results stay on screen** while the next query loads (`keepPreviousData`); the skeleton shows on first load only.
+Consequences: Search ranks by the chosen sort, not by text relevance. Relevance ranking would need an RPC with `ts_rank`; revisit if the catalog grows.

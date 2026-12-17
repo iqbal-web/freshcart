@@ -7,12 +7,22 @@ export type Call = [method: string, ...args: unknown[]];
  * A stand-in Supabase client whose query builder records every call and resolves to `result`.
  * Lets fetcher tests check the select, filters and ordering without a network.
  */
-export function fakeQueryClient(result: { data: unknown; error: unknown }) {
+export function fakeQueryClient(result: { data: unknown; error: unknown; count?: number | null }) {
   const calls: Call[] = [];
   const builder: Record<string, unknown> = {
     then: (resolve: (r: typeof result) => unknown) => Promise.resolve(result).then(resolve),
   };
-  for (const method of ['select', 'is', 'not', 'neq', 'eq', 'order', 'limit', 'range']) {
+  for (const method of [
+    'select',
+    'is',
+    'not',
+    'neq',
+    'eq',
+    'order',
+    'limit',
+    'range',
+    'textSearch',
+  ]) {
     builder[method] = (...args: unknown[]) => {
       calls.push([method, ...args]);
       return builder;

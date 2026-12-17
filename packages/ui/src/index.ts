@@ -22,6 +22,7 @@ export { PriceTag } from './components/PriceTag';
 export { ProductCard, type ProductCardData } from './components/ProductCard';
 export { OTP_LENGTH, OtpInput, type OtpInputHandle, sanitizeOtp } from './components/OtpInput';
 export { MAX_LINE_QTY, QuantityStepper } from './components/QuantityStepper';
+export { SearchField } from './components/SearchField';
 export { Skeleton } from './components/Skeleton';
 export { TabBar, type TabBarItem } from './components/TabBar';
 export { TextField } from './components/TextField';

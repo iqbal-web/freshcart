@@ -3,7 +3,7 @@
  * `*_SELECT` string and parses rows through the mappers, so the zod schemas guard the boundary.
  * Row visibility is RLS's job: shoppers only ever receive active products and their own orders.
  */
-import type { Category, Product } from '@freshcart/types';
+import type { Category, Product, ProductFilter } from '@freshcart/types';
 
 import {
   CATEGORY_SELECT,
@@ -96,4 +96,67 @@ export async function fetchBuyAgain(
     }
   }
   return products;
+}
+
+/** Search page size (docs/04). */
+export const PRODUCTS_PAGE_SIZE = 24;
+
+/**
+ * Turns what the shopper typed into a prefix tsquery: `ban mil` → `ban:* & mil:*`, so results
+ * appear while a word is still being typed. Only letters and digits survive, which keeps
+ * tsquery syntax (`&`, `|`, `!`, `:`) out of user input. Empty when nothing searchable is left.
+ */
+export function toPrefixQuery(q: string): string {
+  const terms = q.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+  return terms
+    .slice(0, 6)
+    .map((t) => `${t}:*`)
+    .join(' & ');
+}
+
+const SORT: Record<ProductFilter['sort'], { column: string; ascending: boolean }> = {
+  popular: { column: 'popularity', ascending: false },
+  price_asc: { column: 'price_cents', ascending: true },
+  price_desc: { column: 'price_cents', ascending: false },
+};
+
+export type ProductPage = {
+  items: Product[];
+  /** Offset of the next page, or null on the last page. */
+  nextCursor: number | null;
+  /** All matches for the filter; counted on the first page only. */
+  total: number | null;
+};
+
+/**
+ * One page of products for Search (FC-16, US-02): prefix full-text match on name and
+ * description, optional top-level category (by slug), sort, offset paging. Ties break on id,
+ * so pages never repeat or skip a product.
+ */
+export async function fetchProducts(
+  client: FreshCartClient,
+  filter: ProductFilter,
+): Promise<ProductPage> {
+  const byCategory = filter.category !== 'all';
+  const select = byCategory ? `${PRODUCT_SELECT}, category:categories!inner(slug)` : PRODUCT_SELECT;
+  const isFirstPage = filter.cursor === 0;
+
+  let query = client.from('products').select(select, isFirstPage ? { count: 'exact' } : undefined);
+
+  const tsquery = toPrefixQuery(filter.q);
+  if (tsquery) query = query.textSearch('search', tsquery, { config: 'simple' });
+  if (byCategory) query = query.eq('category.slug', filter.category);
+
+  const { column, ascending } = SORT[filter.sort];
+  const result = await query
+    .order(column, { ascending })
+    .order('id')
+    .range(filter.cursor, filter.cursor + PRODUCTS_PAGE_SIZE - 1);
+
+  const items = rows<ProductRow>('products', result).map(mapProduct);
+  return {
+    items,
+    nextCursor: items.length === PRODUCTS_PAGE_SIZE ? filter.cursor + PRODUCTS_PAGE_SIZE : null,
+    total: isFirstPage ? (result.count ?? null) : null,
+  };
 }
