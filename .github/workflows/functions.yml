@@ -1,6 +1,6 @@
-# FC-25: lint, type-check and test the Edge Functions in supabase/functions with Deno.
+# FC-25, FC-26: lint, type-check and test the Edge Functions in supabase/functions with Deno.
 # They import the shared zod schemas from packages/types, so changes there run this too.
-# See docs/09-ci-cd-and-environments.md and ADR-037.
+# See docs/09-ci-cd-and-environments.md, ADR-037 and ADR-038.
 name: functions
 
 on:
@@ -22,9 +22,13 @@ jobs:
   deno:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        function: [place-order, stripe-webhook]
     defaults:
       run:
-        working-directory: supabase/functions/place-order
+        working-directory: supabase/functions/${{ matrix.function }}
     steps:
       - uses: actions/checkout@v4
 
@@ -33,6 +37,7 @@ jobs:
         with:
           deno-version: v2.x
 
-      - run: deno lint
-      - run: deno check index.ts handler.ts handler.test.ts
+      # Each function lints its own folder and the shared code it imports.
+      - run: deno lint . ../_shared
+      - run: deno check *.ts
       - run: deno test

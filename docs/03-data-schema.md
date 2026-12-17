@@ -457,6 +457,16 @@ Replaces `place_order` (FC-25, ADR-037). The full SQL is in the migration; the c
 - **Repeat-safe:** `orders.request_id` with a unique `(user_id, request_id)`. The shopper's `carts` row is locked first, then a request id seen before returns the order it placed, without booking anything again.
 - **Errors:** the message is the code alone: `not_authenticated` (SQLSTATE 28000), `invalid_request` (22023), `cart_empty`, `address_invalid`, `out_of_stock`, `slot_unavailable`, `coupon_invalid` (P0001). `out_of_stock` puts the product names in DETAIL as a JSON array.
 
+## Migration `0011_card_payments.sql`
+
+Card payments (FC-26, ADR-038). All three functions are security definer and callable by the service role only (the Edge Functions); the full SQL is in the migration.
+
+| Function | What it does |
+| --- | --- |
+| `attach_payment(p_order, p_intent, p_amount)` | records a card order's PaymentIntent in `payments` (`requires_payment`); the amount must be the order total; repeating it is harmless |
+| `record_payment(p_intent, p_status) returns text` | applies `succeeded`, `failed` or `refunded` to the payment and its order under row locks, and returns `paid`, `failed`, `late` (paid for an order already cancelled: refund it), `refunded`, `already` or `unknown`. A success moves `pending_payment` → `paid` and inserts the `paid` event once; a failure never undoes a success |
+| `cancel_unpaid_orders(p_age default '30 minutes') returns int` | cancels orders still `pending_payment` after `p_age`, with a `cancelled` event; the status trigger releases their stock and slot. `pg_cron` job `cancel-unpaid-orders` runs it every 5 minutes |
+
 ## Seed (`supabase/seed.sql`)
 
 - 7 top-level categories: Fruit & veg, Dairy & eggs, Bakery, Meat & fish, Pantry, Drinks, Household.

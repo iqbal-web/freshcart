@@ -193,8 +193,8 @@ export const PlaceOrderErrorCode = z.enum([
   'out_of_stock',
   'slot_unavailable',
   'coupon_invalid',
-  /** Card payment arrives with FC-26; until then only cash orders are placed. */
-  'pay_method_unavailable',
+  /** The card order is placed but its payment could not be set up (502); retry the request. */
+  'payment_unavailable',
   'unknown',
 ]);
 export type PlaceOrderErrorCode = z.infer<typeof PlaceOrderErrorCode>;

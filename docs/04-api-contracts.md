@@ -98,7 +98,7 @@ DB row types are generated with `supabase gen types typescript` into `packages/t
 
 ### `POST /functions/v1/place-order`
 
-Auth: user JWT. Body: `PlaceOrderInput`. Calls `rpc('place_order')` with the user's JWT, then (FC-26) creates a Stripe PaymentIntent for card payments and inserts a `payments` row. Until FC-26 only cash orders are placed (ADR-037). Every error body is a `PlaceOrderError` (`packages/types`); the client is `placeOrder()` in `packages/api/src/orders.ts`.
+Auth: user JWT. Body: `PlaceOrderInput`. Calls `rpc('place_order')` with the user's JWT. For a card order it then creates a Stripe PaymentIntent (idempotency key `order-<order id>`, so a repeat gets the same intent) and records it with `attach_payment` as the service role; `clientSecret` is the intent's secret, or null for cash or an intent already paid (ADR-038). Every error body is a `PlaceOrderError` (`packages/types`); the client is `placeOrder()` in `packages/api/src/orders.ts`.
 
 The same `requestId` sent again returns the order it already placed, so a retry after a timeout cannot place a second order.
 
@@ -107,12 +107,13 @@ The same `requestId` sent again returns the order it already placed, so a retry 
 | 200 | `PlaceOrderResult` |
 | 400 | `{ code: 'validation', issues: { path, message }[] }` |
 | 401 | `{ code: 'not_authenticated' }` |
-| 409 | `{ code: 'out_of_stock', items: string[] }` · `{ code: 'slot_unavailable' }` · `{ code: 'coupon_invalid' }` · `{ code: 'cart_empty' }` · `{ code: 'address_invalid' }` · `{ code: 'pay_method_unavailable' }` (card, until FC-26) |
+| 409 | `{ code: 'out_of_stock', items: string[] }` · `{ code: 'slot_unavailable' }` · `{ code: 'coupon_invalid' }` · `{ code: 'cart_empty' }` · `{ code: 'address_invalid' }` |
 | 500 | `{ code: 'unknown' }` (logged; safe to retry with the same `requestId`) |
+| 502 | `{ code: 'payment_unavailable' }`: the card order is placed but Stripe could not be reached; the same `requestId` again returns the order and retries the payment |
 
 ### `POST /functions/v1/stripe-webhook`
 
-Auth: Stripe signature. Handles `payment_intent.succeeded` (order → `paid`, event row, push) and `payment_intent.payment_failed` (payment status only). Idempotent on `stripe_intent_id`.
+Auth: Stripe signature (deployed with `--no-verify-jwt`; a body whose `Stripe-Signature` does not match `STRIPE_WEBHOOK_SECRET` gets 400). Handles `payment_intent.succeeded` (order → `paid` with its event, once) and `payment_intent.payment_failed` (payment status only) through `record_payment(intent, status)`. A success for an order already cancelled as unpaid is refunded (idempotency key `refund-<intent id>`) and recorded. Every step is safe to repeat; a failure answers 500 so Stripe retries. Other events get 200 and are ignored (ADR-038).
 
 ### `POST /functions/v1/notify`
 

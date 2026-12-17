@@ -1,15 +1,16 @@
 /**
- * POST /functions/v1/place-order (FC-25, docs/04). Checks the body with the shared
+ * POST /functions/v1/place-order (FC-25, FC-26, docs/04). Checks the body with the shared
  * `PlaceOrderInput` schema, calls `place_order` with the shopper's own JWT, and turns its
  * errors into the documented statuses and bodies (`PlaceOrderError`):
  *
  *   200 PlaceOrderResult · 400 validation · 401 not_authenticated
  *   409 cart_empty, address_invalid, out_of_stock (with items), slot_unavailable,
- *       coupon_invalid, pay_method_unavailable · 500 unknown
+ *       coupon_invalid · 500 unknown · 502 payment_unavailable
  *
- * Card payment needs a Stripe PaymentIntent, which arrives with FC-26; until then card orders
- * are refused before anything is booked, so none is left unpaid holding stock (ADR-037).
- * The RPC is injected so the handler is tested without a database.
+ * A card order then gets its Stripe PaymentIntent, and the answer carries its client secret
+ * for PaymentSheet (ADR-038). If Stripe cannot be reached the order stays unpaid: the same
+ * request again returns it and tries the payment again, and unpaid orders are cancelled after
+ * 30 minutes. The database and Stripe calls are injected so the handler is tested without them.
  */
 import { PlaceOrderInput } from '@freshcart/types';
 
@@ -33,6 +34,17 @@ export type RpcResult = {
 
 /** Calls place_order as the shopper whose JWT this is. */
 export type PlaceOrderRpc = (jwt: string, args: PlaceOrderArgs) => Promise<RpcResult>;
+
+/** A placed card order, as the payment needs it. */
+export type CardOrder = { orderId: string; orderNumber: string; totalCents: number };
+
+/**
+ * Makes (or finds again) the order's PaymentIntent and returns its client secret, or null when
+ * it is already paid. Throws when Stripe or the database cannot be reached.
+ */
+export type PayByCard = (order: CardOrder) => Promise<string | null>;
+
+export type Deps = { placeOrder: PlaceOrderRpc; payByCard: PayByCard };
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -91,7 +103,10 @@ function fromRpcError(error: NonNullable<RpcResult['error']>): Response {
   return json(500, { code: 'unknown' });
 }
 
-export function createHandler(rpc: PlaceOrderRpc): (req: Request) => Promise<Response> {
+export function createHandler({
+  placeOrder,
+  payByCard,
+}: Deps): (req: Request) => Promise<Response> {
   return async (req) => {
     if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
     if (req.method !== 'POST') {
@@ -119,9 +134,8 @@ export function createHandler(rpc: PlaceOrderRpc): (req: Request) => Promise<Res
       return json(400, { code: 'validation', issues });
     }
     const input = parsed.data;
-    if (input.payMethod === 'card') return json(409, { code: 'pay_method_unavailable' });
 
-    const { data, error } = await rpc(jwt, {
+    const { data, error } = await placeOrder(jwt, {
       p_address_id: input.addressId,
       p_slot_id: input.slotId,
       p_pay: input.payMethod,
@@ -135,11 +149,21 @@ export function createHandler(rpc: PlaceOrderRpc): (req: Request) => Promise<Res
       console.error('place_order returned no row');
       return json(500, { code: 'unknown' });
     }
-    return json(200, {
+    const order: CardOrder = {
       orderId: row.order_id,
       orderNumber: row.order_number,
       totalCents: row.total_cents,
-      clientSecret: null,
-    });
+    };
+
+    let clientSecret: string | null = null;
+    if (input.payMethod === 'card') {
+      try {
+        clientSecret = await payByCard(order);
+      } catch (cause) {
+        console.error('card payment could not be set up', order.orderId, cause);
+        return json(502, { code: 'payment_unavailable' });
+      }
+    }
+    return json(200, { ...order, clientSecret });
   };
 }

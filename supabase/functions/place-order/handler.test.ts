@@ -1,6 +1,6 @@
 import { assertEquals } from '@std/assert';
 
-import { createHandler, type PlaceOrderArgs, type RpcResult } from './handler.ts';
+import { type CardOrder, createHandler, type PlaceOrderArgs, type RpcResult } from './handler.ts';
 
 const ADDRESS = '00000000-0000-4000-8000-0000000000a1';
 const SLOT = '00000000-0000-4000-8000-0000000000b1';
@@ -17,14 +17,24 @@ const failed = (message: string, details?: string, code?: string): RpcResult => 
   error: { message, details: details ?? null, ...(code ? { code } : {}) },
 });
 
-/** A handler whose RPC answers `result` and records how it was called. */
-function setup(result: RpcResult = placed) {
+/**
+ * A handler whose RPC answers `result` and whose card payment answers `secret` (an Error:
+ * Stripe is down); records how both were called.
+ */
+function setup(result: RpcResult = placed, secret: string | null | Error = 'pi_1_secret_x') {
   const calls: { jwt: string; args: PlaceOrderArgs }[] = [];
-  const handler = createHandler((jwt, args) => {
-    calls.push({ jwt, args });
-    return Promise.resolve(result);
+  const payments: CardOrder[] = [];
+  const handler = createHandler({
+    placeOrder: (jwt, args) => {
+      calls.push({ jwt, args });
+      return Promise.resolve(result);
+    },
+    payByCard: (order) => {
+      payments.push(order);
+      return secret instanceof Error ? Promise.reject(secret) : Promise.resolve(secret);
+    },
   });
-  return { handler, calls };
+  return { handler, calls, payments };
 }
 
 const post = (body: unknown, auth: string | null = 'Bearer user-jwt') =>
@@ -90,13 +100,44 @@ Deno.test('refuses a body that is not JSON or not a PlaceOrderInput', async () =
   assertEquals(calls.length, 0);
 });
 
-Deno.test('refuses card orders until card payment exists (FC-26)', async () => {
-  const { handler, calls } = setup();
+Deno.test('a cash order needs no payment', async () => {
+  const { handler, payments } = setup();
+  await send(handler, post(cash));
+  assertEquals(payments, []);
+});
+
+Deno.test('a card order comes back with its PaymentIntent secret (FC-26)', async () => {
+  const { handler, calls, payments } = setup();
   assertEquals(await send(handler, post({ ...cash, payMethod: 'card' })), {
-    status: 409,
-    body: { code: 'pay_method_unavailable' },
+    status: 200,
+    body: {
+      orderId: ORDER,
+      orderNumber: 'FC-1042',
+      totalCents: 1199,
+      clientSecret: 'pi_1_secret_x',
+    },
   });
-  assertEquals(calls.length, 0);
+  assertEquals(calls[0]?.args.p_pay, 'card');
+  assertEquals(payments, [{ orderId: ORDER, orderNumber: 'FC-1042', totalCents: 1199 }]);
+});
+
+Deno.test('a card order already paid comes back with nothing left to pay', async () => {
+  const { handler } = setup(placed, null);
+  assertEquals((await send(handler, post({ ...cash, payMethod: 'card' }))).body.clientSecret, null);
+});
+
+Deno.test('says so when the payment cannot be set up, so the app retries', async () => {
+  const quiet = console.error;
+  console.error = () => undefined;
+  try {
+    const { handler } = setup(placed, new Error('stripe down'));
+    assertEquals(await send(handler, post({ ...cash, payMethod: 'card' })), {
+      status: 502,
+      body: { code: 'payment_unavailable' },
+    });
+  } finally {
+    console.error = quiet;
+  }
 });
 
 Deno.test('names the products that ran out', async () => {

@@ -1,30 +1,38 @@
 /**
- * Entry point of the place-order Edge Function (FC-25). The gateway has already checked the
- * JWT (verify_jwt); the RPC runs as that shopper, so RLS and auth.uid() apply. No secret is
- * needed: SUPABASE_URL and SUPABASE_ANON_KEY are provided by the runtime.
+ * Entry point of the place-order Edge Function (FC-25, FC-26). The gateway has already checked
+ * the JWT (verify_jwt); the order is placed as that shopper, so RLS and auth.uid() apply. A card
+ * order's PaymentIntent is made with Stripe's idempotency key set to the order id, so a
+ * repeated request gets the same intent back, and recorded with the service role (0011).
  */
-import { createClient } from '@supabase/supabase-js';
-
-import type { Database } from '@freshcart/types';
+import { serviceClient, stripeClient, userClient } from '../_shared/clients.ts';
 
 import { createHandler, type RpcResult } from './handler.ts';
 
-function env(name: string): string {
-  const value = Deno.env.get(name);
-  if (!value) throw new Error(`${name} is not set`);
-  return value;
-}
-
-const url = env('SUPABASE_URL');
-const anonKey = env('SUPABASE_ANON_KEY');
-
 Deno.serve(
-  createHandler(async (jwt, args): Promise<RpcResult> => {
-    const client = createClient<Database>(url, anonKey, {
-      global: { headers: { Authorization: `Bearer ${jwt}` } },
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-    const { data, error } = await client.rpc('place_order', args);
-    return { data, error };
+  createHandler({
+    placeOrder: async (jwt, args): Promise<RpcResult> => {
+      const { data, error } = await userClient(jwt).rpc('place_order', args);
+      return { data, error };
+    },
+    payByCard: async ({ orderId, orderNumber, totalCents }) => {
+      const intent = await stripeClient().paymentIntents.create(
+        {
+          amount: totalCents,
+          currency: 'usd',
+          automatic_payment_methods: { enabled: true },
+          description: `FreshCart ${orderNumber}`,
+          metadata: { order_id: orderId, order_number: orderNumber },
+        },
+        { idempotencyKey: `order-${orderId}` },
+      );
+      const { error } = await serviceClient().rpc('attach_payment', {
+        p_order: orderId,
+        p_intent: intent.id,
+        p_amount: totalCents,
+      });
+      if (error) throw error;
+      // A repeat after the shopper already paid: nothing left to pay.
+      return intent.status === 'succeeded' ? null : intent.client_secret;
+    },
   }),
 );

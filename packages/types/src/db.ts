@@ -631,6 +631,11 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      attach_payment: {
+        Args: { p_amount: number; p_intent: string; p_order: string }
+        Returns: undefined
+      }
+      cancel_unpaid_orders: { Args: { p_age?: unknown }; Returns: number }
       ensure_delivery_slots: { Args: { p_days?: number }; Returns: number }
       place_order: {
         Args: {
@@ -645,6 +650,10 @@ export type Database = {
           order_number: string
           total_cents: number
         }[]
+      }
+      record_payment: {
+        Args: { p_intent: string; p_status: string }
+        Returns: string
       }
       set_cart_qty: {
         Args: { p_product: string; p_qty: number }
