@@ -1,0 +1,207 @@
+/**
+ * zod schemas for every boundary (docs/04-api-contracts.md). TypeScript types are inferred
+ * from them: one name is both the schema and its type, e.g. `Product.parse(x)` / `Product`.
+ * Enum values come from the generated DB types, so they cannot drift from Postgres.
+ */
+import { z } from 'zod';
+
+import { Constants } from './db';
+
+const Uuid = z.uuid();
+/** Postgres timestamptz as PostgREST sends it, e.g. "2026-12-16T08:00:00+00:00". */
+const Timestamp = z.iso.datetime({ offset: true });
+
+/** Money is integer cents, never floats (CLAUDE.md rule 3). */
+export const Money = z.number().int().nonnegative();
+
+export const OrderStatus = z.enum(Constants.public.Enums.order_status);
+export type OrderStatus = z.infer<typeof OrderStatus>;
+
+export const PayMethod = z.enum(Constants.public.Enums.pay_method);
+export type PayMethod = z.infer<typeof PayMethod>;
+
+export const UserRole = z.enum(Constants.public.Enums.user_role);
+export type UserRole = z.infer<typeof UserRole>;
+
+export const Category = z.object({
+  id: Uuid,
+  parentId: Uuid.nullable(),
+  name: z.string(),
+  slug: z.string(),
+  icon: z.string().nullable(),
+  sortOrder: z.number().int(),
+});
+export type Category = z.infer<typeof Category>;
+
+export const Product = z.object({
+  id: Uuid,
+  categoryId: Uuid,
+  name: z.string(),
+  slug: z.string(),
+  unit: z.string(),
+  priceCents: Money,
+  compareAtCents: Money.nullable(),
+  imageUrl: z.url().nullable(),
+  /** stock - reserved; what a shopper can still buy. */
+  available: z.number().int(),
+});
+export type Product = z.infer<typeof Product>;
+
+export const ProductFilter = z.object({
+  q: z.string().trim().max(60).default(''),
+  category: z.string().default('all'),
+  sort: z.enum(['popular', 'price_asc', 'price_desc']).default('popular'),
+  cursor: z.number().int().default(0),
+});
+/** A filter after defaults are applied (what query keys and queries use). */
+export type ProductFilter = z.infer<typeof ProductFilter>;
+
+export const CartLine = z.object({
+  productId: Uuid,
+  qty: z.number().int().min(1).max(99),
+});
+export type CartLine = z.infer<typeof CartLine>;
+
+/** A cart row as the cart screen shows it: the live product plus the quantity. */
+export const CartItem = z.object({
+  product: Product,
+  qty: CartLine.shape.qty,
+});
+export type CartItem = z.infer<typeof CartItem>;
+
+export const Favorite = z.object({
+  product: Product,
+  /** Price when saved, for "price dropped". */
+  savedPriceCents: Money,
+  createdAt: Timestamp,
+});
+export type Favorite = z.infer<typeof Favorite>;
+
+export const Slot = z.object({
+  id: Uuid,
+  startsAt: Timestamp,
+  endsAt: Timestamp,
+  zone: z.string(),
+  /** capacity - booked */
+  remaining: z.number().int().nonnegative(),
+});
+export type Slot = z.infer<typeof Slot>;
+
+export const Address = z.object({
+  id: Uuid,
+  label: z.string(),
+  line1: z.string(),
+  line2: z.string().nullable(),
+  city: z.string(),
+  lat: z.number().nullable(),
+  lng: z.number().nullable(),
+  isDefault: z.boolean(),
+});
+export type Address = z.infer<typeof Address>;
+
+export const Order = z.object({
+  id: Uuid,
+  number: z.string(),
+  status: OrderStatus,
+  payMethod: PayMethod,
+  addressId: Uuid,
+  slotId: Uuid,
+  couponCode: z.string().nullable(),
+  subtotalCents: Money,
+  discountCents: Money,
+  deliveryFeeCents: Money,
+  totalCents: Money,
+  createdAt: Timestamp,
+});
+export type Order = z.infer<typeof Order>;
+
+/** An order line as bought: name and price are snapshots, not the live product. */
+export const OrderItem = z.object({
+  productId: Uuid,
+  name: z.string(),
+  unit: z.string(),
+  unitPriceCents: Money,
+  qty: z.number().int().positive(),
+});
+export type OrderItem = z.infer<typeof OrderItem>;
+
+export const OrderDetail = Order.extend({ items: z.array(OrderItem) });
+export type OrderDetail = z.infer<typeof OrderDetail>;
+
+export const OrderEvent = z.object({
+  id: z.number().int(),
+  orderId: Uuid,
+  status: OrderStatus,
+  note: z.string().nullable(),
+  createdAt: Timestamp,
+});
+export type OrderEvent = z.infer<typeof OrderEvent>;
+
+export const Profile = z.object({
+  id: Uuid,
+  fullName: z.string().nullable(),
+  phone: z.string().nullable(),
+  role: UserRole,
+  locale: z.string(),
+  notifyOrders: z.boolean(),
+});
+export type Profile = z.infer<typeof Profile>;
+
+export const PlaceOrderInput = z.object({
+  addressId: Uuid,
+  slotId: Uuid,
+  coupon: z.string().trim().toUpperCase().max(20).optional(),
+  payMethod: PayMethod,
+});
+export type PlaceOrderInput = z.infer<typeof PlaceOrderInput>;
+
+export const PlaceOrderResult = z.object({
+  orderId: Uuid,
+  orderNumber: z.string(),
+  totalCents: Money,
+  /** Stripe PaymentIntent secret; null for cash. */
+  clientSecret: z.string().nullable(),
+});
+export type PlaceOrderResult = z.infer<typeof PlaceOrderResult>;
+
+// ── Auth forms (FC-13, docs/01 US-A2 to US-A4) ─────────────────────────────────
+// Messages are English until i18n lands (FC-21).
+
+/** Same rule as the signup trigger in migration 0005, so the form never sends what the DB drops. */
+const PHONE_PATTERN = /^\+?[0-9 ()-]{6,20}$/;
+
+export const Email = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email({ error: 'Enter a valid email address' }));
+export type Email = z.infer<typeof Email>;
+
+/** Sign in (US-A3): email only; "Send code" is enabled once this parses. */
+export const EmailForm = z.object({ email: Email });
+export type EmailFormInput = z.input<typeof EmailForm>;
+export type EmailForm = z.infer<typeof EmailForm>;
+
+/** Sign up (US-A2). Phone is optional: an empty field becomes undefined. */
+export const SignUpForm = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(2, { error: 'Enter your full name' })
+    .max(80, { error: 'Name is too long' }),
+  email: Email,
+  phone: z
+    .string()
+    .trim()
+    .transform((v) => (v === '' ? undefined : v))
+    .pipe(z.string().regex(PHONE_PATTERN, { error: 'Enter a valid phone number' }).optional())
+    .optional(),
+  // A boolean, not literal(true), so the form can start unchecked; the check makes it required.
+  acceptTerms: z.boolean().refine((v) => v, { error: 'Accept the terms to continue' }),
+});
+export type SignUpFormInput = z.input<typeof SignUpForm>;
+export type SignUpForm = z.infer<typeof SignUpForm>;
+
+/** The 6-digit email code (US-A4). */
+export const OtpCode = z.string().regex(/^\d{6}$/, { error: 'Enter the 6-digit code' });
+export type OtpCode = z.infer<typeof OtpCode>;

@@ -1,0 +1,38 @@
+# FC-12: run the pgTAP tests in supabase/tests against a fresh local Supabase (Docker).
+# See docs/09-ci-cd-and-environments.md and ADR-022.
+name: db
+
+on:
+  pull_request:
+    paths: ['supabase/**', '.github/workflows/db.yml']
+  push:
+    branches: [Upstream]
+    paths: ['supabase/**', '.github/workflows/db.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: db-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pgtap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # Keep in step with the `supabase` devDependency in package.json.
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+
+      # Starts the local stack and applies migrations and seed.sql to an empty database.
+      - run: supabase start
+
+      - run: supabase test db
+
+      - if: ${{ !cancelled() }}
+        run: supabase stop --no-backup

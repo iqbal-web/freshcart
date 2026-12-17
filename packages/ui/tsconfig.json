@@ -1,4 +1,8 @@
 {
   "extends": "@freshcart/config/tsconfig.base.json",
-  "include": ["src"]
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "types": ["jest", "node"]
+  },
+  "include": ["src", "scripts", "nativewind-env.d.ts"]
 }
