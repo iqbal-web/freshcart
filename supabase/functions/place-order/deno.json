@@ -1,6 +1,8 @@
 {
   "imports": {
     "@freshcart/types": "../../../packages/types/src/index.ts",
+    "../../../packages/types/src/schemas": "../../../packages/types/src/schemas.ts",
+    "../../../packages/types/src/db": "../../../packages/types/src/db.ts",
     "zod": "npm:zod@^4.6.7",
     "@supabase/supabase-js": "npm:@supabase/supabase-js@2.120.1",
     "stripe": "npm:stripe@^18",
@@ -8,6 +10,8 @@
   },
   "unstable": ["sloppy-imports"],
   "lint": {
-    "rules": { "exclude": ["no-sloppy-imports"] }
+    "rules": {
+      "exclude": ["no-sloppy-imports"]
+    }
   }
 }

@@ -436,7 +436,7 @@ Decision:
 - **A refusal goes back to what can fix it:** out of stock or an empty cart to the cart, naming the products; a full slot to the Delivery step with fresh slots; a removed address to the Address step; a coupon that no longer applies is dropped, and the shopper stays to see the new total.
 - **Order placed replaces checkout** (`app/order-placed.tsx`), with no back button or swipe. It shows the number, the delivery time and the cash to pay, from the place-order answer passed as route params and checked again there. "View orders" and "Keep shopping" lead on; FC-27 adds tracking.
 - Shipped in two PRs: the server side, then the app.
-Consequences: Deploying needs `supabase db push` and `supabase functions deploy place-order`. If the deploy bundler does not follow the import map outside `supabase/functions`, the fallback is to copy the two schemas into `supabase/functions/_shared` with a test that they match. FC-26 removes the card refusal and returns a PaymentIntent client secret.
+Consequences: Deploying needs `supabase db push` and `supabase functions deploy place-order`. The deploy bundler follows the import map outside `supabase/functions` but ignores `sloppy-imports`, so each function's import map also maps the package's two extensionless imports (`src/schemas`, `src/db`) to their `.ts` files; without that the first deploy failed with "Module not found". If that ever stops working, the fallback is to copy the two schemas into `supabase/functions/_shared` with a test that they match. FC-26 removes the card refusal and returns a PaymentIntent client secret.
 
 ## ADR-038: Card payments with Stripe: repeat-safe webhook, unpaid orders released (FC-26)
 
