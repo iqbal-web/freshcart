@@ -1,5 +1,5 @@
 import { AuthFlowError, type AuthErrorCode, sendSignInCode } from '@freshcart/api';
-import { EmailForm, type EmailFormInput } from '@freshcart/types';
+import { Email, EmailForm, type EmailFormInput } from '@freshcart/types';
 import { Button, TextField } from '@freshcart/ui';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
@@ -73,6 +73,18 @@ export function SignInScreen() {
           <Text accessibilityLiveRegion="polite" className="font-sans text-body text-danger">
             {authErrorMessage(failure)}
           </Text>
+          {failure === 'rate_limited' ? (
+            // A code sent earlier still works for an hour, even while sending is limited.
+            <Button
+              label="Enter a code you already have"
+              variant="ghost"
+              onPress={() => {
+                const email = Email.safeParse(getValues('email')).data ?? getValues('email');
+                startVerification({ email, mode: 'signIn' });
+                router.push('/verify');
+              }}
+            />
+          ) : null}
           {failure === 'no_account' ? (
             <Button
               label="Create an account with this email"

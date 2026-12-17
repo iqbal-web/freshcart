@@ -68,4 +68,19 @@ describe('SignInScreen', () => {
     await render(<SignInScreen />);
     expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeDisabled();
   });
+
+  it('lets a rate-limited shopper type a code they already have', async () => {
+    send.mockRejectedValue(new AuthFlowError('rate_limited'));
+    await render(<SignInScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Email'), ' Riya@Example.com ');
+    await waitFor(() => expect(sendButton()).toBeEnabled());
+    await fireEvent.press(sendButton());
+
+    expect(
+      await screen.findByText('Too many codes or attempts for now. Try again later.'),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Enter a code you already have' }));
+    expect(mockRouter.push).toHaveBeenCalledWith('/verify');
+    expect(useAuthStore.getState().pending).toEqual({ email: 'riya@example.com', mode: 'signIn' });
+  });
 });

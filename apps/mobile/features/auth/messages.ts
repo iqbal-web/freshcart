@@ -9,7 +9,8 @@ export const RESEND_SECONDS = 30;
 const ERRORS: Record<AuthErrorCode, string> = {
   no_account: 'There is no account for this email yet.',
   invalid_code: 'That code is not right or has expired. Try again.',
-  rate_limited: 'Too many attempts. Wait a minute, then try again.',
+  // Supabase limits codes per hour as well as per minute, so no promise of how long.
+  rate_limited: 'Too many codes or attempts for now. Try again later.',
   invalid_email: 'Enter a valid email address',
   network: 'No connection. Check your internet and try again.',
   unknown: 'Something went wrong. Try again.',
