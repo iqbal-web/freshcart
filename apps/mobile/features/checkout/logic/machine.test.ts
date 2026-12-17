@@ -11,6 +11,7 @@ import {
 
 const ADDRESS = '00000000-0000-4000-8000-0000000000a1';
 const SLOT = '00000000-0000-4000-8000-0000000000b1';
+const DAY = '2026-12-18';
 
 const run = (...events: CheckoutEvent[]): CheckoutState =>
   events.reduce(checkoutReducer, INITIAL_CHECKOUT);
@@ -18,7 +19,7 @@ const run = (...events: CheckoutEvent[]): CheckoutState =>
 const full = run(
   { type: 'chooseAddress', addressId: ADDRESS },
   { type: 'continue' },
-  { type: 'chooseSlot', slotId: SLOT },
+  { type: 'chooseSlot', slotId: SLOT, day: DAY },
   { type: 'continue' },
   { type: 'choosePayment', payMethod: 'card' },
 );
@@ -29,6 +30,7 @@ describe('checkout machine (US-30)', () => {
       step: 'address',
       addressId: null,
       slotId: null,
+      slotDay: null,
       payMethod: null,
     });
     expect(canContinue(INITIAL_CHECKOUT)).toBe(false);
@@ -47,7 +49,13 @@ describe('checkout machine (US-30)', () => {
   });
 
   it('moves through the steps in order', () => {
-    expect(full).toEqual({ step: 'payment', addressId: ADDRESS, slotId: SLOT, payMethod: 'card' });
+    expect(full).toEqual({
+      step: 'payment',
+      addressId: ADDRESS,
+      slotId: SLOT,
+      slotDay: DAY,
+      payMethod: 'card',
+    });
     expect(isComplete(full)).toBe(true);
   });
 
@@ -80,9 +88,11 @@ describe('checkout machine (US-30)', () => {
     );
     expect(checkoutReducer(full, { type: 'choosePayment', payMethod: 'card' })).toBe(full);
     expect(checkoutReducer(full, { type: 'chooseAddress', addressId: ADDRESS })).toBe(full);
-    expect(checkoutReducer(full, { type: 'chooseSlot', slotId: SLOT })).toBe(full);
+    expect(checkoutReducer(full, { type: 'chooseSlot', slotId: SLOT, day: DAY })).toBe(full);
     const otherSlot = '00000000-0000-4000-8000-0000000000b2';
-    expect(checkoutReducer(full, { type: 'chooseSlot', slotId: otherSlot }).slotId).toBe(otherSlot);
+    expect(
+      checkoutReducer(full, { type: 'chooseSlot', slotId: otherSlot, day: '2026-12-19' }),
+    ).toMatchObject({ slotId: otherSlot, slotDay: '2026-12-19' });
   });
 });
 

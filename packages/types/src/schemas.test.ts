@@ -258,12 +258,14 @@ describe('CheckoutDraft', () => {
     payMethod: null,
   };
 
-  it('accepts a draft in progress', () => {
-    expect(CheckoutDraft.parse(draft)).toEqual(draft);
+  it('accepts a draft in progress, one saved before slot days included', () => {
+    expect(CheckoutDraft.parse(draft)).toEqual({ ...draft, slotDay: null });
+    expect(CheckoutDraft.parse({ ...draft, slotDay: '2026-12-18' }).slotDay).toBe('2026-12-18');
   });
 
-  it('refuses an unknown step or payment method', () => {
+  it('refuses an unknown step, payment method or day', () => {
     expect(CheckoutDraft.safeParse({ ...draft, step: 'gift-wrap' }).success).toBe(false);
     expect(CheckoutDraft.safeParse({ ...draft, payMethod: 'crypto' }).success).toBe(false);
+    expect(CheckoutDraft.safeParse({ ...draft, slotDay: 'Friday' }).success).toBe(false);
   });
 });

@@ -16,12 +16,14 @@ export type CheckoutState = {
   step: CheckoutStep;
   addressId: string | null;
   slotId: string | null;
+  /** The store day (YYYY-MM-DD) the chosen slot is on. */
+  slotDay: string | null;
   payMethod: PayMethod | null;
 };
 
 export type CheckoutEvent =
   | { type: 'chooseAddress'; addressId: string }
-  | { type: 'chooseSlot'; slotId: string }
+  | { type: 'chooseSlot'; slotId: string; day: string }
   | { type: 'choosePayment'; payMethod: PayMethod }
   | { type: 'continue' }
   | { type: 'back' }
@@ -32,6 +34,7 @@ export const INITIAL_CHECKOUT: CheckoutState = {
   step: 'address',
   addressId: null,
   slotId: null,
+  slotDay: null,
   payMethod: null,
 };
 
@@ -70,7 +73,9 @@ export function checkoutReducer(state: CheckoutState, event: CheckoutEvent): Che
     case 'chooseAddress':
       return state.addressId === event.addressId ? state : { ...state, addressId: event.addressId };
     case 'chooseSlot':
-      return state.slotId === event.slotId ? state : { ...state, slotId: event.slotId };
+      return state.slotId === event.slotId && state.slotDay === event.day
+        ? state
+        : { ...state, slotId: event.slotId, slotDay: event.day };
     case 'choosePayment':
       return state.payMethod === event.payMethod ? state : { ...state, payMethod: event.payMethod };
     case 'continue': {

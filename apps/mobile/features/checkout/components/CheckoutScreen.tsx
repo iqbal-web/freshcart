@@ -7,7 +7,9 @@ import { AccessibilityInfo, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCheckout, useDraftLoaded } from '../hooks/useCheckout';
+import { useSlots } from '../hooks/useSlots';
 import { canContinue, CHECKOUT_STEPS, isComplete, stepIndex } from '../logic/machine';
+import { isBookable } from '../logic/slots';
 import { AddressStep } from '../steps/AddressStep';
 import { PaymentStep } from '../steps/PaymentStep';
 import { SlotStep } from '../steps/SlotStep';
@@ -53,6 +55,8 @@ function ShopperCheckout({ userId }: { userId: string }) {
   const { state, send } = useCheckout(userId);
   const { cart, items, totals } = useCartTotals();
   const addresses = useAddresses();
+  // Same query as the picker shows when on the chosen slot's day, so this adds no request.
+  const slots = useSlots(state.step === 'slot' ? state.slotDay : null);
   const isOnline = useIsOnline();
 
   const index = stepIndex(state.step);
@@ -89,9 +93,14 @@ function ShopperCheckout({ userId }: { userId: string }) {
     );
   }
 
-  // A chosen address must still exist: it may have been removed on another device.
+  // A chosen address must still exist (removed on another device?), and a chosen slot must
+  // still have room and not have started.
   const addressKnown = addresses.data?.some((a) => a.id === state.addressId) ?? false;
-  const ready = canContinue(state) && (state.step !== 'address' || addressKnown);
+  const slotOpen = isBookable(slots.data, state.slotId);
+  const ready =
+    canContinue(state) &&
+    (state.step !== 'address' || addressKnown) &&
+    (state.step !== 'slot' || slotOpen);
   const onPayment = state.step === 'payment';
 
   return (
@@ -113,7 +122,7 @@ function ShopperCheckout({ userId }: { userId: string }) {
         {state.step === 'address' ? (
           <AddressStep state={state} send={send} />
         ) : state.step === 'slot' ? (
-          <SlotStep />
+          <SlotStep state={state} send={send} />
         ) : (
           <PaymentStep state={state} send={send} />
         )}

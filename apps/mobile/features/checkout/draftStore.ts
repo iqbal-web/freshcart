@@ -31,8 +31,8 @@ export function draftFor(
   if (!draft || draft.userId !== userId || now - draft.savedAt > DRAFT_TTL_MS) {
     return INITIAL_CHECKOUT;
   }
-  const { step, addressId, slotId, payMethod } = draft;
-  return { step, addressId, slotId, payMethod };
+  const { step, addressId, slotId, slotDay, payMethod } = draft;
+  return { step, addressId, slotId, slotDay, payMethod };
 }
 
 type DraftState = {

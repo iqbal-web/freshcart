@@ -52,6 +52,8 @@ describe('checkout draft (US-35)', () => {
     await useCheckoutDraft.persist.rehydrate();
     expect(draftFor(state().draft, RIYA, NOW).step).toBe('payment');
     expect(draftFor(state().draft, RIYA, NOW).payMethod).toBe('cash');
+    // Saved before FC-24 kept slot days: the picker opens on today.
+    expect(draftFor(state().draft, RIYA, NOW).slotDay).toBeNull();
   });
 
   it('drops a damaged or unknown saved draft', async () => {

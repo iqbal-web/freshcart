@@ -295,6 +295,8 @@ export const CheckoutDraft = z.object({
   step: CheckoutStep,
   addressId: Uuid.nullable(),
   slotId: Uuid.nullable(),
+  /** The store day of the chosen slot, so the picker reopens on it. Absent in drafts saved before FC-24. */
+  slotDay: SlotDay.nullable().default(null),
   payMethod: PayMethod.nullable(),
 });
 export type CheckoutDraft = z.infer<typeof CheckoutDraft>;

@@ -1,11 +1,12 @@
-import { fetchAddresses, fetchCart } from '@freshcart/api';
+import { fetchAddresses, fetchCart, fetchSlots } from '@freshcart/api';
 import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import type { Address, CartItem, CheckoutDraft } from '@freshcart/types';
+import type { Address, CartItem, CheckoutDraft, Slot } from '@freshcart/types';
 
 import { useCheckoutDraft } from '../draftStore';
+import { addDays, storeDay } from '../logic/slots';
 
 import { CheckoutScreen } from './CheckoutScreen';
 
@@ -47,6 +48,7 @@ jest.mock('@freshcart/api', () => ({
   ...jest.requireActual<object>('@freshcart/api'),
   fetchAddresses: jest.fn(),
   fetchCart: jest.fn(),
+  fetchSlots: jest.fn(),
 }));
 
 const address = (n: number, label: string, isDefault: boolean): Address => ({
@@ -77,7 +79,21 @@ const milk: CartItem = {
   qty: 2,
 };
 
+// Far ahead, so they never start during a run: 08:00–10:00 and 18:00–20:00 in Dhaka.
+const slot = (n: number, startsAt: string, endsAt: string, remaining: number): Slot => ({
+  id: `00000000-0000-4000-8000-0000000000b${n}`,
+  startsAt,
+  endsAt,
+  zone: 'central',
+  remaining,
+});
+const morning = slot(1, '2099-01-01T02:00:00Z', '2099-01-01T04:00:00Z', 2);
+const evening = slot(2, '2099-01-01T12:00:00Z', '2099-01-01T14:00:00Z', 0);
+const TODAY = storeDay();
+const TOMORROW = addDays(TODAY, 1);
+
 const addressesMock = jest.mocked(fetchAddresses);
+const slotsMock = jest.mocked(fetchSlots);
 const cartMock = jest.mocked(fetchCart);
 const METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -103,6 +119,7 @@ const saved = (rest: Partial<CheckoutDraft>) =>
       step: 'address',
       addressId: null,
       slotId: null,
+      slotDay: null,
       payMethod: null,
       ...rest,
     },
@@ -121,6 +138,9 @@ beforeEach(async () => {
   useCheckoutDraft.getState().clear();
   addressesMock.mockResolvedValue([home, work]);
   cartMock.mockResolvedValue([milk]);
+  slotsMock.mockImplementation((_client, day) =>
+    Promise.resolve(day === TODAY ? [morning, evening] : []),
+  );
 });
 
 describe('CheckoutScreen (FC-23)', () => {
@@ -167,11 +187,10 @@ describe('CheckoutScreen (FC-23)', () => {
     await fireEvent.press(card('Home', 1));
     await fireEvent.press(continueButton());
 
-    expect(await screen.findByText('Delivery slots are coming soon')).toBeOnTheScreen();
+    expect(await screen.findByText('When should we deliver?')).toBeOnTheScreen();
     expect(screen.getByLabelText('Checkout progress')).toHaveAccessibilityValue({
       text: 'Step 2 of 3, Delivery',
     });
-    // No slot can be chosen until FC-24, so the shopper cannot go on yet.
     expect(continueButton()).toBeDisabled();
     expect(draft()).toMatchObject({ step: 'slot', addressId: home.id });
     expect(mockBack.prevent).toBe(true);
@@ -180,6 +199,68 @@ describe('CheckoutScreen (FC-23)', () => {
     await act(async () => mockBack.stepBack());
     expect(await screen.findByLabelText('Delivery address')).toBeOnTheScreen();
     expect(card('Home', 1)).toBeChecked();
+  });
+
+  it("offers today's slots on the store clock, with full ones disabled (US-31)", async () => {
+    saved({ step: 'slot', addressId: work.id });
+    await renderScreen();
+    expect(await screen.findByLabelText('Delivery slot')).toBeOnTheScreen();
+    expect(slotsMock).toHaveBeenCalledWith({}, TODAY);
+    expect(screen.getByRole('button', { name: 'Today' })).toBeSelected();
+
+    const open = screen.getByRole('radio', { name: '8 AM–10 AM, 2 spots left' });
+    const full = screen.getByRole('radio', { name: '6 PM–8 PM, Full' });
+    expect(full).toBeDisabled();
+    expect(continueButton()).toBeDisabled();
+
+    await fireEvent.press(open);
+    expect(open).toBeChecked();
+    expect(draft()).toMatchObject({ slotId: morning.id, slotDay: TODAY });
+    expect(continueButton()).toBeEnabled();
+    await fireEvent.press(continueButton());
+    expect(await screen.findByLabelText('Payment method')).toBeOnTheScreen();
+  });
+
+  it('switches day and says when a day has no slots left', async () => {
+    saved({ step: 'slot', addressId: work.id });
+    await renderScreen();
+    await screen.findByLabelText('Delivery slot');
+    await fireEvent.press(screen.getByRole('button', { name: 'Tomorrow' }));
+
+    expect(await screen.findByText('No slots left this day')).toBeOnTheScreen();
+    expect(slotsMock).toHaveBeenCalledWith({}, TOMORROW);
+    expect(screen.getByRole('button', { name: 'Tomorrow' })).toBeSelected();
+  });
+
+  it("reopens on the chosen slot's day (US-35)", async () => {
+    slotsMock.mockImplementation((_client, day) =>
+      Promise.resolve(day === TOMORROW ? [morning] : []),
+    );
+    saved({ step: 'slot', addressId: work.id, slotId: morning.id, slotDay: TOMORROW });
+    await renderScreen();
+    expect(await screen.findByRole('radio', { name: /^8 AM–10 AM/ })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Tomorrow' })).toBeSelected();
+    expect(continueButton()).toBeEnabled();
+  });
+
+  it('asks for another slot when the chosen one fills up', async () => {
+    slotsMock.mockResolvedValue([{ ...morning, remaining: 0 }]);
+    saved({ step: 'slot', addressId: work.id, slotId: morning.id, slotDay: TODAY });
+    await renderScreen();
+    expect(
+      await screen.findByText('Your slot has just filled up. Pick another time.'),
+    ).toBeOnTheScreen();
+    expect(continueButton()).toBeDisabled();
+  });
+
+  it('offers a retry when slots cannot load', async () => {
+    slotsMock.mockRejectedValue(new Error('offline'));
+    saved({ step: 'slot', addressId: work.id });
+    await renderScreen();
+    expect(await screen.findByText("Couldn't load delivery slots")).toBeOnTheScreen();
+    slotsMock.mockResolvedValue([morning]);
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('radio', { name: /^8 AM–10 AM/ })).toBeOnTheScreen();
   });
 
   it('reopens a saved draft at the payment step (US-35)', async () => {
