@@ -76,6 +76,19 @@ export const CartItem = z.object({
 });
 export type CartItem = z.infer<typeof CartItem>;
 
+/** A live coupon as the cart sees it (validate_coupon, US-14). */
+export const Coupon = z.object({
+  code: z.string(),
+  type: z.enum(Constants.public.Enums.coupon_type),
+  /** Percent (10) or cents (500), by type. */
+  value: z.number().int().positive(),
+  minOrderCents: Money,
+});
+export type Coupon = z.infer<typeof Coupon>;
+
+/** A code as typed into the cart (US-14); place_order upper-cases it too. */
+export const CouponCode = z.string().trim().toUpperCase().min(1).max(20);
+
 export const Favorite = z.object({
   product: Product,
   /** Price when saved, for "price dropped". */

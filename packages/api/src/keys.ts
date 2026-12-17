@@ -12,6 +12,7 @@ export const qk = {
   deals: () => ['products', 'deals'] as const,
   popular: () => ['products', 'popular'] as const,
   cart: () => ['cart'] as const,
+  coupon: (code: string) => ['coupon', code] as const,
   favorites: () => ['favorites'] as const,
   slots: (day: string) => ['slots', day] as const,
   addresses: () => ['addresses'] as const,

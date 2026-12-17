@@ -1,6 +1,6 @@
 import { fakeQueryClient } from '../test/fakeQuery';
 
-import { CartError, fetchCart, setCartQty } from './cart';
+import { CartError, fetchCart, setCartQty, validateCoupon } from './cart';
 import { CART_ITEM_SELECT, type ProductRow } from './mappers';
 
 const productRow = (id: string): ProductRow => ({
@@ -56,5 +56,31 @@ describe('setCartQty', () => {
   ])('maps "%s" to %s', async (message, code) => {
     const { client } = fakeQueryClient({ data: null, error: { message } });
     await expect(setCartQty(client, B, 1)).rejects.toMatchObject({ code });
+  });
+});
+
+describe('validateCoupon (US-14)', () => {
+  it('returns the terms of a live code', async () => {
+    const { client, calls } = fakeQueryClient({
+      data: [{ code: 'FRESH10', type: 'percent', value: 10, min_order_cents: 2000 }],
+      error: null,
+    });
+    await expect(validateCoupon(client, 'fresh10')).resolves.toEqual({
+      code: 'FRESH10',
+      type: 'percent',
+      value: 10,
+      minOrderCents: 2000,
+    });
+    expect(calls).toEqual([['rpc', 'validate_coupon', { p_code: 'fresh10' }]]);
+  });
+
+  it('is null for an invalid code', async () => {
+    const { client } = fakeQueryClient({ data: [], error: null });
+    await expect(validateCoupon(client, 'NOPE')).resolves.toBeNull();
+  });
+
+  it('throws a CartError when the request fails', async () => {
+    const { client } = fakeQueryClient({ data: null, error: { message: 'boom' } });
+    await expect(validateCoupon(client, 'FRESH10')).rejects.toBeInstanceOf(CartError);
   });
 });

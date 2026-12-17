@@ -338,3 +338,15 @@ Decision:
 - **Merge on sign-in adds** each guest line to the account line (capped at 99, then at stock by the RPC). A guest line leaves the device only after its write succeeds, so a retry never adds it twice.
 - **The tab badge counts units** and bounces when the count goes up (US-10), still under reduce motion.
 Consequences: Every cart write is one round trip that also validates stock. A guest's stock cap uses the last stock the app saw; the merge and checkout check again on the server.
+
+## ADR-031: Cart screen, totals and coupon check (FC-19)
+
+Status: accepted
+Context: US-12 to US-14 ask for Undo on remove, free-delivery progress (5, else .99) and the FRESH10 coupon with an inline message for invalid codes. Shoppers cannot read `coupons` (no grants, 0002); the schema notes already planned a `validate_coupon` function.
+Decision:
+- **Migration 0007, `validate_coupon(p_code)`**: security definer, callable by anon and authenticated, returns the code's terms or no row when it is unknown, expired or used up. The minimum order is returned, not checked, because the subtotal changes after the code is applied: the cart says "Spend $X more to use FRESH10" instead. `place_order` checks everything again under a lock.
+- **`computeTotals` mirrors `place_order`**: percent discounts round down to the cent, fixed discounts never exceed the subtotal, and free delivery is decided on the subtotal before the discount. The constants (3500, 299) are duplicated from SQL on purpose and covered by tests at 100%.
+- **Only the code is client state** (`useCouponStore`); the coupon's terms are server state in TanStack Query, so a code that expires while applied shows "no longer valid" (CLAUDE.md rule 2).
+- **Remove with Undo** removes at once and puts the old quantity back from the toast action, so a removal is never left half-done.
+- **Checkout** asks guests to sign in and returns them to the cart; the button opens checkout when its ticket lands.
+Consequences: Totals in the cart match what `place_order` charges. An offline cart (US-15) and the disabled Checkout offline come with FC-20.

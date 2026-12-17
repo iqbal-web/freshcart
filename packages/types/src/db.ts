@@ -616,6 +616,15 @@ export type Database = {
         Args: { p_product: string; p_qty: number }
         Returns: number
       }
+      validate_coupon: {
+        Args: { p_code: string }
+        Returns: {
+          code: string
+          min_order_cents: number
+          type: Database["public"]["Enums"]["coupon_type"]
+          value: number
+        }[]
+      }
     }
     Enums: {
       coupon_type: "percent" | "fixed"

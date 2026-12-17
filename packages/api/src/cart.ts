@@ -3,7 +3,7 @@
  * through the `set_cart_qty` RPC, which caps it at the stock left and returns what it stored
  * (US-11). A guest cart never reaches the server; the app keeps it on the device.
  */
-import type { CartItem } from '@freshcart/types';
+import { type CartItem, Coupon } from '@freshcart/types';
 
 import { CART_ITEM_SELECT, type CartItemRow, mapCartItem } from './mappers';
 
@@ -50,4 +50,25 @@ export async function setCartQty(
   const { data, error } = await client.rpc('set_cart_qty', { p_product: productId, p_qty: qty });
   if (error) throw new CartError(toCartErrorCode(error.message), error);
   return data;
+}
+
+/**
+ * A coupon's terms, or null when the code is unknown, expired or used up (US-14). The minimum
+ * order is returned, not checked: the cart compares it with the subtotal as it changes.
+ */
+export async function validateCoupon(
+  client: FreshCartClient,
+  code: string,
+): Promise<Coupon | null> {
+  const { data, error } = await client.rpc('validate_coupon', { p_code: code });
+  if (error) throw new CartError('unknown', error);
+  const row = data[0];
+  return row
+    ? Coupon.parse({
+        code: row.code,
+        type: row.type,
+        value: row.value,
+        minOrderCents: row.min_order_cents,
+      })
+    : null;
 }

@@ -1,52 +1,79 @@
-import { EmptyState, formatMoney, ListRow } from '@freshcart/ui';
+import { Button, EmptyState, formatMoney } from '@freshcart/ui';
 import { useRouter } from 'expo-router';
 import { ShoppingCart } from 'lucide-react-native';
-import { Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { useCart } from '../hooks/useCart';
-import { itemCount } from '../logic/lines';
+import { useCartTotals } from '../hooks/useCartTotals';
+import { useRemoveLine } from '../hooks/useRemoveLine';
+import { useSetCartQty } from '../hooks/useSetCartQty';
 
+import { CartLineRow } from './CartLineRow';
+import { CartSummary } from './CartSummary';
+import { CouponForm } from './CouponForm';
+import { FreeDeliveryProgress } from './FreeDeliveryProgress';
+
+import { useRequireAuth } from '@/features/auth/useRequireAuth';
+import { showToast } from '@/features/feedback/toastStore';
 import { TabScreen } from '@/features/navigation/components/TabScreen';
 
 /**
- * Cart tab. Lists what is in the cart; steppers, Undo, free-delivery progress, coupon and
- * totals arrive with the full cart screen (FC-19).
+ * Cart tab (FC-19, US-12 to US-14): lines with steppers and Remove (Undo for 4 s), free-delivery
+ * progress, coupon and totals, and a sticky Checkout button. Guests sign in at checkout
+ * (US-A6); their cart comes with them.
  */
 export function CartScreen() {
   const router = useRouter();
-  const cart = useCart();
-  const items = cart.data ?? [];
+  const requireAuth = useRequireAuth();
+  const { cart, items, totals, couponGone } = useCartTotals();
+  const { mutate: setQty } = useSetCartQty();
+  const remove = useRemoveLine();
 
   if (cart.isPending) return <TabScreen>{null}</TabScreen>;
-
-  return (
-    <TabScreen>
-      {items.length === 0 ? (
+  if (items.length === 0) {
+    return (
+      <TabScreen>
         <EmptyState
           icon={ShoppingCart}
           title="Your cart is empty"
-          body="Add groceries from Home or Search and they'll wait for you here."
+          body="Deals and your usual items are on Home."
           action={{ label: 'Start shopping', onPress: () => router.navigate('/') }}
         />
-      ) : (
-        <View className="gap-2">
-          <Text className="font-sans text-caption text-ink-muted">
-            {itemCount(items)} {itemCount(items) === 1 ? 'item' : 'items'}
-          </Text>
-          {items.map(({ product, qty }) => (
-            <ListRow
-              key={product.id}
-              title={product.name}
-              meta={`${qty} × ${formatMoney(product.priceCents)}`}
-              right={
-                <Text className="font-sans text-label text-ink">
-                  {formatMoney(qty * product.priceCents)}
-                </Text>
-              }
+      </TabScreen>
+    );
+  }
+
+  return (
+    <View className="flex-1 bg-surface">
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+        contentContainerClassName="gap-6 px-gutter py-6"
+      >
+        <FreeDeliveryProgress totals={totals} />
+        <View>
+          {items.map((item) => (
+            <CartLineRow
+              key={item.product.id}
+              item={item}
+              onChangeQuantity={(qty) => setQty({ product: item.product, qty })}
+              onRemove={() => remove(item.product, item.qty)}
             />
           ))}
         </View>
-      )}
-    </TabScreen>
+        <CouponForm status={totals.coupon} isGone={couponGone} />
+        <CartSummary totals={totals} />
+      </ScrollView>
+      {/* Outside the scroll view, so it never covers the last row (docs/05 sticky footer). */}
+      <View className="border-t border-line bg-surface px-gutter py-3">
+        <Button
+          label={`Checkout · ${formatMoney(totals.totalCents)}`}
+          size="lg"
+          fullWidth
+          onPress={() => {
+            if (requireAuth('/cart')) showToast({ message: 'Checkout is coming soon' });
+          }}
+        />
+      </View>
+    </View>
   );
 }

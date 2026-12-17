@@ -1,41 +1,123 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fetchProductsByIds, validateCoupon } from '@freshcart/api';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
-import type { CartItem } from '@freshcart/types';
+import type { Product } from '@freshcart/types';
+
+import { useCouponStore } from '../couponStore';
+import { useGuestCart } from '../store';
 
 import { CartScreen } from './CartScreen';
 
-const mockNavigate = jest.fn();
-let mockCart: { isPending: boolean; data: CartItem[] | undefined } = { isPending: false, data: [] };
-jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: mockNavigate }) }));
-jest.mock('../hooks/useCart', () => ({ useCart: () => mockCart }));
+import { useAuthStore } from '@/features/auth/store';
+import { useToastStore } from '@/features/feedback/toastStore';
 
-const milk: CartItem['product'] = {
-  id: '00000000-0000-4000-8000-000000000001',
+const mockRouter = { navigate: jest.fn(), push: jest.fn() };
+jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
+jest.mock('@/features/auth/session', () => ({ useSession: () => ({ status: 'signedOut' }) }));
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('@/lib/secureStorage');
+jest.mock('@freshcart/api', () => ({
+  ...jest.requireActual<object>('@freshcart/api'),
+  fetchProductsByIds: jest.fn(),
+  validateCoupon: jest.fn(),
+}));
+
+const product = (n: number, name: string, priceCents: number): Product => ({
+  id: `00000000-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`,
   categoryId: '00000000-0000-4000-8000-0000000000c1',
-  name: 'Whole milk',
-  slug: 'whole-milk',
-  unit: '1 L',
-  priceCents: 129,
+  name,
+  slug: name.toLowerCase(),
+  unit: 'each',
+  priceCents,
   compareAtCents: null,
   imageUrl: null,
   available: 10,
-};
+});
+const milk = product(1, 'Milk', 129);
+const salmon = product(2, 'Salmon', 1999);
+
+const products = jest.mocked(fetchProductsByIds);
+const coupon = jest.mocked(validateCoupon);
+
+function renderCart() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={client}>
+      <CartScreen />
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  useToastStore.setState({ queue: [] });
+  useCouponStore.getState().clear();
+  useAuthStore.getState().reset();
+  useGuestCart.getState().clear();
+  useGuestCart.getState().setQty(milk.id, 2);
+  useGuestCart.getState().setQty(salmon.id, 1);
+  products.mockResolvedValue([milk, salmon]);
+});
 
 describe('CartScreen', () => {
   it('sends an empty cart back to shopping', async () => {
-    mockCart = { isPending: false, data: [] };
-    await render(<CartScreen />);
-    expect(screen.getByText('Your cart is empty')).toBeOnTheScreen();
+    useGuestCart.getState().clear();
+    products.mockResolvedValue([]);
+    await renderCart();
+    expect(await screen.findByText('Your cart is empty')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Start shopping' }));
-    expect(mockNavigate).toHaveBeenCalledWith('/');
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/');
   });
 
-  it('lists what is in the cart', async () => {
-    mockCart = { isPending: false, data: [{ product: milk, qty: 2 }] };
-    await render(<CartScreen />);
-    expect(screen.getByText('2 items')).toBeOnTheScreen();
-    expect(screen.getByText('Whole milk')).toBeOnTheScreen();
-    expect(screen.getByText('2 × $1.29')).toBeOnTheScreen();
-    expect(screen.getByText('$2.58')).toBeOnTheScreen();
+  it('shows lines, free-delivery progress and totals (US-13)', async () => {
+    await renderCart();
+    expect(await screen.findByText('Add $12.43 for free delivery')).toBeOnTheScreen();
+    expect(screen.getByText('Subtotal (3 items)')).toBeOnTheScreen();
+    expect(screen.getByText('$22.57')).toBeOnTheScreen();
+    expect(screen.getByText('$2.99')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Checkout · $25.56' })).toBeOnTheScreen();
+  });
+
+  it('removes a line with Undo (US-12)', async () => {
+    await renderCart();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Remove Milk from cart' }));
+    await waitFor(() => expect(screen.queryByText('Milk')).not.toBeOnTheScreen());
+
+    const toast = useToastStore.getState().queue[0];
+    expect(toast?.message).toBe('Removed Milk');
+    await waitFor(() => toast?.action?.onPress());
+    expect(await screen.findByText('Milk')).toBeOnTheScreen();
+    expect(useGuestCart.getState().lines).toContainEqual({ productId: milk.id, qty: 2 });
+  });
+
+  it('applies FRESH10 and shows the discount (US-14)', async () => {
+    coupon.mockResolvedValue({ code: 'FRESH10', type: 'percent', value: 10, minOrderCents: 2000 });
+    await renderCart();
+    await fireEvent.changeText(await screen.findByLabelText('Coupon code'), 'fresh10');
+    await fireEvent.press(screen.getByRole('button', { name: 'Apply' }));
+
+    expect(await screen.findByText('FRESH10 applied · −$2.25')).toBeOnTheScreen();
+    expect(coupon).toHaveBeenCalledWith({}, 'FRESH10');
+    expect(screen.getByText('Discount (FRESH10)')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Checkout · $23.31' })).toBeOnTheScreen();
+  });
+
+  it('explains an invalid code inline (US-14)', async () => {
+    coupon.mockResolvedValue(null);
+    await renderCart();
+    await fireEvent.changeText(await screen.findByLabelText('Coupon code'), 'NOPE');
+    await fireEvent.press(screen.getByRole('button', { name: 'Apply' }));
+    expect(await screen.findByText("This code isn't valid or has expired")).toBeOnTheScreen();
+    expect(useCouponStore.getState().code).toBeNull();
+  });
+
+  it('asks a guest to sign in at checkout, coming back to the cart (US-A6)', async () => {
+    await renderCart();
+    await fireEvent.press(await screen.findByRole('button', { name: /^Checkout/ }));
+    expect(mockRouter.push).toHaveBeenCalledWith('/sign-in');
+    expect(useAuthStore.getState().returnTo).toBe('/cart');
   });
 });
