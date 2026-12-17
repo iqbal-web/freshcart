@@ -407,3 +407,15 @@ Decision:
 - **Until FC-24 and FC-25** the Delivery step is a placeholder that cannot be completed, and Place order shows "coming soon".
 - Shipped in two PRs: the machine, the draft and the indicator, then the checkout screens and routes.
 Consequences: Checkout reopens where it was left for the same account on the same device within a day. The screens read and change checkout only through the draft store, so no step can be skipped from the UI. A deep link names checkout, not a step; the draft decides which step it opens on.
+
+## ADR-036: Delivery slots on the store's clock, generated daily (FC-24)
+
+Status: accepted
+Context: The seed wrote one week of slots on the day it ran, at 08:00 to 20:00 UTC, so a hosted project had no slots a week later, and those it had fell at 14:00 to 02:00 in Dhaka, where the demo delivers. docs/04 lists `useSlots(day)` reading `delivery_slots` directly, which leaves the app to work out where a Dhaka day starts in UTC.
+Decision:
+- **The store keeps Dhaka time** (`store_time_zone()`, migration 0009). Slots are six two-hour windows from 08:00 to 20:00 local time, and a "day" is a local day, whatever the device's time zone.
+- **`ensure_delivery_slots()` tops up the next seven days**, and a daily `pg_cron` job runs it at 00:05 in Dhaka. A unique `(zone, starts_at)` index makes it safe to run any number of times. It is security definer and closed to shoppers. The seed calls it too. The migration drops unbooked future slots left on the old UTC hours.
+- **The app reads one day through `slots_for_day(p_day)`**, not the table: the server turns the local day into a UTC range and leaves out slots that have started, the rule `place_order` books by. Full slots come back with nothing remaining, so the picker can show them as Full (US-31). It returns table rows, so the existing `Slot` schema and `mapSlot` apply.
+- **Live availability is polling, not Realtime** (PR 2): staleTime 30 s, a refetch on focus, and a refetch every 30 s while the Delivery step is open. Capacity changes a few times an hour, and `place_order` checks the slot again under a lock, so a stale "1 spot left" costs at most a retry. Realtime would mean adding `delivery_slots` to the publication for little gain.
+- Shipped in two PRs: the slots and the RPC, then the picker.
+Consequences: The hosted project needs `supabase db push`, which enables `pg_cron` and fills the coming week. A second store or zone would mean a zone argument and a time zone per zone; until then both are fixed.

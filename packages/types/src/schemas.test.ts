@@ -24,6 +24,7 @@ import {
   Product,
   ProductFilter,
   SignUpForm,
+  SlotDay,
 } from './schemas';
 
 const ID = '00000000-0000-4000-8000-0000000000aa';
@@ -236,6 +237,14 @@ describe('AddressInput', () => {
 
   it('refuses a pin off the globe', () => {
     expect(AddressInput.safeParse({ ...form, pin: { lat: 91, lng: 0 } }).success).toBe(false);
+  });
+});
+
+describe('SlotDay', () => {
+  it('accepts a calendar date and nothing else', () => {
+    expect(SlotDay.parse('2026-12-18')).toBe('2026-12-18');
+    expect(SlotDay.safeParse('2026-02-30').success).toBe(false);
+    expect(SlotDay.safeParse('2026-12-18T00:00:00Z').success).toBe(false);
   });
 });
 

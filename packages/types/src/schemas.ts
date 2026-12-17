@@ -107,6 +107,10 @@ export const Slot = z.object({
 });
 export type Slot = z.infer<typeof Slot>;
 
+/** A local day in the store's time zone, e.g. "2026-12-18" (slots_for_day, FC-24). */
+export const SlotDay = z.iso.date();
+export type SlotDay = z.infer<typeof SlotDay>;
+
 export const Address = z.object({
   id: Uuid,
   label: z.string(),

@@ -58,7 +58,7 @@ gantt
 
 - [x] **FC-22** Addresses: list, add with map pin, set default — 2 PRs (ADR-034): `add_address` / `set_default_address` RPCs, `OptionCard`, Addresses screen from Account, add screen with a fixed-pin map (`react-native-maps`) and reverse-geocoded street and city; edit and delete come with FC-32
 - [x] **FC-23** Checkout state machine + persisted draft + step indicator — 2 PRs (ADR-035): machine, per-account draft on the device, `StepIndicator`; one `/checkout` route with Address, Delivery (placeholder until FC-24) and Payment steps
-- [ ] **FC-24** Slot picker (days, slots, full state) with live availability
+- [ ] **FC-24** Slot picker (days, slots, full state) with live availability — 2 PRs (ADR-036); PR 1 done: slots on the Dhaka clock topped up daily by `pg_cron`, `slots_for_day` RPC, `fetchSlots`. PR 2: the picker
 - [ ] **FC-25** Edge fn `place-order` + `place_order` RPC + error mapping
 - [ ] **FC-26** Stripe PaymentSheet (test) + `stripe-webhook` (idempotent)
 - [ ] **FC-27** Tracking screen: timeline, ETA, Realtime subscription

@@ -435,11 +435,25 @@ revoke execute on function validate_coupon(text) from public;
 grant execute on function validate_coupon(text) to anon, authenticated;
 ```
 
+## Migration `0009_delivery_slots.sql`
+
+Keeps a week of delivery slots ahead on the store's clock (FC-24, ADR-036). The full SQL is in the migration.
+
+| Object | What it does | Who may call it |
+| --- | --- | --- |
+| `store_time_zone()` | `'Asia/Dhaka'`, the one place the store's time zone is named | anon, authenticated |
+| unique index `(zone, starts_at)` | one slot per start time per zone, so generating twice adds nothing | — |
+| `ensure_delivery_slots(p_days int default 7) returns int` | security definer; adds the missing slots of the next `p_days` local days (six two-hour slots, 08:00 to 20:00, capacity 4–10) and returns how many it added | the owner and its cron job only |
+| `slots_for_day(p_day date) returns setof delivery_slots` | security invoker; one local day's slots that have not started (the rule `place_order` books by), earliest first, full ones included for US-31 | anon, authenticated |
+| `pg_cron` job `ensure-delivery-slots` | runs the generator daily at 00:05 in Dhaka (`5 18 * * *` UTC) | — |
+
+The migration also removes unbooked future slots that the old seed laid out on UTC hours, then fills the coming week.
+
 ## Seed (`supabase/seed.sql`)
 
 - 7 top-level categories: Fruit & veg, Dairy & eggs, Bakery, Meat & fish, Pantry, Drinks, Household.
 - About 300 products, 12–60 per category; 10% with `compare_at_cents`; 5% with stock ≤ 6.
-- Delivery slots for today and the next 6 days, 6 per day, capacity 4–10.
+- Delivery slots for today and the next 6 days, 6 per day from 08:00 to 20:00 in Dhaka, capacity 4–10: added by `ensure_delivery_slots()` (0009), which a daily job keeps running.
 - Coupons: `FRESH10` (10%, min 2000), `WELCOME5` (500 cents fixed, max_uses 1000).
 - One admin user (`admin@freshcart.test`) and two shoppers with order history.
 

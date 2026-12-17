@@ -31,7 +31,7 @@ insert into inventory (product_id, stock_qty) values
 
 insert into delivery_slots (id, starts_at, ends_at, capacity, booked) values
   ('eeeeeeee-0000-4000-8000-000000000001', now() + interval '1 day', now() + interval '25 hours', 5, 0),
-  ('eeeeeeee-0000-4000-8000-000000000002', now() + interval '1 day', now() + interval '25 hours', 1, 1),
+  ('eeeeeeee-0000-4000-8000-000000000002', now() + interval '1 day 1 minute', now() + interval '25 hours', 1, 1),
   ('eeeeeeee-0000-4000-8000-000000000003', now() - interval '2 hours', now() - interval '1 hour', 5, 0);
 
 insert into coupons (code, type, value, min_order_cents, max_uses, used_count, expires_at) values

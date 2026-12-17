@@ -82,7 +82,7 @@ DB row types are generated with `supabase gen types typescript` into `packages/t
 | `useSetCartQty()` | mutation | RPC `set_cart_qty(p_product, p_qty)` → stored qty | optimistic; rolls back to the returned qty when stock is short (ADR-030); guests write the device cart |
 | `useFavorites()` / `useToggleFavorite()` | query / mutation | `favorites` | optimistic |
 | `useMoveAllToCart()` | mutation | batch upsert | one request |
-| `useSlots(day)` | query | `delivery_slots` | staleTime 30 s; refetch on focus |
+| `useSlots(day)` | query | RPC `slots_for_day(p_day)` → `Slot[]` | `day` is YYYY-MM-DD on the store clock (Asia/Dhaka); slots not yet started, full ones included; staleTime 30 s; refetch on focus (ADR-036) |
 | `useAddresses()` | query | `addresses` | signed in only; default first, then oldest first |
 | `useSetDefaultAddress()` | mutation | RPC `set_default_address(p_id)` | optimistic; rolls back with a toast; fails at once offline (ADR-034) |
 | `useAddAddress()` | mutation | RPC `add_address(...)` → stored row | `AddressInput` (form + optional pin); not optimistic; adds the stored row to the cache |

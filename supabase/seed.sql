@@ -624,12 +624,10 @@ select p.id, v.stock_qty from (values
   ('air-freshener', 104)
 ) as v(slug, stock_qty) join products p on p.slug = v.slug;
 
--- Delivery slots: today and the next 6 days, 6 two-hour slots a day from 08:00 (UTC)
-insert into delivery_slots(starts_at, ends_at, capacity)
-select d + make_interval(hours => 8 + 2 * s), d + make_interval(hours => 10 + 2 * s),
-       4 + ((extract(doy from d)::int * 7 + s * 3) % 7)
-from generate_series(date_trunc('day', now()), date_trunc('day', now()) + interval '6 days',
-                     interval '1 day') as d, generate_series(0, 5) as s;
+-- Delivery slots: today and the next 6 days, 6 two-hour slots a day from 08:00 to 20:00 in
+-- Dhaka. Migration 0009 has already added them and its daily job keeps them coming; this call
+-- is a no-op after it, kept so the seed reads complete.
+select ensure_delivery_slots();
 
 -- Coupons
 insert into coupons(code, type, value, min_order_cents, max_uses) values

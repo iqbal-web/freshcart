@@ -628,6 +628,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      ensure_delivery_slots: { Args: { p_days?: number }; Returns: number }
       place_order: {
         Args: {
           p_address_id: string
@@ -646,6 +647,24 @@ export type Database = {
         Returns: number
       }
       set_default_address: { Args: { p_id: string }; Returns: undefined }
+      slots_for_day: {
+        Args: { p_day: string }
+        Returns: {
+          booked: number
+          capacity: number
+          ends_at: string
+          id: string
+          starts_at: string
+          zone: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "delivery_slots"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      store_time_zone: { Args: never; Returns: string }
       validate_coupon: {
         Args: { p_code: string }
         Returns: {
