@@ -13,6 +13,7 @@ Database schema, policies and seed for FreshCart. The schema is described in `do
 | `migrations/0009_delivery_slots.sql` | Slots on the store's clock, topped up daily by `pg_cron`; `slots_for_day` (FC-24, ADR-036) |
 | `migrations/0010_place_order_v2.sql` | `place_order` with a request id (repeat-safe) and machine-readable errors (FC-25, ADR-037) |
 | `migrations/0011_card_payments.sql` | `attach_payment`, `record_payment` (repeat-safe), `cancel_unpaid_orders` every 5 minutes (FC-26, ADR-038) |
+| `migrations/0012_pay_open_orders.sql` | `attach_payment` refuses a cancelled order: no payment for an order that expired unpaid (FC-26) |
 | `functions/place-order/` | Edge Function: checks the body, calls `place_order` as the shopper, maps errors to HTTP; card orders get a Stripe PaymentIntent (FC-25, FC-26) |
 | `functions/stripe-webhook/` | Edge Function: checks Stripe's signature, records payments, refunds late ones (FC-26) |
 | `functions/_shared/` | Supabase and Stripe clients both functions use. Deno tests for each function run in CI by `functions.yml`. |

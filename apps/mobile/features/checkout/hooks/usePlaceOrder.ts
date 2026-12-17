@@ -7,6 +7,10 @@
  * Every attempt carries the request id kept in the draft, so the automatic retries here, and a
  * tap after a timeout or a restart, return the order already placed instead of a second one
  * (ADR-037). Only failures that may not have reached the server, or 5xx, are retried.
+ *
+ * A card order comes back with a payment to make (FC-26): the draft and its request id stay,
+ * marked as awaiting payment, so Finish paying asks for the same order again; the screen then
+ * opens PaymentSheet. Anything else clears the draft.
  */
 import { AppError, isAppError, placeOrder, type PlaceOrderFailure, qk } from '@freshcart/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -45,10 +49,11 @@ export function usePlaceOrder(userId: string) {
     },
     retry: (failures, error) =>
       isAppError(error) && error.retryable && failures < PLACE_ORDER_RETRIES,
-    onSuccess: () => {
+    onSuccess: (order) => {
       // The server emptied the cart; show that at once, then refresh what the order changed.
       client.setQueryData(cartKey('signedIn'), []);
-      useCheckoutDraft.getState().clear();
+      if (order.clientSecret === null) useCheckoutDraft.getState().clear();
+      else useCheckoutDraft.getState().awaitPayment(userId);
       useCouponStore.getState().clear();
       void client.invalidateQueries({ queryKey: qk.cart() });
       void client.invalidateQueries({ queryKey: qk.orders() });

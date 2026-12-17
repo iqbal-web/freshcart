@@ -71,6 +71,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         isIosBackgroundLocationEnabled: false,
       },
     ],
+    // Card payments with PaymentSheet (FC-26). No Apple Pay or Google Pay yet.
+    ['@stripe/stripe-react-native', { enableGooglePay: false }],
     // Native crash reporting and source-map upload in EAS builds. The upload needs
     // SENTRY_AUTH_TOKEN (a CI/EAS secret, never in the repo); without it the build still
     // succeeds, just without readable stack traces.

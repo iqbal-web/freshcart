@@ -36,6 +36,12 @@ describe('OrderPlacedScreen (FC-25)', () => {
     expect(screen.getByText('Pay $5.57 in cash when it arrives.')).toBeOnTheScreen();
   });
 
+  it('says a card order is paid instead of asking for cash (FC-26)', async () => {
+    await renderScreen({ number: 'FC-1042', total: '557', paid: 'card' });
+    expect(screen.getByText('Paid $5.57 by card.')).toBeOnTheScreen();
+    expect(screen.queryByText(/in cash/)).not.toBeOnTheScreen();
+  });
+
   it('leaves out details a link got wrong', async () => {
     await renderScreen({ number: '<b>1</b>', total: '-5', startsAt: 'soon', endsAt });
     expect(screen.getByText('Thanks! Your order is in.')).toBeOnTheScreen();

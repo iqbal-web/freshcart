@@ -467,6 +467,10 @@ Card payments (FC-26, ADR-038). All three functions are security definer and cal
 | `record_payment(p_intent, p_status) returns text` | applies `succeeded`, `failed` or `refunded` to the payment and its order under row locks, and returns `paid`, `failed`, `late` (paid for an order already cancelled: refund it), `refunded`, `already` or `unknown`. A success moves `pending_payment` → `paid` and inserts the `paid` event once; a failure never undoes a success |
 | `cancel_unpaid_orders(p_age default '30 minutes') returns int` | cancels orders still `pending_payment` after `p_age`, with a `cancelled` event; the status trigger releases their stock and slot. `pg_cron` job `cancel-unpaid-orders` runs it every 5 minutes |
 
+## Migration `0012_pay_open_orders.sql`
+
+`attach_payment` refuses an order that is already `cancelled` with `order_cancelled` (22023), so a shopper who comes back after the 30-minute cleanup is told the order expired (place-order 409 `order_expired`) instead of being asked to pay for it (FC-26, ADR-038).
+
 ## Seed (`supabase/seed.sql`)
 
 - 7 top-level categories: Fruit & veg, Dairy & eggs, Bakery, Meat & fish, Pantry, Drinks, Household.

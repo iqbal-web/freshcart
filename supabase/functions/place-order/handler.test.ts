@@ -1,6 +1,12 @@
 import { assertEquals } from '@std/assert';
 
-import { type CardOrder, createHandler, type PlaceOrderArgs, type RpcResult } from './handler.ts';
+import {
+  type CardOrder,
+  createHandler,
+  OrderCancelledError,
+  type PlaceOrderArgs,
+  type RpcResult,
+} from './handler.ts';
 
 const ADDRESS = '00000000-0000-4000-8000-0000000000a1';
 const SLOT = '00000000-0000-4000-8000-0000000000b1';
@@ -138,6 +144,14 @@ Deno.test('says so when the payment cannot be set up, so the app retries', async
   } finally {
     console.error = quiet;
   }
+});
+
+Deno.test('a card order cancelled as unpaid is order_expired, not a payment', async () => {
+  const { handler } = setup(placed, new OrderCancelledError());
+  assertEquals(await send(handler, post({ ...cash, payMethod: 'card' })), {
+    status: 409,
+    body: { code: 'order_expired' },
+  });
 });
 
 Deno.test('names the products that ran out', async () => {

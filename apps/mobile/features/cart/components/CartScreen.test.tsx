@@ -1,4 +1,4 @@
-import { fetchProductsByIds, validateCoupon } from '@freshcart/api';
+import { fetchCart, fetchProductsByIds, validateCoupon } from '@freshcart/api';
 import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
@@ -10,16 +10,25 @@ import { useGuestCart } from '../store';
 import { CartScreen } from './CartScreen';
 
 import { useAuthStore } from '@/features/auth/store';
+import { useCheckoutDraft } from '@/features/checkout/draftStore';
 import { useToastStore } from '@/features/feedback/toastStore';
 import { createTestQueryClient } from '@/test/queryClient';
 
 const mockRouter = { navigate: jest.fn(), push: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
-jest.mock('@/features/auth/session', () => ({ useSession: () => ({ status: 'signedOut' }) }));
+const RIYA = '00000000-0000-4000-8000-000000000003';
+let mockSignedIn = false;
+jest.mock('@/features/auth/session', () => ({
+  useSession: () =>
+    mockSignedIn
+      ? { status: 'signedIn', session: { user: { id: RIYA } } }
+      : { status: 'signedOut' },
+}));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/lib/secureStorage');
 jest.mock('@freshcart/api', () => ({
   ...jest.requireActual<object>('@freshcart/api'),
+  fetchCart: jest.fn(),
   fetchProductsByIds: jest.fn(),
   validateCoupon: jest.fn(),
 }));
@@ -52,6 +61,8 @@ function renderCart() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockSignedIn = false;
+  useCheckoutDraft.getState().clear();
   useToastStore.setState({ queue: [] });
   useCouponStore.getState().clear();
   useAuthStore.getState().reset();
@@ -128,5 +139,29 @@ describe('CartScreen', () => {
     expect(screen.getByRole('button', { name: 'Checkout needs a connection' })).toBeDisabled();
     await act(async () => onlineManager.setOnline(true));
     expect(screen.getByRole('button', { name: /^Checkout ·/ })).toBeEnabled();
+  });
+});
+
+describe('CartScreen with a card order to pay (FC-26)', () => {
+  it('leads back to checkout to finish paying', async () => {
+    mockSignedIn = true;
+    jest.mocked(fetchCart).mockResolvedValue([]);
+    useCheckoutDraft.setState({
+      draft: {
+        userId: RIYA,
+        savedAt: Date.now(),
+        step: 'payment',
+        addressId: null,
+        slotId: null,
+        slotDay: null,
+        payMethod: 'card',
+        requestId: '00000000-0000-4000-8000-0000000000c1',
+        awaitingPayment: true,
+      },
+    });
+    await renderCart();
+    expect(await screen.findByText('Your order is waiting for payment')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Finish paying' }));
+    expect(mockRouter.push).toHaveBeenCalledWith('/checkout');
   });
 });

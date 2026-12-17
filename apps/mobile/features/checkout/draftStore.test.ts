@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { draftFor, DRAFT_TTL_MS, useCheckoutDraft } from './draftStore';
+import { draftFor, DRAFT_TTL_MS, isAwaitingPayment, useCheckoutDraft } from './draftStore';
 import { INITIAL_CHECKOUT } from './logic/machine';
 
 const RIYA = '00000000-0000-4000-8000-000000000003';
@@ -140,5 +140,36 @@ describe('place-order request id (FC-25)', () => {
 
     state().clear();
     expect(state().requestId(SAM, NOW, maker())).toBe(ids[0]);
+  });
+});
+
+describe('a card order waiting for payment (FC-26)', () => {
+  const ID = '00000000-0000-4000-8000-0000000000e1';
+
+  it('keeps the draft and its request id until it is paid', () => {
+    state().send(RIYA, { type: 'chooseAddress', addressId: ADDRESS }, NOW);
+    state().requestId(RIYA, NOW, () => ID);
+    state().awaitPayment(RIYA, NOW + 1000);
+
+    expect(isAwaitingPayment(state().draft, RIYA, NOW + 2000)).toBe(true);
+    expect(state().requestId(RIYA, NOW + 2000, () => 'new')).toBe(ID);
+    // Steps taken while waiting keep the order it waits for.
+    state().send(RIYA, { type: 'back' }, NOW + 3000);
+    expect(state().draft).toMatchObject({ requestId: ID, awaitingPayment: true });
+  });
+
+  it('belongs to its shopper and ends with the draft', () => {
+    state().send(RIYA, { type: 'chooseAddress', addressId: ADDRESS }, NOW);
+    state().awaitPayment(RIYA, NOW);
+    expect(isAwaitingPayment(state().draft, SAM, NOW)).toBe(false);
+    expect(isAwaitingPayment(state().draft, null, NOW)).toBe(false);
+    expect(isAwaitingPayment(state().draft, RIYA, NOW + DRAFT_TTL_MS + 1)).toBe(false);
+    state().clear();
+    expect(isAwaitingPayment(state().draft, RIYA, NOW)).toBe(false);
+  });
+
+  it('marks nothing without a draft', () => {
+    state().awaitPayment(RIYA, NOW);
+    expect(state().draft).toBeNull();
   });
 });

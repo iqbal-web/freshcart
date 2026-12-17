@@ -98,7 +98,7 @@ DB row types are generated with `supabase gen types typescript` into `packages/t
 
 ### `POST /functions/v1/place-order`
 
-Auth: user JWT. Body: `PlaceOrderInput`. Calls `rpc('place_order')` with the user's JWT. For a card order it then creates a Stripe PaymentIntent (idempotency key `order-<order id>`, so a repeat gets the same intent) and records it with `attach_payment` as the service role; `clientSecret` is the intent's secret, or null for cash or an intent already paid (ADR-038). Every error body is a `PlaceOrderError` (`packages/types`); the client is `placeOrder()` in `packages/api/src/orders.ts`.
+Auth: user JWT. Body: `PlaceOrderInput`. Calls `rpc('place_order')` with the user's JWT. For a card order it then creates a Stripe PaymentIntent (idempotency key `order-<order id>`, so a repeat gets the same intent) and records it with `attach_payment` as the service role; `clientSecret` is the intent's secret, or null for cash or an intent already paid (ADR-038). The intent takes cards only. The app opens Stripe PaymentSheet with the secret; a shopper who closes it, or whose card is declined, keeps the order for 30 minutes and finishes paying by sending the same `requestId` again, which returns the same order and intent. Every error body is a `PlaceOrderError` (`packages/types`); the client is `placeOrder()` in `packages/api/src/orders.ts`.
 
 The same `requestId` sent again returns the order it already placed, so a retry after a timeout cannot place a second order.
 
@@ -107,7 +107,7 @@ The same `requestId` sent again returns the order it already placed, so a retry 
 | 200 | `PlaceOrderResult` |
 | 400 | `{ code: 'validation', issues: { path, message }[] }` |
 | 401 | `{ code: 'not_authenticated' }` |
-| 409 | `{ code: 'out_of_stock', items: string[] }` · `{ code: 'slot_unavailable' }` · `{ code: 'coupon_invalid' }` · `{ code: 'cart_empty' }` · `{ code: 'address_invalid' }` |
+| 409 | `{ code: 'out_of_stock', items: string[] }` · `{ code: 'slot_unavailable' }` · `{ code: 'coupon_invalid' }` · `{ code: 'cart_empty' }` · `{ code: 'address_invalid' }` · `{ code: 'order_expired' }` (a card order cancelled as unpaid after 30 minutes; no payment is offered for it) |
 | 500 | `{ code: 'unknown' }` (logged; safe to retry with the same `requestId`) |
 | 502 | `{ code: 'payment_unavailable' }`: the card order is placed but Stripe could not be reached; the same `requestId` again returns the order and retries the payment |
 

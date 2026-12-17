@@ -10,7 +10,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { PlaceOrderResult, Slot } from '@freshcart/types';
 
+import { isAwaitingPayment, useCheckoutDraft } from '../draftStore';
 import { useCheckout, useDraftLoaded } from '../hooks/useCheckout';
+import { usePayByCard } from '../hooks/usePayByCard';
 import { usePlaceOrder } from '../hooks/usePlaceOrder';
 import { useSlots } from '../hooks/useSlots';
 import { canContinue, CHECKOUT_STEPS, isComplete, stepIndex } from '../logic/machine';
@@ -31,6 +33,7 @@ import { TabScreen } from '@/features/navigation/components/TabScreen';
 import { NetworkBanner } from '@/features/network/components/NetworkBanner';
 import { useIsOnline } from '@/features/network/useNetworkStatus';
 import { money } from '@/lib/money';
+import { cardPaymentsEnabled } from '@/lib/stripe';
 
 /**
  * Checkout (FC-23, US-30 to US-35): address → delivery slot → payment on one screen, driven by
@@ -38,6 +41,11 @@ import { money } from '@/lib/money';
  * (header, Android button) steps back inside checkout and leaves it only from the first step;
  * the iOS swipe is off after the first step for the same reason (ADR-035). Place order sends
  * the checkout to place-order (FC-25) and opens the order-placed screen in its place.
+ *
+ * A card order then opens Stripe PaymentSheet (FC-26). Closed or declined, the order waits for
+ * its payment: checkout stays on the payment step with Finish paying, which asks for the same
+ * order again (its request id is kept) and reopens the sheet, also after a restart. Unpaid for
+ * 30 minutes, the order is cancelled and the shopper is told so (order_expired).
  */
 export function CheckoutScreen() {
   const { t } = useTranslation();
@@ -69,13 +77,18 @@ function ShopperCheckout({ userId }: { userId: string }) {
   const isOnline = useIsOnline();
   const client = useQueryClient();
   const placing = usePlaceOrder(userId);
+  const payByCard = usePayByCard();
+  const [paying, setPaying] = useState(false);
+  // A card order is placed and waits for its payment: the cart is gone, the order is not.
+  const awaiting = useCheckoutDraft((s) => isAwaitingPayment(s.draft, userId));
   // Where checkout is going once it may be left: set after an order or a failure that the cart
   // must fix. Until the next render Back would still step back, so navigation waits for it.
   const [exit, setExit] = useState<Href | null>(null);
 
   const index = stepIndex(state.step);
   const onFirstStep = index === 0;
-  usePreventRemove(!onFirstStep && exit === null, () => send({ type: 'back' }));
+  // Back steps back through checkout, but leaves a placed order waiting for its payment.
+  usePreventRemove(!onFirstStep && exit === null && !awaiting, () => send({ type: 'back' }));
 
   useEffect(() => {
     if (exit === null) return;
@@ -83,7 +96,7 @@ function ShopperCheckout({ userId }: { userId: string }) {
     else router.navigate(exit);
   }, [exit, router]);
 
-  const placed = (order: PlaceOrderResult) => {
+  const placed = (order: PlaceOrderResult, paidByCard: boolean) => {
     const slot = client
       .getQueryData<Slot[]>(qk.slots(state.slotDay ?? ''))
       ?.find((s) => s.id === state.slotId);
@@ -92,9 +105,28 @@ function ShopperCheckout({ userId }: { userId: string }) {
       params: {
         number: order.orderNumber,
         total: String(order.totalCents),
+        ...(paidByCard ? { paid: 'card' } : {}),
         ...(slot ? { startsAt: slot.startsAt, endsAt: slot.endsAt } : {}),
       },
     });
+  };
+
+  // Cash, or a card order already paid, is done; otherwise PaymentSheet takes the payment.
+  const placedOrder = async (order: PlaceOrderResult) => {
+    const card = state.payMethod === 'card';
+    if (order.clientSecret === null) {
+      placed(order, card);
+      return;
+    }
+    setPaying(true);
+    const outcome = await payByCard(order.clientSecret);
+    setPaying(false);
+    if (outcome === 'paid') {
+      useCheckoutDraft.getState().clear();
+      placed(order, true);
+      return;
+    }
+    showToast({ message: t(outcome === 'closed' ? 'checkout.payClosed' : 'checkout.payFailed') });
   };
 
   // Each refusal goes back to the step, or the cart, that can fix it (docs/04 place-order).
@@ -129,6 +161,18 @@ function ShopperCheckout({ userId }: { userId: string }) {
       case 'not_authenticated':
         say(t('checkout.errors.not_authenticated'));
         return;
+      case 'payment_unavailable':
+        // The order is placed; Finish paying asks for it again.
+        useCheckoutDraft.getState().awaitPayment(userId);
+        void client.invalidateQueries({ queryKey: qk.cart() });
+        say(t('checkout.errors.payment_unavailable'));
+        return;
+      case 'order_expired':
+        useCheckoutDraft.getState().clear();
+        void client.invalidateQueries({ queryKey: qk.orders() });
+        say(t('checkout.errors.order_expired'));
+        setExit('/cart');
+        return;
       default:
         say(t('checkout.errors.unknown'));
     }
@@ -152,7 +196,7 @@ function ShopperCheckout({ userId }: { userId: string }) {
   // Leaving: the draft and cart may already be cleared, so show nothing rather than step 1.
   if (!loaded || cart.isPending || exit !== null) return <View className="flex-1 bg-surface" />;
 
-  if (items.length === 0) {
+  if (items.length === 0 && !awaiting) {
     return (
       <TabScreen>
         <EmptyState
@@ -174,8 +218,9 @@ function ShopperCheckout({ userId }: { userId: string }) {
     (state.step !== 'address' || addressKnown) &&
     (state.step !== 'slot' || slotOpen);
   const onPayment = state.step === 'payment';
-  // Card payment arrives with FC-26; until then only cash orders can be placed (ADR-037).
-  const placeable = isComplete(state) && state.payMethod === 'cash';
+  // Card needs the publishable key (FC-26); without it only cash orders can be placed.
+  const placeable = isComplete(state) && (state.payMethod === 'cash' || cardPaymentsEnabled());
+  const busy = placing.isPending || paying;
 
   return (
     <View className="flex-1 bg-surface">
@@ -198,7 +243,7 @@ function ShopperCheckout({ userId }: { userId: string }) {
         ) : state.step === 'slot' ? (
           <SlotStep state={state} send={send} />
         ) : (
-          <PaymentStep state={state} send={send} />
+          <PaymentStep state={state} send={send} awaiting={awaiting} />
         )}
       </ScrollView>
 
@@ -211,17 +256,22 @@ function ShopperCheckout({ userId }: { userId: string }) {
           <Button
             // US-34: placing an order needs the server for stock, slot and payment.
             label={
-              isOnline
-                ? t('checkout.placeOrder', { total: money(totals.totalCents) })
-                : t('cart.checkoutOffline')
+              !isOnline
+                ? t('cart.checkoutOffline')
+                : awaiting
+                  ? t('checkout.finishPaying')
+                  : t('checkout.placeOrder', { total: money(totals.totalCents) })
             }
-            disabled={!isOnline || !placeable}
-            loading={placing.isPending}
+            disabled={!isOnline || !(placeable || awaiting)}
+            loading={busy}
             size="lg"
             fullWidth
             onPress={() => {
-              if (placing.isPending) return;
-              placing.mutate(state, { onSuccess: placed, onError: failed });
+              if (busy) return;
+              placing.mutate(state, {
+                onSuccess: (order) => void placedOrder(order),
+                onError: failed,
+              });
             }}
           />
         ) : (

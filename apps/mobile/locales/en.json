@@ -171,7 +171,9 @@
       "belowMinimum": "Spend {{amount}} more to use {{code}}",
       "appliedWithDiscount": "{{code}} applied · −{{amount}}",
       "applied": "{{code}} applied"
-    }
+    },
+    "awaitingTitle": "Your order is waiting for payment",
+    "awaitingBody": "Finish paying within 30 minutes to keep it."
   },
   "network": {
     "offline": "You're offline. Showing saved data.",
@@ -261,7 +263,6 @@
     "cardNote": "Pay securely with Stripe (test mode)",
     "cash": "Cash on delivery",
     "cashNote": "Pay the rider when your groceries arrive",
-    "cardSoon": "Card payments are coming soon",
     "errors": {
       "out_of_stock_items": "Sorry, {{items}} just ran out. Check your cart and try again.",
       "out_of_stock": "Some items just ran out. Check your cart and try again.",
@@ -270,8 +271,16 @@
       "address_invalid": "That address isn't saved any more. Pick another.",
       "coupon_invalid": "Your coupon no longer applies, so we've removed it. Check the new total.",
       "not_authenticated": "Your session has ended. Sign in again to place your order.",
-      "unknown": "Couldn't place your order. Check your connection and try again."
-    }
+      "unknown": "Couldn't place your order. Check your connection and try again.",
+      "payment_unavailable": "Your order is placed, but we couldn't reach payments. Tap Finish paying to try again.",
+      "order_expired": "Your order was cancelled because it wasn't paid within 30 minutes."
+    },
+    "cardUnavailable": "Card payments aren't set up in this app",
+    "cardOrderPlaced": "This order is paid by card",
+    "awaitingNote": "Your order is placed and held for 30 minutes while you pay.",
+    "finishPaying": "Finish paying",
+    "payClosed": "Payment not finished. Your order is held for 30 minutes.",
+    "payFailed": "Your payment didn't go through. Try again or use another card."
   },
   "orderPlaced": {
     "title": "Order placed",
@@ -280,6 +289,7 @@
     "when": "Arriving {{day}}, {{time}}",
     "payCash": "Pay {{total}} in cash when it arrives.",
     "viewOrders": "View orders",
-    "keepShopping": "Keep shopping"
+    "keepShopping": "Keep shopping",
+    "paidCard": "Paid {{total}} by card."
   }
 }

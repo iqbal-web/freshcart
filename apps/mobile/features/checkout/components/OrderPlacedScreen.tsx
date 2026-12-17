@@ -15,6 +15,8 @@ export type OrderPlacedParams = {
   total?: string | undefined;
   startsAt?: string | undefined;
   endsAt?: string | undefined;
+  /** 'card' when the order was paid by card (FC-26); otherwise it is paid in cash. */
+  paid?: string | undefined;
 };
 
 const ORDER_NUMBER = /^FC-\d+$/;
@@ -22,10 +24,10 @@ const ORDER_NUMBER = /^FC-\d+$/;
 /**
  * Shown in place of checkout once an order is placed (FC-25). The details come from the
  * place-order answer through route params and are checked here, since a link could carry
- * anything; whatever does not check out is left out. Cash is paid on delivery; card arrives
- * with FC-26 and tracking with FC-27.
+ * anything; whatever does not check out is left out. Cash is paid on delivery; a card order
+ * says it is paid (FC-26). Tracking arrives with FC-27.
  */
-export function OrderPlacedScreen({ number, total, startsAt, endsAt }: OrderPlacedParams) {
+export function OrderPlacedScreen({ number, total, startsAt, endsAt, paid }: OrderPlacedParams) {
   const { t } = useTranslation();
   const router = useRouter();
   const palette = useThemeColors();
@@ -70,7 +72,9 @@ export function OrderPlacedScreen({ number, total, startsAt, endsAt }: OrderPlac
         {when ? <Text className="text-center font-sans text-body text-ink">{when}</Text> : null}
         {cents !== null ? (
           <Text className="text-center font-sans text-body text-ink-muted">
-            {t('orderPlaced.payCash', { total: money(cents) })}
+            {t(paid === 'card' ? 'orderPlaced.paidCard' : 'orderPlaced.payCash', {
+              total: money(cents),
+            })}
           </Text>
         ) : null}
       </View>

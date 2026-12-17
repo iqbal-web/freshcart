@@ -12,5 +12,19 @@ jest.mock('expo-crypto', () => ({
   randomUUID: () => crypto.randomUUID(),
 }));
 
+// Stripe PaymentSheet (FC-26): ready and paid unless a test says otherwise through useStripe().
+jest.mock('@stripe/stripe-react-native', () => {
+  const sheet = {
+    initPaymentSheet: jest.fn(() => Promise.resolve({})),
+    presentPaymentSheet: jest.fn(() => Promise.resolve({})),
+  };
+  return {
+    StripeProvider: ({ children }: { children: unknown }) => children,
+    PaymentSheetError: { Failed: 'Failed', Canceled: 'Canceled', Timeout: 'Timeout' },
+    handleURLCallback: jest.fn(() => Promise.resolve(false)),
+    useStripe: () => sheet,
+  };
+});
+
 // Translations load as in the app; tests read English whatever the machine's language is.
 void i18n.changeLanguage('en');

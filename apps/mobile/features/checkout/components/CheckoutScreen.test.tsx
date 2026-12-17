@@ -1,4 +1,6 @@
 import { AppError, fetchAddresses, fetchCart, fetchSlots, placeOrder } from '@freshcart/api';
+// The mocked sheet (test/setup.ts), the same object every component gets from useStripe.
+import { useStripe as mockedSheet } from '@stripe/stripe-react-native';
 import { onlineManager, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -46,6 +48,12 @@ jest.mock('@/features/auth/session', () => ({
       : { status: mockStatus },
 }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+// Card payments on unless a test turns them off (no publishable key).
+let mockCardReady = true;
+jest.mock('@/lib/stripe', () => ({
+  cardPaymentsEnabled: () => mockCardReady,
+  stripeReturnUrl: () => 'freshcart://stripe-redirect',
+}));
 jest.mock('@/lib/secureStorage');
 jest.mock('@freshcart/api', () => ({
   ...jest.requireActual<object>('@freshcart/api'),
@@ -110,6 +118,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** A checkout ready to place: Work, a slot, cash. */
 const atPayment = () =>
   saved({ step: 'payment', addressId: work.id, slotId: SLOT, payMethod: 'cash' });
+const sheet = jest.mocked(mockedSheet());
+const CARD_ORDER = { ...ORDER, clientSecret: 'pi_1_secret_x' };
+/** A checkout ready to place: Work, a slot, card. */
+const atCardPayment = () =>
+  saved({ step: 'payment', addressId: work.id, slotId: SLOT, payMethod: 'card' });
 const toast = () => useToastStore.getState().queue.at(-1)?.message;
 const cartMock = jest.mocked(fetchCart);
 const METRICS = {
@@ -139,6 +152,7 @@ const saved = (rest: Partial<CheckoutDraft>) =>
       slotDay: null,
       payMethod: null,
       requestId: null,
+      awaitingPayment: false,
       ...rest,
     },
   });
@@ -149,7 +163,9 @@ const card = (label: string, n: number) =>
 beforeEach(async () => {
   jest.clearAllMocks();
   mockStatus = 'signedIn';
+  mockCardReady = true;
   mockScreenOptions = {};
+  sheet.presentPaymentSheet.mockResolvedValue({});
   useToastStore.setState({ queue: [] });
   useAuthStore.getState().reset();
   useCouponStore.getState().clear();
@@ -294,11 +310,12 @@ describe('CheckoutScreen (FC-23)', () => {
     expect(place).toBeEnabled();
   });
 
-  it('keeps card off until card payment exists (FC-26)', async () => {
+  it('keeps card off when the app has no Stripe key (FC-26)', async () => {
+    mockCardReady = false;
     saved({ step: 'payment', addressId: work.id, slotId: SLOT, payMethod: 'card' });
     await renderScreen();
     const card = await screen.findByRole('radio', {
-      name: /^Card, .*Card payments are coming soon$/,
+      name: /^Card, .*Card payments aren't set up in this app$/,
     });
     expect(card).toBeDisabled();
     expect(screen.getByRole('button', { name: /^Place order/ })).toBeDisabled();
@@ -392,5 +409,116 @@ describe('CheckoutScreen (FC-23)', () => {
     expect(screen.getByRole('button', { name: 'Checkout needs a connection' })).toBeDisabled();
     await act(async () => onlineManager.setOnline(true));
     expect(screen.getByRole('button', { name: /^Place order/ })).toBeEnabled();
+  });
+});
+
+describe('CheckoutScreen card payments (FC-26, US-32)', () => {
+  const placeOrderButton = () => screen.findByRole('button', { name: /^Place order/ });
+
+  it('pays a card order in PaymentSheet and opens the order-placed screen as paid', async () => {
+    placeMock.mockResolvedValue(CARD_ORDER);
+    atCardPayment();
+    await renderScreen();
+    await fireEvent.press(await placeOrderButton());
+
+    await waitFor(() =>
+      expect(mockRouter.replace).toHaveBeenCalledWith({
+        pathname: '/order-placed',
+        params: { number: 'FC-1042', total: '557', paid: 'card' },
+      }),
+    );
+    expect(sheet.initPaymentSheet).toHaveBeenCalledWith({
+      merchantDisplayName: 'FreshCart',
+      paymentIntentClientSecret: 'pi_1_secret_x',
+      returnURL: 'freshcart://stripe-redirect',
+    });
+    expect(draft()).toBeNull();
+  });
+
+  it('keeps a closed payment waiting and finishes it with the same order', async () => {
+    placeMock.mockResolvedValue(CARD_ORDER);
+    sheet.presentPaymentSheet.mockResolvedValueOnce({
+      error: { code: 'Canceled', message: 'Closed', localizedMessage: 'Closed' },
+    } as never);
+    atCardPayment();
+    await renderScreen();
+    await fireEvent.press(await placeOrderButton());
+
+    const finish = await screen.findByRole('button', { name: 'Finish paying' });
+    expect(toast()).toBe('Payment not finished. Your order is held for 30 minutes.');
+    expect(draft()).toMatchObject({ awaitingPayment: true, step: 'payment' });
+    expect(
+      screen.getByRole('radio', { name: /^Cash on delivery, .*paid by card$/ }),
+    ).toBeDisabled();
+    // The order is placed: Back may leave checkout.
+    expect(mockBack.prevent).toBe(false);
+
+    await fireEvent.press(finish);
+    await waitFor(() =>
+      expect(mockRouter.replace).toHaveBeenCalledWith(
+        expect.objectContaining({ params: expect.objectContaining({ paid: 'card' }) as object }),
+      ),
+    );
+    const ids = placeMock.mock.calls.map(([, input]) => input.requestId);
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).toBe(ids[1]);
+  });
+
+  it('says so when the card is declined', async () => {
+    placeMock.mockResolvedValue(CARD_ORDER);
+    sheet.presentPaymentSheet.mockResolvedValueOnce({
+      error: { code: 'Failed', message: 'Declined', localizedMessage: 'Declined' },
+    } as never);
+    atCardPayment();
+    await renderScreen();
+    await fireEvent.press(await placeOrderButton());
+
+    expect(await screen.findByRole('button', { name: 'Finish paying' })).toBeEnabled();
+    expect(toast()).toBe("Your payment didn't go through. Try again or use another card.");
+  });
+
+  it('resumes a waiting payment after a restart, with the cart already empty', async () => {
+    cartMock.mockResolvedValue([]);
+    saved({
+      step: 'payment',
+      addressId: work.id,
+      slotId: SLOT,
+      payMethod: 'card',
+      requestId: '00000000-0000-4000-8000-0000000000c1',
+      awaitingPayment: true,
+    });
+    await renderScreen();
+    expect(await screen.findByRole('button', { name: 'Finish paying' })).toBeEnabled();
+    expect(
+      screen.getByText('Your order is placed and held for 30 minutes while you pay.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('keeps the order waiting when payments cannot be reached', async () => {
+    placeMock.mockRejectedValue(new AppError('payment_unavailable'));
+    atCardPayment();
+    await renderScreen();
+    await fireEvent.press(await placeOrderButton());
+
+    expect(await screen.findByRole('button', { name: 'Finish paying' })).toBeOnTheScreen();
+    expect(draft()).toMatchObject({ awaitingPayment: true });
+    expect(sheet.presentPaymentSheet).not.toHaveBeenCalled();
+  });
+
+  it('tells the shopper an unpaid order expired and sends them to the cart', async () => {
+    placeMock.mockRejectedValue(new AppError('order_expired'));
+    saved({
+      step: 'payment',
+      addressId: work.id,
+      slotId: SLOT,
+      payMethod: 'card',
+      awaitingPayment: true,
+    });
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Finish paying' }));
+
+    await waitFor(() => expect(mockRouter.navigate).toHaveBeenCalledWith('/cart'));
+    expect(toast()).toBe("Your order was cancelled because it wasn't paid within 30 minutes.");
+    expect(draft()).toBeNull();
   });
 });

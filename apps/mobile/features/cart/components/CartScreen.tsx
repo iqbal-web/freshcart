@@ -13,7 +13,9 @@ import { CartSummary } from './CartSummary';
 import { CouponForm } from './CouponForm';
 import { FreeDeliveryProgress } from './FreeDeliveryProgress';
 
+import { useSession } from '@/features/auth/session';
 import { useRequireAuth } from '@/features/auth/useRequireAuth';
+import { isAwaitingPayment, useCheckoutDraft } from '@/features/checkout/draftStore';
 import { TabScreen } from '@/features/navigation/components/TabScreen';
 import { NetworkBanner } from '@/features/network/components/NetworkBanner';
 import { useIsOnline } from '@/features/network/useNetworkStatus';
@@ -22,7 +24,8 @@ import { money } from '@/lib/money';
 /**
  * Cart tab (FC-19, US-12 to US-14): lines with steppers and Remove (Undo for 4 s), free-delivery
  * progress, coupon and totals, and a sticky Checkout button. Guests sign in at checkout
- * (US-A6); their cart comes with them.
+ * (US-A6); their cart comes with them. An empty cart with a card order still to pay leads
+ * back to checkout to finish paying (FC-26).
  */
 export function CartScreen() {
   const { t } = useTranslation();
@@ -32,8 +35,23 @@ export function CartScreen() {
   const { mutate: setQty } = useSetCartQty();
   const remove = useRemoveLine();
   const isOnline = useIsOnline();
+  const session = useSession();
+  const userId = session.status === 'signedIn' ? session.session.user.id : null;
+  const awaiting = useCheckoutDraft((s) => isAwaitingPayment(s.draft, userId));
 
   if (cart.isPending) return <TabScreen>{null}</TabScreen>;
+  if (items.length === 0 && awaiting) {
+    return (
+      <TabScreen>
+        <EmptyState
+          icon={ShoppingCart}
+          title={t('cart.awaitingTitle')}
+          body={t('cart.awaitingBody')}
+          action={{ label: t('checkout.finishPaying'), onPress: () => router.push('/checkout') }}
+        />
+      </TabScreen>
+    );
+  }
   if (items.length === 0) {
     return (
       <TabScreen>

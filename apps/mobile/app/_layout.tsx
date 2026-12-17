@@ -1,6 +1,7 @@
 import '../global.css';
 
 import { ColorSchemeProvider } from '@freshcart/ui';
+import { StripeProvider } from '@stripe/stripe-react-native';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { useFonts } from 'expo-font';
 import { Stack, ThemeProvider, useNavigationContainerRef } from 'expo-router';
@@ -22,6 +23,7 @@ import { startNetworkListeners } from '@/lib/network';
 import { queryClient } from '@/lib/queryClient';
 import { persistOptions } from '@/lib/queryPersistence';
 import { initSentry, navigationIntegration, wrapRoot } from '@/lib/sentry';
+import { stripePublishableKey, stripeUrlScheme } from '@/lib/stripe';
 import { navigationTheme, resolveColorScheme } from '@/lib/theme';
 
 // Route error screen that also reports the error to Sentry.
@@ -47,9 +49,12 @@ function RootLayout() {
       // Cart changes queued offline before the app closed are sent once the cache is back.
       onSuccess={() => void queryClient.resumePausedMutations()}
     >
-      <SessionProvider>
-        <RootNavigator />
-      </SessionProvider>
+      {/* Card payments (FC-26): the publishable key only; empty leaves card switched off. */}
+      <StripeProvider publishableKey={stripePublishableKey} urlScheme={stripeUrlScheme()}>
+        <SessionProvider>
+          <RootNavigator />
+        </SessionProvider>
+      </StripeProvider>
     </PersistQueryClientProvider>
   );
 }

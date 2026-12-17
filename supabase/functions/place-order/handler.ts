@@ -5,12 +5,12 @@
  *
  *   200 PlaceOrderResult · 400 validation · 401 not_authenticated
  *   409 cart_empty, address_invalid, out_of_stock (with items), slot_unavailable,
- *       coupon_invalid · 500 unknown · 502 payment_unavailable
+ *       coupon_invalid, order_expired · 500 unknown · 502 payment_unavailable
  *
  * A card order then gets its Stripe PaymentIntent, and the answer carries its client secret
  * for PaymentSheet (ADR-038). If Stripe cannot be reached the order stays unpaid: the same
- * request again returns it and tries the payment again, and unpaid orders are cancelled after
- * 30 minutes. The database and Stripe calls are injected so the handler is tested without them.
+ * request again returns it and tries the payment again. Unpaid orders are cancelled after 30
+ * minutes; asked again after that, the order takes no payment and the answer is order_expired. The database and Stripe calls are injected so the handler is tested without them.
  */
 import { PlaceOrderInput } from '@freshcart/types';
 
@@ -45,6 +45,14 @@ export type CardOrder = { orderId: string; orderNumber: string; totalCents: numb
 export type PayByCard = (order: CardOrder) => Promise<string | null>;
 
 export type Deps = { placeOrder: PlaceOrderRpc; payByCard: PayByCard };
+
+/** Thrown by `PayByCard` when the order was cancelled before it was paid (migration 0012). */
+export class OrderCancelledError extends Error {
+  constructor() {
+    super('order_cancelled');
+    this.name = 'OrderCancelledError';
+  }
+}
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -160,6 +168,7 @@ export function createHandler({
       try {
         clientSecret = await payByCard(order);
       } catch (cause) {
+        if (cause instanceof OrderCancelledError) return json(409, { code: 'order_expired' });
         console.error('card payment could not be set up', order.orderId, cause);
         return json(502, { code: 'payment_unavailable' });
       }

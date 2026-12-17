@@ -5,7 +5,8 @@
  *
  * A draft belongs to one account and lasts a day. Another account on the device, or an old
  * draft, starts from the beginning: slots and stock will have moved on. Sign-out clears it, and
- * so does a placed order (FC-25).
+ * so does a placed order (FC-25). A card order waiting for its payment keeps it, request id
+ * included, so Finish paying asks for the same order again (FC-26).
  */
 import { CheckoutDraft } from '@freshcart/types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -40,6 +41,13 @@ export function draftFor(
 const liveDraft = (draft: CheckoutDraft | null, userId: string, now: number) =>
   draft && draft.userId === userId && now - draft.savedAt <= DRAFT_TTL_MS ? draft : null;
 
+/** Whether `userId` has a card order placed and still to pay (FC-26). */
+export const isAwaitingPayment = (
+  draft: CheckoutDraft | null,
+  userId: string | null,
+  now: number = Date.now(),
+): boolean => userId !== null && (liveDraft(draft, userId, now)?.awaitingPayment ?? false);
+
 type DraftState = {
   draft: CheckoutDraft | null;
   /** Applies an event to `userId`'s draft and saves the result. */
@@ -49,6 +57,8 @@ type DraftState = {
    * restart) cannot place a second order, else a new one, saved before it is sent.
    */
   requestId(userId: string, now?: number, makeId?: () => string): string;
+  /** The card order is placed; keep the draft and its request id until it is paid. */
+  awaitPayment(userId: string, now?: number): void;
   clear(): void;
 };
 
@@ -61,17 +71,36 @@ export const useCheckoutDraft = create<DraftState>()(
         const next = checkoutReducer(current, event);
         // A refused or empty event changes nothing and does not refresh the draft's age.
         if (next === current) return;
-        const requestId = liveDraft(get().draft, userId, now)?.requestId ?? null;
-        set({ draft: { ...next, userId, savedAt: now, requestId } });
+        const live = liveDraft(get().draft, userId, now);
+        set({
+          draft: {
+            ...next,
+            userId,
+            savedAt: now,
+            requestId: live?.requestId ?? null,
+            awaitingPayment: live?.awaitingPayment ?? false,
+          },
+        });
       },
       requestId: (userId, now = Date.now(), makeId = randomUUID) => {
         const saved = liveDraft(get().draft, userId, now)?.requestId;
         if (saved) return saved;
         const id = makeId();
         set({
-          draft: { ...draftFor(get().draft, userId, now), userId, savedAt: now, requestId: id },
+          draft: {
+            ...draftFor(get().draft, userId, now),
+            userId,
+            savedAt: now,
+            requestId: id,
+            awaitingPayment: false,
+          },
         });
         return id;
+      },
+      awaitPayment: (userId, now = Date.now()) => {
+        const live = liveDraft(get().draft, userId, now);
+        if (!live) return;
+        set({ draft: { ...live, savedAt: now, awaitingPayment: true } });
       },
       clear: () => set({ draft: null }),
     }),

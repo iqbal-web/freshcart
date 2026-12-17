@@ -193,6 +193,8 @@ export const PlaceOrderErrorCode = z.enum([
   'out_of_stock',
   'slot_unavailable',
   'coupon_invalid',
+  /** The card order was cancelled because it was not paid within 30 minutes (409). */
+  'order_expired',
   /** The card order is placed but its payment could not be set up (502); retry the request. */
   'payment_unavailable',
   'unknown',
@@ -330,5 +332,7 @@ export const CheckoutDraft = z.object({
   payMethod: PayMethod.nullable(),
   /** The place-order attempt in flight, reused on retry so it cannot place a second order (FC-25). */
   requestId: Uuid.nullable().default(null),
+  /** A card order is placed and waits for its payment; the same request finishes it (FC-26). */
+  awaitingPayment: z.boolean().default(false),
 });
 export type CheckoutDraft = z.infer<typeof CheckoutDraft>;
