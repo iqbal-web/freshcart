@@ -152,6 +152,16 @@ export type OrderItem = z.infer<typeof OrderItem>;
 export const OrderDetail = Order.extend({ items: z.array(OrderItem) });
 export type OrderDetail = z.infer<typeof OrderDetail>;
 
+/**
+ * An order as the tracking screen shows it (FC-27): its lines, its delivery window and where it
+ * goes. `address` is null when the shopper can no longer read it.
+ */
+export const TrackedOrder = OrderDetail.extend({
+  slot: z.object({ startsAt: Timestamp, endsAt: Timestamp }),
+  address: z.object({ label: z.string(), line1: z.string() }).nullable(),
+});
+export type TrackedOrder = z.infer<typeof TrackedOrder>;
+
 export const OrderEvent = z.object({
   id: z.number().int(),
   orderId: Uuid,

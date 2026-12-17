@@ -29,4 +29,5 @@ export { Skeleton } from './components/Skeleton';
 export { StepIndicator } from './components/StepIndicator';
 export { TabBar, type TabBarItem } from './components/TabBar';
 export { TextField } from './components/TextField';
+export { Timeline, type TimelineStateLabels, type TimelineStep } from './components/Timeline';
 export { Toast } from './components/Toast';

@@ -18,6 +18,7 @@ import {
   ProductDetail,
   Profile,
   Slot,
+  TrackedOrder,
   type Database,
   type Tables,
 } from '@freshcart/types';
@@ -190,6 +191,19 @@ export const mapOrderDetail = (r: OrderDetailRow): OrderDetail =>
       unitPriceCents: i.unit_price_cents,
       qty: i.qty,
     })),
+  });
+
+export const TRACKED_ORDER_SELECT = `${ORDER_DETAIL_SELECT}, slot:delivery_slots(starts_at, ends_at), address:addresses(label, line1)`;
+export type TrackedOrderRow = OrderDetailRow & {
+  slot: Pick2<'delivery_slots', 'starts_at' | 'ends_at'>;
+  address: Pick2<'addresses', 'label' | 'line1'> | null;
+};
+
+export const mapTrackedOrder = (r: TrackedOrderRow): TrackedOrder =>
+  TrackedOrder.parse({
+    ...mapOrderDetail(r),
+    slot: { startsAt: r.slot.starts_at, endsAt: r.slot.ends_at },
+    address: r.address,
   });
 
 export const ORDER_EVENT_SELECT = 'id, order_id, status, note, created_at';

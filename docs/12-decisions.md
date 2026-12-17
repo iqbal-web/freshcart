@@ -454,3 +454,16 @@ Decision:
 - **Card needs the publishable key** (`EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`); without it the card option is off and cash still works.
 - Shipped in two PRs: the server, then the app (PaymentSheet, Finish paying, card enabled).
 Consequences: Setting up needs a Stripe test account, two secrets, a webhook endpoint and `stripe-webhook` deployed with `--no-verify-jwt` (supabase/README.md). A shopper who pays on a second try within 30 minutes keeps the order; after that the order is gone and the money comes back.
+
+## ADR-039: Order tracking: events merged by id, arrival time from the slot (FC-27)
+
+Status: accepted
+Context: US-40 asks for an ETA and a 5-step timeline that updates live. Status changes are `order_events` rows, already published to Supabase Realtime and readable only by the order's shopper or an admin (0002, 0003). Realtime may repeat an event, send one the first read already returned, or miss events while the phone is offline. There is no rider location to estimate minutes from.
+Decision:
+- **Read, then listen.** The screen reads the order (`fetchOrder`: lines, slot and address in one select) and its events, then listens on channel `order:{id}` for new ones (`subscribeOrderEvents`). Each event is merged into the cached list by id and kept in time order (`mergeOrderEvents`), so repeats are harmless. Each time the channel connects, first or again, the events are read again, so nothing missed while offline is lost.
+- **No migration.** The tables are already in the Realtime publication, and RLS already limits them to the shopper and admins.
+- **The arrival time comes from the delivery slot**: the slot window until the order leaves, "by" the slot's end once it is out for delivery, and the delivery time after. It is honest about what the store knows, unlike the prototype's minute counts.
+- **Cash orders start as `paid`** (0010), so their second step reads "Order confirmed" with pay-on-delivery, not "Payment confirmed".
+- **`Timeline` in `@freshcart/ui`**, as docs/05 lists it: the icon and the spoken state words are passed in, so the package stays free of icons and translations.
+- Shipped in two PRs: data and component, then the screen.
+Consequences: Statuses move only when an admin (FC-35) or the webhook inserts an event; until FC-35, a row added in the SQL editor moves the timeline. Delivery times are only as good as the slot.

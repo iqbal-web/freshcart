@@ -78,7 +78,7 @@ Lucide (`lucide-react-native` / `lucide-react`), 24 pt in tabs, 20 pt inline, st
 | `Switch` | | Native switch per platform |
 | `OptionCard` | radio/checkbox | Address, slot, payment selection; `disabled` with reason text |
 | `StepIndicator` | `steps`, `current` | Checkout; `accessibilityRole="progressbar"` |
-| `Timeline` | `steps`, `current` | Order tracking |
+| `Timeline` | `steps`, `current`, `finished`, `label`, `stateLabels`, `icon` | Order tracking: done steps filled with a check, the current one pulsing (static under reduce motion); a list read one step at a time with its state |
 | `ProgressBar` | `value` | Free delivery progress |
 | `Toast` | `message`, `action` | Bottom, above tab bar, 2.6 s (4 s with action) |
 | `Banner` | `offline`, `syncing`, `info` | Under the app bar, pushes content down |

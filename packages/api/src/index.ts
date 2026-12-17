@@ -12,5 +12,6 @@ export * from './catalog';
 export * from './errors';
 export * from './orders';
 export * from './slots';
+export * from './tracking';
 export { createSupabaseClient } from './supabase';
 export type { AuthStorage, FreshCartClient, SupabaseConfig } from './supabase';
