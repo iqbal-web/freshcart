@@ -6,30 +6,22 @@ Every pull request is linted, type-checked and tested in under 10 minutes. `main
 
 | Workflow | Trigger | Jobs |
 | --- | --- | --- |
-| `ci.yml` | PR, push to `main` | install (pnpm cache) → `turbo run lint typecheck test --affected` → coverage upload |
-| `db.yml` | PR touching `supabase/**` | `supabase start` → `db reset` → `supabase test db` |
+| `ci.yml` | PR, push to `Upstream` | install (pnpm cache) → format check → `turbo run lint typecheck` → `turbo run test --coverage` (`--affected` on PRs) → coverage upload |
+| `db.yml` | PR or push to `Upstream` touching `supabase/**` | `supabase start` (applies migrations and seed) → `supabase test db` |
 | `admin-e2e.yml` | PR touching `apps/admin/**` or `packages/**` | build admin → local Supabase → Playwright → upload trace on failure |
 | `mobile-e2e.yml` | push to `main`, PR label `e2e` | EAS build (Android, `e2e` profile) → emulator → Maestro → upload recordings |
 | `lighthouse.yml` | Vercel preview deployed | Lighthouse CI against preview URL, budgets enforced |
 | `release.yml` | tag `v*` | EAS Build Android + iOS (`production`) → GitHub Release with APK → EAS Update `production` |
 
-### `ci.yml` (outline)
+### `ci.yml`
 
-```yaml
-name: ci
-on: [pull_request, push]
-jobs:
-  check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm turbo run lint typecheck test -- --coverage
-      - uses: codecov/codecov-action@v4
-```
+The real file is `.github/workflows/ci.yml` (FC-03, ADR-021). In short:
+
+- Triggers: every pull request, and pushes to `Upstream` (the default branch). A newer push cancels the run in progress.
+- Node from `.nvmrc` (22), pnpm from the `packageManager` field, pnpm store cached by `setup-node`.
+- Turbo's local cache (`.turbo/cache`) is kept between runs with `actions/cache`. No remote cache.
+- Steps: `pnpm format:check` → `turbo run lint typecheck` → `turbo run test -- --coverage` → Codecov upload (non-blocking; needs the `CODECOV_TOKEN` secret).
+- On pull requests the turbo runs add `--affected`, so only changed packages and their dependents are checked.
 
 ## EAS
 
@@ -43,6 +35,12 @@ jobs:
 | `production` | store / APK | `production` | Public demo |
 
 Runtime version policy: `appVersion`. JS-only fixes ship with `eas update --channel production`.
+
+## Vercel (Storybook)
+
+- Project `freshcart-storybook`, a static deploy of `packages/ui/storybook-static`: https://freshcart-storybook.vercel.app
+- `pnpm deploy:storybook` builds and deploys to production. It deploys from a temp copy outside the repo, because Vercel blocks deploys whose git commit author is not a team member.
+- Manual for now; a CI job with a `VERCEL_TOKEN` GitHub secret can run the same command on `main`.
 
 ## Vercel (admin)
 
@@ -58,11 +56,14 @@ Runtime version policy: `appVersion`. JS-only fixes ship with `eas update --chan
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | mobile | local | staging | prod |
 | `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` | mobile | test key | test key | test key |
 | `EXPO_PUBLIC_SENTRY_DSN` | mobile | — | set | set |
+| `EXPO_PUBLIC_APP_ENV` | mobile (Sentry environment) | `development` | `preview` | `production` |
+| `NEXT_PUBLIC_SENTRY_DSN` | admin | — | set | set |
+| `SENTRY_ORG` / `SENTRY_PROJECT_MOBILE` / `SENTRY_PROJECT_ADMIN` | EAS / Vercel build env (not secret) | — | set | set |
 | `NEXT_PUBLIC_SUPABASE_URL` / `_ANON_KEY` | admin | local | staging | prod |
 | `STRIPE_SECRET_KEY` | Edge Functions secret | test | test | test |
 | `STRIPE_WEBHOOK_SECRET` | Edge Functions secret | CLI | set | set |
 | `EXPO_ACCESS_TOKEN` | Edge Functions secret (push) | — | set | set |
-| `SENTRY_AUTH_TOKEN` | CI secret | — | set | set |
+| `SENTRY_AUTH_TOKEN` | CI, EAS and Vercel secret (source-map upload) | — | set | set |
 
 Rules: only `EXPO_PUBLIC_*` and `NEXT_PUBLIC_*` values reach clients; everything else is a GitHub or Supabase secret. `.env*` files are git-ignored; `.env.example` files are committed.
 

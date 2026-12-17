@@ -1,6 +1,6 @@
 # 03 · Data schema
 
-The database has 13 Postgres tables. Orders copy each product's name and price at purchase, so order history never changes when the catalog does. Money is always integer cents. Row-level security (RLS) is on for every table.
+The database has 14 Postgres tables. Orders copy each product's name and price at purchase, so order history never changes when the catalog does. Money is always integer cents. Row-level security (RLS) is on for every table.
 
 ## ER diagram
 
@@ -374,4 +374,4 @@ stateDiagram-v2
   paid --> cancelled: admin (refund)
 ```
 
-Every transition inserts an `order_events` row. On `cancelled`, a trigger releases `reserved_qty` and decrements `delivery_slots.booked`. On `delivered`, it moves `reserved_qty` out of `stock_qty`.
+Every transition inserts an `order_events` row (the caller inserts it: admin app or stripe-webhook). The `orders_apply_status` trigger in 0003 rejects any transition not in the diagram. On `cancelled` it releases `reserved_qty` and decrements `delivery_slots.booked`; on `delivered` it moves `reserved_qty` out of `stock_qty`. See ADR-019 for the other changes made to the SQL above (privileges, role guard, `for update of i`).

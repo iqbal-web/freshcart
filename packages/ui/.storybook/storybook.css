@@ -1,0 +1,25 @@
+/* Figtree from the same package the mobile app loads, so Storybook needs no network. */
+@font-face {
+  font-family: 'Figtree';
+  font-weight: 400;
+  src: url('../../../node_modules/@expo-google-fonts/figtree/400Regular/Figtree_400Regular.ttf');
+}
+@font-face {
+  font-family: 'Figtree';
+  font-weight: 600;
+  src: url('../../../node_modules/@expo-google-fonts/figtree/600SemiBold/Figtree_600SemiBold.ttf');
+}
+@font-face {
+  font-family: 'Figtree';
+  font-weight: 700;
+  src: url('../../../node_modules/@expo-google-fonts/figtree/700Bold/Figtree_700Bold.ttf');
+}
+@font-face {
+  font-family: 'Figtree';
+  font-weight: 800;
+  src: url('../../../node_modules/@expo-google-fonts/figtree/800ExtraBold/Figtree_800ExtraBold.ttf');
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
