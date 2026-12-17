@@ -13,6 +13,8 @@ import { CloudOff, Heart, PackageX, ShoppingBasket } from 'lucide-react-native';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import type { Product } from '@freshcart/types';
+
 import { useProduct } from '../hooks/useCatalog';
 import { cardLabels } from '../logic/productCard';
 import { stockStatus } from '../logic/stock';
@@ -22,12 +24,13 @@ import { ProductCartControls } from './ProductCartControls';
 import type { ReactNode } from 'react';
 
 import { useRequireAuth } from '@/features/auth/useRequireAuth';
+import { useCartLine } from '@/features/cart/hooks/useSetCartQty';
 import { showToast } from '@/features/feedback/toastStore';
 
 /**
  * Product detail (FC-17, US-03): image, name, unit, price with compare-at price, stock state,
  * description, wishlist heart and cart controls. A product from a list shows at once; the
- * description follows. Cart (FC-18) and wishlist (FC-31) are wired here as they land.
+ * description follows. The wishlist (FC-31) is wired here when it lands.
  */
 export function ProductDetailScreen({ id }: { id: string }) {
   const router = useRouter();
@@ -158,15 +161,23 @@ export function ProductDetailScreen({ id }: { id: string }) {
         className="border-t border-line bg-surface px-gutter pt-3"
         style={{ paddingBottom: insets.bottom + spacing[3] }}
       >
-        <ProductCartControls
-          product={product}
-          quantity={0}
-          onAdd={() => comingSoon('Adding to cart')}
-          onChangeQuantity={() => comingSoon('Adding to cart')}
-          onViewCart={() => router.navigate('/cart')}
-        />
+        <CartControls product={product} onViewCart={() => router.navigate('/cart')} />
       </View>
     </View>
+  );
+}
+
+/** The footer controls with the product's live cart line (a hook, so it sits in its own component). */
+function CartControls({ product, onViewCart }: { product: Product; onViewCart: () => void }) {
+  const line = useCartLine(product);
+  return (
+    <ProductCartControls
+      product={product}
+      quantity={line.quantity}
+      onAdd={line.add}
+      onChangeQuantity={line.change}
+      onViewCart={onViewCart}
+    />
   );
 }
 

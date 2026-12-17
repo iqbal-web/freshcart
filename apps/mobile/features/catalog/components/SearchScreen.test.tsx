@@ -15,9 +15,12 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
 }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('@/lib/secureStorage');
 jest.mock('@/features/auth/session', () => ({ useSession: () => ({ status: 'signedOut' }) }));
 jest.mock('@freshcart/api', () => ({
   ...jest.requireActual<object>('@freshcart/api'),
+  // The guest cart reads its products here; these tests start with an empty cart.
+  fetchProductsByIds: jest.fn().mockResolvedValue([]),
   fetchCategories: jest.fn(),
   fetchProducts: jest.fn(),
 }));

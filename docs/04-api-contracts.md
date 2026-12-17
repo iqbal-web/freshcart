@@ -76,7 +76,7 @@ DB row types are generated with `supabase gen types typescript` into `packages/t
 | `useBuyAgain()` | query | own `orders` → `order_items` → `products` | signed in only; last 5 orders, each product once |
 | `useProducts(filter)` | infinite query | `products` + `inventory` view | page size 24, offset cursor; prefix full-text `search @@ to_tsquery('simple', 'ban:* & mil:*')` (ADR-028); count on page 1 |
 | `useProduct(id)` | query | `products` + `inventory` + category name | placeholderData from list caches (no description yet); `null` when gone |
-| `useCart()` | query | `cart_items` join `products` | persisted |
+| `useCart()` | query | signed in: `cart_items` join `products`; guest: device lines + `fetchProductsByIds` | key `['cart', 'account' \| 'guest']`; persisted in FC-20 |
 | `useCartTotals()` | derived | `useCart` + coupon store | pure function `computeTotals()` in `features/cart/logic` |
 | `useSetCartQty()` | mutation | RPC `set_cart_qty(p_product, p_qty)` → stored qty | optimistic; rolls back to the returned qty when stock is short (ADR-030); guests write the device cart |
 | `useFavorites()` / `useToggleFavorite()` | query / mutation | `favorites` | optimistic |

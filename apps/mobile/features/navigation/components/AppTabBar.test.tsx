@@ -4,6 +4,9 @@ import { AppTabBar } from './AppTabBar';
 
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 
+let mockCartCount = 0;
+jest.mock('@/features/cart/hooks/useCart', () => ({ useCartCount: () => mockCartCount }));
+
 const NAMES = ['(home)', 'search', 'cart', 'orders', 'account'];
 
 function props(activeIndex: number, defaultPrevented = false) {
@@ -68,5 +71,12 @@ describe('AppTabBar', () => {
     await render(<AppTabBar {...all} />);
     await fireEvent.press(screen.getByRole('tab', { name: 'Search' }));
     expect(navigation.navigateToTab).not.toHaveBeenCalled();
+  });
+
+  it('shows the cart count on the Cart tab (US-10)', async () => {
+    mockCartCount = 3;
+    await render(<AppTabBar {...props(0).all} />);
+    expect(screen.getByRole('tab', { name: 'Cart, 3 items' })).toBeOnTheScreen();
+    mockCartCount = 0;
   });
 });

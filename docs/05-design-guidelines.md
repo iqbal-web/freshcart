@@ -74,7 +74,7 @@ Lucide (`lucide-react-native` / `lucide-react`), 24 pt in tabs, 20 pt inline, st
 | `SearchField` | `value`, `onChangeText`, `label`, `clearLabel`, `icons` | search role; leading icon, clear button once there is text; 16 pt text, 44 pt min height |
 | `Checkbox` | `label`, `checked`, `icon`, `error` | Whole row is the 44 pt target; `accessibilityRole="checkbox"` |
 | `OtpInput` | `value`, `onChange`, `onComplete`, `error` | 6 boxes over one hidden field: auto-advance, backspace, paste, one-time-code autofill |
-| `TabBar` | `items`, `activeKey`, `badge` | iOS icon + label, active in `brand`; Android adds a pill behind the active icon; count read with the tab name |
+| `TabBar` | `items`, `activeKey`, `badge` | iOS icon + label, active in `brand`; Android adds a pill behind the active icon; count read with the tab name; badge bounces when the count goes up (static under reduce motion) |
 | `Switch` | | Native switch per platform |
 | `OptionCard` | radio/checkbox | Address, slot, payment selection; `disabled` with reason text |
 | `StepIndicator` | `steps`, `current` | Checkout; `accessibilityRole="progressbar"` |

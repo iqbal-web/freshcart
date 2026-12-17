@@ -12,6 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SessionProvider } from '@/features/auth/session';
 import { useAuthGate } from '@/features/auth/useAuthGate';
+import { useGuestCartMerge } from '@/features/cart/hooks/useGuestCartMerge';
 import { ToastHost } from '@/features/feedback/components/ToastHost';
 import { FONT_FAMILIES } from '@/lib/fonts';
 import { queryClient } from '@/lib/queryClient';
@@ -48,6 +49,7 @@ function RootNavigator() {
   const canMount = fontsReady && gate !== 'wait';
   const canShow = canMount && gate === 'stay';
   const navigationRef = useNavigationContainerRef();
+  useGuestCartMerge();
 
   // Lets Sentry name each screen transaction and time it (no-op while Sentry is off).
   useEffect(() => {

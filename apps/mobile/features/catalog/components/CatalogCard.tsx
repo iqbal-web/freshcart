@@ -6,6 +6,7 @@ import type { Product } from '@freshcart/types';
 
 import { cardLabels, toCardData } from '../logic/productCard';
 
+import { useCartLine } from '@/features/cart/hooks/useSetCartQty';
 import { showToast } from '@/features/feedback/toastStore';
 
 const ICONS = { favourite: Heart, add: Plus, decrease: Minus, remove: Trash2 };
@@ -13,21 +14,21 @@ const ICONS = { favourite: Heart, add: Plus, decrease: Minus, remove: Trash2 };
 const comingSoon = (what: string) => () => showToast({ message: `${what} is coming soon` });
 
 /**
- * A catalog product as a ProductCard; a tap opens its detail screen. Cart (FC-18) and wishlist
- * (FC-31) are wired here as they land, so Home rails and the Search grid pick them up together. Until then
- * each action says so instead of doing nothing.
+ * A catalog product as a ProductCard: a tap opens its detail screen, + adds it to the cart and
+ * turns into a stepper (US-10). The wishlist (FC-31) is wired here when it lands.
  */
 export function CatalogCard({ product, layout }: { product: Product; layout: 'grid' | 'rail' }) {
   const router = useRouter();
+  const line = useCartLine(product);
   return (
     <ProductCard
       product={toCardData(product)}
       layout={layout}
-      quantity={0}
+      quantity={line.quantity}
       isFavourite={false}
       onPress={() => router.push({ pathname: '/product/[id]', params: { id: product.id } })}
-      onAdd={comingSoon('Adding to cart')}
-      onChangeQuantity={comingSoon('Adding to cart')}
+      onAdd={line.add}
+      onChangeQuantity={line.change}
       onToggleFavourite={comingSoon('The wishlist')}
       icons={ICONS}
       labels={cardLabels(product)}

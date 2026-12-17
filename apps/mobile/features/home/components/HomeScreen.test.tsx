@@ -6,6 +6,7 @@ import type { Category, Product } from '@freshcart/types';
 
 import { HomeScreen } from './HomeScreen';
 
+import { useGuestCart } from '@/features/cart/store';
 import { useToastStore } from '@/features/feedback/toastStore';
 
 const mockRouter = { navigate: jest.fn(), push: jest.fn() };
@@ -13,8 +14,11 @@ let mockStatus = 'signedOut';
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 jest.mock('@/features/auth/session', () => ({ useSession: () => ({ status: mockStatus }) }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('@/lib/secureStorage');
 jest.mock('@freshcart/api', () => ({
   ...jest.requireActual<object>('@freshcart/api'),
+  // The guest cart reads its products here; these tests start with an empty cart.
+  fetchProductsByIds: jest.fn().mockResolvedValue([]),
   fetchCategories: jest.fn(),
   fetchDeals: jest.fn(),
   fetchPopular: jest.fn(),
@@ -65,6 +69,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockStatus = 'signedOut';
   useToastStore.setState({ queue: [] });
+  useGuestCart.getState().clear();
   api.categories.mockResolvedValue([fruit]);
   api.deals.mockResolvedValue([product(1, 'Bananas', { compareAtCents: 249 })]);
   api.popular.mockResolvedValue([product(2, 'Whole milk'), product(3, 'Sourdough')]);
@@ -115,10 +120,11 @@ describe('HomeScreen (US-01)', () => {
     });
   });
 
-  it('says adding to cart is not ready yet instead of doing nothing', async () => {
+  it('adds to the cart at once and shows a stepper (US-10)', async () => {
     await renderHome();
     await fireEvent.press(await screen.findByRole('button', { name: 'Add Bananas to cart' }));
-    expect(useToastStore.getState().queue[0]?.message).toBe('Adding to cart is coming soon');
+    expect(await screen.findByLabelText('1 Bananas in cart')).toBeOnTheScreen();
+    expect(useGuestCart.getState().lines).toEqual([{ productId: uuid(1), qty: 1 }]);
   });
 
   it('offers a retry when the catalog cannot load', async () => {

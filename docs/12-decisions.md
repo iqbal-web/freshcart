@@ -334,4 +334,7 @@ Decision:
 - **Guest cart on the device.** A guest's cart is product ids and quantities in a persisted Zustand store: client state, since no server holds it (CLAUDE.md rule 2). Prices and stock are always read live with `fetchProductsByIds`, never stored. The lines move to the server cart on sign-in (next PR).
 - **Lines for retired products are dropped** from `fetchCart` (RLS hides them), and checkout cannot buy them anyway.
 - **Tested before applying.** The pgTAP file ran against the hosted project with the migration inside the same rolled-back transaction, so nothing was created until the migration was applied.
-Consequences: Every cart write is one round trip that also validates stock. The next PR adds the guest store, `useCart`, the optimistic `useSetCartQty`, the merge on sign-in and the tab badge.
+- **Optimistic writes run one at a time** (one TanStack mutation scope), so fast taps reach the server in order; the cart refetches only after the last queued write settles.
+- **Merge on sign-in adds** each guest line to the account line (capped at 99, then at stock by the RPC). A guest line leaves the device only after its write succeeds, so a retry never adds it twice.
+- **The tab badge counts units** and bounces when the count goes up (US-10), still under reduce motion.
+Consequences: Every cart write is one round trip that also validates stock. A guest's stock cap uses the last stock the app saw; the merge and checkout check again on the server.

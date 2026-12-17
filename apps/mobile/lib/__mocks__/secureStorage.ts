@@ -3,3 +3,4 @@ import { memoryStorage } from '@/test/memoryStorage';
 
 export const sessionStorage = memoryStorage();
 export const flagStorage = memoryStorage();
+export const cartStorage = memoryStorage();

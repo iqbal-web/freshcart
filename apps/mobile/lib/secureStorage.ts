@@ -94,5 +94,8 @@ const isWeb = Platform.OS === 'web';
 /** Where the Supabase session is kept. */
 export const sessionStorage: AuthStorage = isWeb ? webStorage : chunkedStorage(SecureStore);
 
+/** A guest's cart lines (ids and quantities, not secret): chunked, as a long cart outgrows one key. */
+export const cartStorage: AuthStorage = isWeb ? webStorage : chunkedStorage(SecureStore);
+
 /** Where small auth flags (guest mode) are kept. */
 export const flagStorage: AuthStorage = isWeb ? webStorage : plainStorage(SecureStore);

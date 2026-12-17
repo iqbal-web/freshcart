@@ -49,7 +49,7 @@ gantt
 - [x] **FC-15** Home: address chip, search entry, category chips, deals rail, buy-again rail, popular grid, skeletons — ADR-027; address picker with saved addresses, offline cache in FC-20
 - [x] **FC-16** Search: debounced full-text query, category filter, sort, infinite scroll, empty state — ADR-028
 - [x] **FC-17** Product detail with stock state, stepper, add to cart — ADR-029; the cart mutation behind the buttons arrives in FC-18
-- [ ] **FC-18** Cart query + optimistic `useSetCartQty` with stock rollback
+- [x] **FC-18** Cart query + optimistic `useSetCartQty` with stock rollback — 2 PRs (ADR-030): `set_cart_qty` RPC, guest cart on the device merged on sign-in, cart badge
 - [ ] **FC-19** Cart screen: lines, remove with Undo, free-delivery progress, coupon, totals
 - [ ] **FC-20** Query persistence (MMKV) + offline mutation queue + offline/sync banner
 - [ ] **FC-21** i18n setup with English and Bangla for all Phase 2 strings

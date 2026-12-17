@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { Animated, Text } from 'react-native';
 
 import { TabBar, type TabBarItem } from './TabBar';
 
@@ -35,5 +35,26 @@ describe('TabBar', () => {
     await render(<TabBar items={ITEMS} activeKey="home" onPress={onPress} bottomInset={0} />);
     await fireEvent.press(screen.getByRole('tab', { name: 'Account' }));
     expect(onPress).toHaveBeenCalledWith('account');
+  });
+
+  it('bounces the badge when the count goes up, not when it goes down', async () => {
+    const sequence = jest.spyOn(Animated, 'sequence');
+    const withCount = (count: number) =>
+      ITEMS.map((i) =>
+        i.key === 'cart' ? { ...i, badge: { count, accessibilityLabel: `${count} items` } } : i,
+      );
+    const bar = (count: number) => (
+      <TabBar items={withCount(count)} activeKey="home" onPress={jest.fn()} bottomInset={0} />
+    );
+    const { rerender } = await render(bar(3));
+    expect(sequence).not.toHaveBeenCalled();
+
+    await rerender(bar(4));
+    expect(sequence).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('tab', { name: 'Cart, 4 items' })).toBeOnTheScreen();
+
+    await rerender(bar(2));
+    expect(sequence).toHaveBeenCalledTimes(1);
+    sequence.mockRestore();
   });
 });

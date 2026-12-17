@@ -1,8 +1,9 @@
-import { type ComponentType } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { type ComponentType, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Platform, Pressable, Text, View } from 'react-native';
 
+import { useReducedMotion } from '../theme/useReducedMotion';
 import { useThemeColors } from '../theme/useThemeColors';
-import { iconSize } from '../tokens';
+import { duration, iconSize } from '../tokens';
 
 import { Badge } from './Badge';
 import { type IconProps } from './Button';
@@ -73,8 +74,7 @@ export function TabBar({ items, activeKey, onPress, onLongPress, bottomInset }: 
                   importantForAccessibility="no-hide-descendants"
                   accessibilityElementsHidden
                 >
-                  <Badge
-                    variant="count"
+                  <BouncingBadge
                     count={badge.count}
                     accessibilityLabel={badge.accessibilityLabel}
                   />
@@ -91,5 +91,48 @@ export function TabBar({ items, activeKey, onPress, onLongPress, bottomInset }: 
         );
       })}
     </View>
+  );
+}
+
+/**
+ * The count badge, which bounces when the count goes up (US-10: the cart badge animates on
+ * add). Still under reduce motion.
+ */
+function BouncingBadge({
+  count,
+  accessibilityLabel,
+}: {
+  count: number;
+  accessibilityLabel: string;
+}) {
+  const isReducedMotion = useReducedMotion();
+  const [scale] = useState(() => new Animated.Value(1));
+  const previous = useRef(count);
+
+  useEffect(() => {
+    const grew = count > previous.current;
+    previous.current = count;
+    if (!grew || isReducedMotion) return;
+    const easing = Easing.out(Easing.quad);
+    Animated.sequence([
+      Animated.timing(scale, {
+        toValue: 1.3,
+        duration: duration.press,
+        easing,
+        useNativeDriver: true,
+      }),
+      Animated.timing(scale, {
+        toValue: 1,
+        duration: duration.press,
+        easing,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [count, isReducedMotion, scale]);
+
+  return (
+    <Animated.View style={{ transform: [{ scale }] }}>
+      <Badge variant="count" count={count} accessibilityLabel={accessibilityLabel} />
+    </Animated.View>
   );
 }
