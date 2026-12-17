@@ -24,6 +24,7 @@ export const ignores = {
     '**/storybook-static/**',
     'packages/types/src/db.ts',
     'prototype/**',
+    '.github/modernize/**',
   ],
 };
 
@@ -63,6 +64,20 @@ export default tseslint.config(
   {
     files: ['**/*.js', '**/*.cjs', '**/*.mjs'],
     ...tseslint.configs.disableTypeChecked,
+  },
+  {
+    // CommonJS config files (babel.config.cjs, metro.config.cjs).
+    files: ['**/*.cjs'],
+    languageOptions: {
+      sourceType: 'commonjs',
+      globals: { module: 'writable', require: 'readonly', __dirname: 'readonly' },
+    },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
+    // Command-line scripts report to the terminal.
+    files: ['**/scripts/**'],
+    rules: { 'no-console': 'off' },
   },
   prettier,
 );

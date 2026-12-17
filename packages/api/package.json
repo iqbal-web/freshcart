@@ -7,12 +7,21 @@
   "types": "src/index.ts",
   "scripts": {
     "lint": "eslint . --max-warnings=0",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "jest"
   },
   "dependencies": {
-    "@freshcart/types": "workspace:*"
+    "@freshcart/types": "workspace:*",
+    "@supabase/supabase-js": "^2.120.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@freshcart/config": "workspace:*"
+    "@babel/core": "^7.29.19",
+    "@babel/plugin-transform-modules-commonjs": "^7.29.17",
+    "@babel/preset-typescript": "^7.29.17",
+    "@freshcart/config": "workspace:*",
+    "@types/jest": "^30.0.0",
+    "babel-jest": "^30.5.2",
+    "jest": "^30.5.2"
   }
 }

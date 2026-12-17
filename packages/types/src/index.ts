@@ -1,5 +1,7 @@
 /**
  * @packageDocumentation
- * zod schemas and generated Supabase DB types. Filled in by FC-10.
+ * zod schemas (types inferred from them) and the generated Supabase DB types.
  */
-export {};
+export * from './schemas';
+export type { Database, Enums, Json, Tables, TablesInsert, TablesUpdate } from './db';
+export { Constants } from './db';
