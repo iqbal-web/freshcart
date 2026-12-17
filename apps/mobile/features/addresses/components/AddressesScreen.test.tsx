@@ -101,7 +101,7 @@ describe('AddressesScreen (FC-22)', () => {
   it('opens the add screen', async () => {
     await renderScreen();
     await fireEvent.press(await screen.findByRole('button', { name: 'Add address' }));
-    expect(mockPush).toHaveBeenCalledWith('/account/addresses/new');
+    expect(mockPush).toHaveBeenCalledWith('/addresses/new');
   });
 
   it('says when there are no addresses yet and offers to add one', async () => {
@@ -109,7 +109,7 @@ describe('AddressesScreen (FC-22)', () => {
     await renderScreen();
     expect(await screen.findByText('No saved addresses yet')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Add address' }));
-    expect(mockPush).toHaveBeenCalledWith('/account/addresses/new');
+    expect(mockPush).toHaveBeenCalledWith('/addresses/new');
   });
 
   it('offers a retry when loading fails', async () => {

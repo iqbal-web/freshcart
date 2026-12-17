@@ -113,11 +113,12 @@ describe('CartScreen', () => {
     expect(useCouponStore.getState().code).toBeNull();
   });
 
-  it('asks a guest to sign in at checkout, coming back to the cart (US-A6)', async () => {
+  it('asks a guest to sign in at checkout, then carries on to checkout (US-A6)', async () => {
     await renderCart();
     await fireEvent.press(await screen.findByRole('button', { name: /^Checkout/ }));
     expect(mockRouter.push).toHaveBeenCalledWith('/sign-in');
-    expect(useAuthStore.getState().returnTo).toBe('/cart');
+    expect(mockRouter.push).not.toHaveBeenCalledWith('/checkout');
+    expect(useAuthStore.getState().returnTo).toBe('/checkout');
   });
 
   it('blocks checkout while offline (US-34)', async () => {

@@ -155,7 +155,6 @@
     "total": "Total",
     "checkout": "Checkout · {{total}}",
     "checkoutOffline": "Checkout needs a connection",
-    "checkoutComingSoon": "Checkout is coming soon",
     "updateFailed": "Couldn't update your cart. Check your connection and try again.",
     "mergeFailed": "We couldn't move your cart to your account yet. We'll try again.",
     "shortage": "Only {{count, number}} {{name}} left, so we've updated your cart",
@@ -224,5 +223,32 @@
     "savedToast": "Address saved",
     "saveFailed": "Couldn't save the address. Check your connection and try again.",
     "invalid": "Some details look wrong. Check them and try again."
+  },
+  "checkout": {
+    "title": "Checkout",
+    "steps": {
+      "address": "Address",
+      "slot": "Delivery",
+      "payment": "Payment"
+    },
+    "progressLabel": "Checkout progress",
+    "progressValue": "Step {{current, number}} of {{total, number}}, {{name}}",
+    "continue": "Continue",
+    "placeOrder": "Place order · {{total}}",
+    "placeOrderSoon": "Placing orders is coming soon",
+    "signInTitle": "Sign in to check out",
+    "signInBody": "Your cart comes with you.",
+    "addressTitle": "Where should we deliver?",
+    "addressLabel": "Delivery address",
+    "noAddressTitle": "Add a delivery address",
+    "noAddressBody": "Save where you want your groceries to go, then pick a time.",
+    "slotSoonTitle": "Delivery slots are coming soon",
+    "slotSoonBody": "You'll pick a delivery time here.",
+    "paymentTitle": "How would you like to pay?",
+    "paymentLabel": "Payment method",
+    "card": "Card",
+    "cardNote": "Pay securely with Stripe (test mode)",
+    "cash": "Cash on delivery",
+    "cashNote": "Pay the rider when your groceries arrive"
   }
 }

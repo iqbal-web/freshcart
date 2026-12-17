@@ -35,7 +35,7 @@ export function AddressesScreen() {
   }
 
   const list = addresses.data;
-  const addNew = () => router.push('/account/addresses/new');
+  const addNew = () => router.push('/addresses/new');
   return (
     <TabScreen>
       {list === undefined ? (

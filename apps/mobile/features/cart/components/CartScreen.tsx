@@ -14,7 +14,6 @@ import { CouponForm } from './CouponForm';
 import { FreeDeliveryProgress } from './FreeDeliveryProgress';
 
 import { useRequireAuth } from '@/features/auth/useRequireAuth';
-import { showToast } from '@/features/feedback/toastStore';
 import { TabScreen } from '@/features/navigation/components/TabScreen';
 import { NetworkBanner } from '@/features/network/components/NetworkBanner';
 import { useIsOnline } from '@/features/network/useNetworkStatus';
@@ -83,7 +82,8 @@ export function CartScreen() {
           size="lg"
           fullWidth
           onPress={() => {
-            if (requireAuth('/cart')) showToast({ message: t('cart.checkoutComingSoon') });
+            // A guest signs in first and lands in checkout afterwards (docs/02 return to intent).
+            if (requireAuth('/checkout')) router.push('/checkout');
           }}
         />
       </View>

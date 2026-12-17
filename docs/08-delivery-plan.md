@@ -57,7 +57,7 @@ gantt
 ## Phase 3 · Checkout (weeks 5–6)
 
 - [x] **FC-22** Addresses: list, add with map pin, set default — 2 PRs (ADR-034): `add_address` / `set_default_address` RPCs, `OptionCard`, Addresses screen from Account, add screen with a fixed-pin map (`react-native-maps`) and reverse-geocoded street and city; edit and delete come with FC-32
-- [ ] **FC-23** Checkout state machine + persisted draft + step indicator — 2 PRs (ADR-035); PR 1 done: machine, per-account draft on the device, `StepIndicator`. PR 2: checkout screens and routes
+- [x] **FC-23** Checkout state machine + persisted draft + step indicator — 2 PRs (ADR-035): machine, per-account draft on the device, `StepIndicator`; one `/checkout` route with Address, Delivery (placeholder until FC-24) and Payment steps
 - [ ] **FC-24** Slot picker (days, slots, full state) with live availability
 - [ ] **FC-25** Edge fn `place-order` + `place_order` RPC + error mapping
 - [ ] **FC-26** Stripe PaymentSheet (test) + `stripe-webhook` (idempotent)

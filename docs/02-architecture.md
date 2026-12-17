@@ -74,17 +74,17 @@ freshcart/
 │  │  │  ├─ (tabs)/orders/index.tsx
 │  │  │  ├─ (tabs)/account/index.tsx
 │  │  │  ├─ (tabs)/account/addresses/index.tsx   # saved addresses, pushed from Account (ADR-034)
-│  │  │  ├─ (tabs)/account/addresses/new.tsx     # add with a map pin
+│  │  │  ├─ addresses/new.tsx    # add with a map pin, pushed from the list or checkout
 │  │  │  ├─ product/[id].tsx
 │  │  │  ├─ orders/[id].tsx      # order details
 │  │  │  ├─ orders/[id]/track.tsx
 │  │  │  ├─ wishlist.tsx
-│  │  │  └─ checkout/[step].tsx
+│  │  │  └─ checkout.tsx         # all three steps; the step lives in the draft (ADR-035)
 │  │  ├─ features/
 │  │  │  ├─ catalog/   { components/, hooks/, logic/ }
 │  │  │  ├─ cart/      { components/, hooks/, logic/, store.ts }
 │  │  │  ├─ wishlist/
-│  │  │  ├─ checkout/  { logic/machine.ts, draftStore.ts, steps/ }   # ADR-035
+│  │  │  ├─ checkout/  { components/, hooks/, logic/machine.ts, draftStore.ts, steps/ }   # ADR-035
 │  │  │  ├─ orders/
 │  │  │  ├─ account/
 │  │  │  ├─ addresses/ { components/, hooks/, logic/ }
