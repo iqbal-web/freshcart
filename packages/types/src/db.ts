@@ -399,6 +399,7 @@ export type Database = {
           id: string
           number: string
           pay_method: Database["public"]["Enums"]["pay_method"]
+          request_id: string | null
           slot_id: string
           status: Database["public"]["Enums"]["order_status"]
           subtotal_cents: number
@@ -415,6 +416,7 @@ export type Database = {
           id?: string
           number: string
           pay_method: Database["public"]["Enums"]["pay_method"]
+          request_id?: string | null
           slot_id: string
           status?: Database["public"]["Enums"]["order_status"]
           subtotal_cents: number
@@ -430,6 +432,7 @@ export type Database = {
           id?: string
           number?: string
           pay_method?: Database["public"]["Enums"]["pay_method"]
+          request_id?: string | null
           slot_id?: string
           status?: Database["public"]["Enums"]["order_status"]
           subtotal_cents?: number
@@ -632,8 +635,9 @@ export type Database = {
       place_order: {
         Args: {
           p_address_id: string
-          p_coupon: string
+          p_coupon?: string
           p_pay: Database["public"]["Enums"]["pay_method"]
+          p_request_id: string
           p_slot_id: string
         }
         Returns: {

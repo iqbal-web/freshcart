@@ -8,6 +8,7 @@ Every pull request is linted, type-checked and tested in under 10 minutes. `main
 | --- | --- | --- |
 | `ci.yml` | PR, push to `Upstream` | install (pnpm cache) → format check → `turbo run lint typecheck` → `turbo run test --coverage` (`--affected` on PRs) → coverage upload |
 | `db.yml` | PR or push to `Upstream` touching `supabase/**` | `supabase start` (applies migrations and seed) → `supabase test db` |
+| `functions.yml` | PR or push to `Upstream` touching `supabase/functions/**` or `packages/types/**` | Deno 2 → `deno lint` → `deno check` → `deno test` for each Edge Function |
 | `admin-e2e.yml` | PR touching `apps/admin/**` or `packages/**` | build admin → local Supabase → Playwright → upload trace on failure |
 | `mobile-e2e.yml` | push to `main`, PR label `e2e` | EAS build (Android, `e2e` profile) → emulator → Maestro → upload recordings |
 | `lighthouse.yml` | Vercel preview deployed | Lighthouse CI against preview URL, budgets enforced |

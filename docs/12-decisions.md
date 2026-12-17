@@ -421,3 +421,16 @@ Decision:
 - **The draft keeps the chosen slot's day** (`slotDay` in `CheckoutState` and `CheckoutDraft`), so a resumed checkout opens the picker on that day, and Continue can check the slot without fetching the whole week. Drafts saved before this load with no day and open on today. Continue on Delivery also needs the chosen slot to still have room and not have started; if it fills up, the picker says so and asks for another.
 - Shipped in two PRs: the slots and the RPC, then the picker.
 Consequences: The hosted project needs `supabase db push`, which enables `pg_cron` and fills the coming week. A second store or zone would mean a zone argument and a time zone per zone; until then both are fixed.
+
+## ADR-037: Placing orders: a repeat-safe RPC, coded errors, cash first (FC-25)
+
+Status: accepted
+Context: `place_order` (0003) was atomic but raised plain text such as `out_of_stock: Milk, Eggs`, which breaks on a product name with a comma, and it placed a new order on every call. docs/04 lets network errors retry up to 3 times, so a request that timed out after the order was written could place it twice. Card payment needs a Stripe PaymentIntent, which is FC-26's work along with PaymentSheet and the webhook.
+Decision:
+- **A request id makes placing an order repeat-safe** (migration 0010). The app makes one per checkout attempt and sends it again on retry; `orders.request_id` is unique per shopper, and the same id returns the order already placed. `place_order` locks the shopper's `carts` row first, so a double tap or a second device waits and then gets that order instead of racing.
+- **Errors are codes.** The message is the code alone, with its own SQLSTATE where one fits, and `out_of_stock` lists product names as JSON in DETAIL. The Edge Function maps them to docs/04's statuses; every error body is a `PlaceOrderError` from `packages/types`.
+- **The Edge Function shares the app's schemas.** `supabase/functions/place-order` imports `@freshcart/types` through its `deno.json` import map (with `sloppy-imports`, since the package uses extensionless imports), so the body is checked by the same `PlaceOrderInput` as the app. The request handling lives in `handler.ts` with the RPC injected, and Deno tests cover each status; `functions.yml` runs them in CI, as Deno is not installed on the development machine.
+- **`AppError` arrives** in `packages/api/src/errors.ts` as docs/04 describes. `placeOrder()` marks only network failures and 5xx as retryable, which is now safe because of the request id.
+- **Cash first.** Until FC-26 the function refuses card orders with `pay_method_unavailable` before anything is booked, so no unpaid card order holds stock or a slot.
+- Shipped in two PRs: the server side, then the app (`usePlaceOrder`, error handling per step, the order-placed screen).
+Consequences: Deploying needs `supabase db push` and `supabase functions deploy place-order`. If the deploy bundler does not follow the import map outside `supabase/functions`, the fallback is to copy the two schemas into `supabase/functions/_shared` with a test that they match. FC-26 removes the card refusal and returns a PaymentIntent client secret.

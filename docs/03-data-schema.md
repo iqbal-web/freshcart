@@ -449,6 +449,14 @@ Keeps a week of delivery slots ahead on the store's clock (FC-24, ADR-036). The 
 
 The migration also removes unbooked future slots that the old seed laid out on UTC hours, then fills the coming week.
 
+## Migration `0010_place_order_v2.sql`
+
+Replaces `place_order` (FC-25, ADR-037). The full SQL is in the migration; the checks, totals and first event are unchanged from 0003.
+
+- **New signature:** `place_order(p_address_id uuid, p_slot_id uuid, p_pay pay_method, p_request_id uuid, p_coupon text default null)`, executable by `authenticated` only.
+- **Repeat-safe:** `orders.request_id` with a unique `(user_id, request_id)`. The shopper's `carts` row is locked first, then a request id seen before returns the order it placed, without booking anything again.
+- **Errors:** the message is the code alone: `not_authenticated` (SQLSTATE 28000), `invalid_request` (22023), `cart_empty`, `address_invalid`, `out_of_stock`, `slot_unavailable`, `coupon_invalid` (P0001). `out_of_stock` puts the product names in DETAIL as a JSON array.
+
 ## Seed (`supabase/seed.sql`)
 
 - 7 top-level categories: Fruit & veg, Dairy & eggs, Bakery, Meat & fish, Pantry, Drinks, Household.

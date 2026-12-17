@@ -176,8 +176,38 @@ export const PlaceOrderInput = z.object({
   slotId: Uuid,
   coupon: z.string().trim().toUpperCase().max(20).optional(),
   payMethod: PayMethod,
+  /**
+   * New for each checkout attempt and reused when it is retried, so a retry after a timeout
+   * returns the order already placed instead of placing a second one (FC-25, ADR-037).
+   */
+  requestId: Uuid,
 });
 export type PlaceOrderInput = z.infer<typeof PlaceOrderInput>;
+
+/** Why place-order refused (docs/04): the HTTP status says the kind, `code` the reason. */
+export const PlaceOrderErrorCode = z.enum([
+  'validation',
+  'not_authenticated',
+  'cart_empty',
+  'address_invalid',
+  'out_of_stock',
+  'slot_unavailable',
+  'coupon_invalid',
+  /** Card payment arrives with FC-26; until then only cash orders are placed. */
+  'pay_method_unavailable',
+  'unknown',
+]);
+export type PlaceOrderErrorCode = z.infer<typeof PlaceOrderErrorCode>;
+
+/** The body of every place-order error response. */
+export const PlaceOrderError = z.object({
+  code: PlaceOrderErrorCode,
+  /** out_of_stock: the names of the products short of stock. */
+  items: z.array(z.string()).optional(),
+  /** validation: what was wrong with the request. */
+  issues: z.array(z.object({ path: z.string(), message: z.string() })).optional(),
+});
+export type PlaceOrderError = z.infer<typeof PlaceOrderError>;
 
 export const PlaceOrderResult = z.object({
   orderId: Uuid,

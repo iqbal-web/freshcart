@@ -19,6 +19,7 @@ import {
   Money,
   OrderStatus,
   OtpCode,
+  PlaceOrderError,
   PlaceOrderInput,
   PlaceOrderResult,
   Product,
@@ -85,17 +86,30 @@ describe('PlaceOrderInput', () => {
       slotId: ID,
       coupon: ' fresh10 ',
       payMethod: 'card',
+      requestId: ID,
     });
     expect(input.coupon).toBe('FRESH10');
   });
 
+  const cash = { addressId: ID, slotId: ID, payMethod: 'cash', requestId: ID };
+
   it('allows no coupon and rejects an unknown pay method', () => {
-    expect(PlaceOrderInput.parse({ addressId: ID, slotId: ID, payMethod: 'cash' }).coupon).toBe(
-      undefined,
-    );
-    expect(
-      PlaceOrderInput.safeParse({ addressId: ID, slotId: ID, payMethod: 'crypto' }).success,
-    ).toBe(false);
+    expect(PlaceOrderInput.parse(cash).coupon).toBe(undefined);
+    expect(PlaceOrderInput.safeParse({ ...cash, payMethod: 'crypto' }).success).toBe(false);
+  });
+
+  it('needs a request id, so a retry can be recognised', () => {
+    expect(PlaceOrderInput.safeParse({ ...cash, requestId: undefined }).success).toBe(false);
+    expect(PlaceOrderInput.safeParse({ ...cash, requestId: 'again' }).success).toBe(false);
+  });
+});
+
+describe('PlaceOrderError', () => {
+  it('reads an out-of-stock body and refuses an unknown code', () => {
+    expect(PlaceOrderError.parse({ code: 'out_of_stock', items: ['Milk'] }).items).toEqual([
+      'Milk',
+    ]);
+    expect(PlaceOrderError.safeParse({ code: 'teapot' }).success).toBe(false);
   });
 });
 

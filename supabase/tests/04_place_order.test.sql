@@ -1,11 +1,12 @@
--- FC-12: place_order raises each documented error, leaves no partial rows when it fails, and
--- writes the order, items, reservation, slot booking, coupon use and first event when it works.
+-- FC-12, FC-25: place_order raises each documented error, leaves no partial rows when it fails,
+-- writes the order, items, reservation, slot booking, coupon use and first event when it works,
+-- and returns the same order when a request is repeated.
 -- docs/03 place_order, docs/07 "Database (pgTAP)". The two-session race for the last unit
 -- needs two connections, which pgTAP cannot open; see ADR-022.
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(32);
+select plan(38);
 
 -- Fixtures (as postgres)
 insert into auth.users (instance_id, id, aud, role, email) values
@@ -40,18 +41,30 @@ insert into coupons (code, type, value, min_order_cents, max_uses, used_count, e
   ('PGTAPUSED', 'fixed',   100, 0,     1,    1, null),
   ('PGTAPMIN',  'fixed',   100, 100000, null, 0, null);
 
+-- The DETAIL of the error a card checkout for shopper A raises now, or null if it succeeds.
+create function pg_temp.order_error_detail() returns text language plpgsql as $f$
+declare d text;
+begin
+  perform * from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', 'card', gen_random_uuid());
+  return null;
+exception when others then
+  get stacked diagnostics d = pg_exception_detail;
+  return d;
+end $f$;
+grant execute on function pg_temp.order_error_detail() to authenticated;
+
 -- ── Errors, as shopper A ───────────────────────────────────────────────────
 set local role authenticated;
 set local request.jwt.claims to '';
 
 select throws_ok(
-  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', null, 'card') $$,
-  'P0001', 'not_authenticated', 'no user: not_authenticated');
+  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', 'card', gen_random_uuid(), null) $$,
+  '28000', 'not_authenticated', 'no user: not_authenticated');
 
 set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
 
 select throws_ok(
-  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', null, 'card') $$,
+  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', 'card', gen_random_uuid(), null) $$,
   'P0001', 'cart_empty', 'empty cart: cart_empty');
 
 select lives_ok(
@@ -59,22 +72,24 @@ select lives_ok(
   'shopper adds to their own cart');
 
 select throws_ok(
-  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000b', 'eeeeeeee-0000-4000-8000-000000000001', null, 'card') $$,
+  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000b', 'eeeeeeee-0000-4000-8000-000000000001', 'card', gen_random_uuid(), null) $$,
   'P0001', 'address_invalid', 'someone else''s address: address_invalid');
 select throws_ok(
-  $$ select * from place_order(gen_random_uuid(), 'eeeeeeee-0000-4000-8000-000000000001', null, 'card') $$,
+  $$ select * from place_order(gen_random_uuid(), 'eeeeeeee-0000-4000-8000-000000000001', 'card', gen_random_uuid(), null) $$,
   'P0001', 'address_invalid', 'unknown address: address_invalid');
 
 insert into cart_items (cart_id, product_id, qty) values ('c0c0c0c0-0000-4000-8000-00000000000a', 'dddddddd-0000-4000-8000-000000000002', 2);
 select throws_ok(
-  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', null, 'card') $$,
-  'P0001', 'out_of_stock: pgTAP bread', 'more than in stock: out_of_stock names the product');
+  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', 'card', gen_random_uuid(), null) $$,
+  'P0001', 'out_of_stock', 'more than in stock: out_of_stock');
+select is(pg_temp.order_error_detail(), '["pgTAP bread"]',
+  'out_of_stock lists the products as JSON');
 delete from cart_items where product_id = 'dddddddd-0000-4000-8000-000000000002';
 
 insert into cart_items (cart_id, product_id, qty) values ('c0c0c0c0-0000-4000-8000-00000000000a', 'dddddddd-0000-4000-8000-000000000004', 1);
 select throws_ok(
-  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', null, 'card') $$,
-  'P0001', 'out_of_stock: pgTAP unstocked', 'no inventory row: out_of_stock');
+  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', 'card', gen_random_uuid(), null) $$,
+  'P0001', 'out_of_stock', 'no inventory row: out_of_stock');
 delete from cart_items where product_id = 'dddddddd-0000-4000-8000-000000000004';
 
 -- The shopper cannot see an inactive product, so it goes into the cart as postgres.
@@ -82,31 +97,31 @@ reset role;
 insert into cart_items (cart_id, product_id, qty) values ('c0c0c0c0-0000-4000-8000-00000000000a', 'dddddddd-0000-4000-8000-000000000003', 1);
 set local role authenticated;
 select throws_ok(
-  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', null, 'card') $$,
-  'P0001', 'out_of_stock: pgTAP retired', 'inactive product: out_of_stock');
+  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', 'card', gen_random_uuid(), null) $$,
+  'P0001', 'out_of_stock', 'inactive product: out_of_stock');
 delete from cart_items where product_id = 'dddddddd-0000-4000-8000-000000000003';
 
 select throws_ok(
-  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000002', null, 'card') $$,
+  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000002', 'card', gen_random_uuid(), null) $$,
   'P0001', 'slot_unavailable', 'full slot: slot_unavailable');
 select throws_ok(
-  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000003', null, 'card') $$,
+  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000003', 'card', gen_random_uuid(), null) $$,
   'P0001', 'slot_unavailable', 'past slot: slot_unavailable');
 select throws_ok(
-  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', gen_random_uuid(), null, 'card') $$,
+  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', gen_random_uuid(), 'card', gen_random_uuid(), null) $$,
   'P0001', 'slot_unavailable', 'unknown slot: slot_unavailable');
 
 select throws_ok(
-  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', 'NOPE', 'card') $$,
+  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', 'card', gen_random_uuid(), 'NOPE') $$,
   'P0001', 'coupon_invalid', 'unknown coupon: coupon_invalid');
 select throws_ok(
-  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', 'PGTAPOLD', 'card') $$,
+  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', 'card', gen_random_uuid(), 'PGTAPOLD') $$,
   'P0001', 'coupon_invalid', 'expired coupon: coupon_invalid');
 select throws_ok(
-  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', 'PGTAPUSED', 'card') $$,
+  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', 'card', gen_random_uuid(), 'PGTAPUSED') $$,
   'P0001', 'coupon_invalid', 'used-up coupon: coupon_invalid');
 select throws_ok(
-  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', 'PGTAPMIN', 'card') $$,
+  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', 'card', gen_random_uuid(), 'PGTAPMIN') $$,
   'P0001', 'coupon_invalid', 'order below coupon minimum: coupon_invalid');
 
 -- ── Failures left nothing behind ───────────────────────────────────────────
@@ -132,7 +147,7 @@ set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","
 
 -- 2 × 500 = 1000, 10% off = 100, under 3500 so delivery is 299. Lower-case code is accepted.
 select is(
-  (select total_cents from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', 'pgtap10', 'card')),
+  (select total_cents from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', 'card', '12121212-0000-4000-8000-000000000001', 'pgtap10')),
   1199, 'card order returns the total');
 
 reset role;
@@ -166,6 +181,37 @@ select results_eq(
      where o.user_id = 'aaaaaaaa-0000-4000-8000-000000000001' and o.pay_method = 'card' $$,
   $$ values ('pending_payment') $$,
   'card order starts with one pending_payment event');
+select is(
+  (select request_id from orders where user_id = 'aaaaaaaa-0000-4000-8000-000000000001' and pay_method = 'card'),
+  '12121212-0000-4000-8000-000000000001'::uuid, 'the order keeps the request that placed it');
+
+-- ── Repeating a request returns the order it placed (FC-25) ────────────────
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","role":"authenticated"}';
+
+select results_eq(
+  $$ select order_id, order_number, total_cents
+     from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', 'card', '12121212-0000-4000-8000-000000000001', 'pgtap10') $$,
+  $$ select id, number, total_cents from orders
+     where user_id = 'aaaaaaaa-0000-4000-8000-000000000001' and pay_method = 'card' $$,
+  'the same request again returns the same order, though the cart is now empty');
+select throws_ok(
+  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', 'card', gen_random_uuid()) $$,
+  'P0001', 'cart_empty', 'a new request with the cart emptied: cart_empty');
+select throws_ok(
+  $$ select * from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', 'card', null) $$,
+  '22023', 'invalid_request', 'a request id is required');
+
+reset role;
+set local request.jwt.claims to '';
+
+select results_eq(
+  $$ select (select count(*)::int from orders where user_id = 'aaaaaaaa-0000-4000-8000-000000000001'),
+            (select booked from delivery_slots where id = 'eeeeeeee-0000-4000-8000-000000000001'),
+            (select used_count from coupons where code = 'PGTAP10'),
+            (select reserved_qty from inventory where product_id = 'dddddddd-0000-4000-8000-000000000001') $$,
+  $$ values (1, 1, 1, 2) $$,
+  'the repeat booked, used and reserved nothing more');
 
 -- ── Cash order with free delivery ──────────────────────────────────────────
 insert into cart_items (cart_id, product_id, qty) values ('c0c0c0c0-0000-4000-8000-00000000000a', 'dddddddd-0000-4000-8000-000000000001', 7);
@@ -174,7 +220,7 @@ set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-000000000001","
 
 -- 7 × 500 = 3500, which reaches the free-delivery threshold.
 select is(
-  (select total_cents from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', null, 'cash')),
+  (select total_cents from place_order('ffffffff-0000-4000-8000-00000000000a', 'eeeeeeee-0000-4000-8000-000000000001', 'cash', gen_random_uuid(), null)),
   3500, 'order of 3500 or more has free delivery');
 
 reset role;

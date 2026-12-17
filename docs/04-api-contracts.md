@@ -54,6 +54,7 @@ export const PlaceOrderInput = z.object({
   slotId: z.string().uuid(),
   coupon: z.string().trim().toUpperCase().max(20).optional(),
   payMethod: z.enum(['card', 'cash']),
+  requestId: z.string().uuid(), // new per attempt, reused on retry (FC-25, ADR-037)
 });
 export const PlaceOrderResult = z.object({
   orderId: z.string().uuid(),
@@ -86,7 +87,7 @@ DB row types are generated with `supabase gen types typescript` into `packages/t
 | `useAddresses()` | query | `addresses` | signed in only; default first, then oldest first |
 | `useSetDefaultAddress()` | mutation | RPC `set_default_address(p_id)` | optimistic; rolls back with a toast; fails at once offline (ADR-034) |
 | `useAddAddress()` | mutation | RPC `add_address(...)` → stored row | `AddressInput` (form + optional pin); not optimistic; adds the stored row to the cache |
-| `usePlaceOrder()` | mutation | Edge fn `place-order` | never optimistic; disabled offline |
+| `usePlaceOrder()` | mutation | Edge fn `place-order` via `placeOrder()` | never optimistic; disabled offline; one `requestId` per attempt, reused on retry |
 | `useOrders()` | infinite query | `orders` | cursor on `created_at` |
 | `useOrder(id)` | query | `orders` + `order_items` | |
 | `useOrderEvents(id)` | query + realtime | `order_events` | subscribes channel `order:{id}`, appends to cache |
@@ -97,14 +98,17 @@ DB row types are generated with `supabase gen types typescript` into `packages/t
 
 ### `POST /functions/v1/place-order`
 
-Auth: user JWT. Body: `PlaceOrderInput`. Calls `rpc('place_order')` with the user's JWT, then creates a Stripe PaymentIntent for card payments and inserts a `payments` row.
+Auth: user JWT. Body: `PlaceOrderInput`. Calls `rpc('place_order')` with the user's JWT, then (FC-26) creates a Stripe PaymentIntent for card payments and inserts a `payments` row. Until FC-26 only cash orders are placed (ADR-037). Every error body is a `PlaceOrderError` (`packages/types`); the client is `placeOrder()` in `packages/api/src/orders.ts`.
+
+The same `requestId` sent again returns the order it already placed, so a retry after a timeout cannot place a second order.
 
 | Status | Body |
 | --- | --- |
 | 200 | `PlaceOrderResult` |
-| 400 | `{ code: 'validation', issues }` |
-| 409 | `{ code: 'out_of_stock', items: string[] }` · `{ code: 'slot_unavailable' }` · `{ code: 'coupon_invalid' }` · `{ code: 'cart_empty' }` |
+| 400 | `{ code: 'validation', issues: { path, message }[] }` |
 | 401 | `{ code: 'not_authenticated' }` |
+| 409 | `{ code: 'out_of_stock', items: string[] }` · `{ code: 'slot_unavailable' }` · `{ code: 'coupon_invalid' }` · `{ code: 'cart_empty' }` · `{ code: 'address_invalid' }` · `{ code: 'pay_method_unavailable' }` (card, until FC-26) |
+| 500 | `{ code: 'unknown' }` (logged; safe to retry with the same `requestId`) |
 
 ### `POST /functions/v1/stripe-webhook`
 
