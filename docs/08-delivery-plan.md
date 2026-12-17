@@ -31,20 +31,20 @@ gantt
 
 - [x] **FC-01** Init pnpm + Turborepo monorepo with `apps/mobile`, `apps/admin`, `packages/{ui,api,types,config}` (apps scaffolded by FC-04 / FC-05)
 - [x] **FC-02** Shared tsconfig (strict), ESLint, Prettier, Husky + lint-staged
-- [ ] **FC-03** GitHub Actions: lint, typecheck, test with Turbo cache
-- [ ] **FC-04** Expo app with Expo Router, NativeWind, Figtree font, light/dark theme
-- [ ] **FC-05** Next.js admin with Tailwind using shared preset
-- [ ] **FC-06** Tokens in `packages/ui` + Tailwind preset
-- [ ] **FC-07** Components: Button, IconButton, Chip, Badge, PriceTag, QuantityStepper, ProductCard, ListRow, Toast, Skeleton, EmptyState (+ stories, tests)
-- [ ] **FC-08** Storybook (React Native web) deployed to Chromatic or Vercel
-- [ ] **FC-09** Supabase project + migrations 0001–0003 + seed (~300 products)
-- [ ] **FC-10** `pnpm gen:types`, zod schemas, mappers, query keys
-- [ ] **FC-11** Sentry in both apps
-- [ ] **FC-12** pgTAP tests for RLS
+- [ ] **FC-03** GitHub Actions: lint, typecheck, test with Turbo cache — `.github/workflows/ci.yml` written (ADR-021); tick once the first run on GitHub is green
+- [x] **FC-04** Expo app with Expo Router, NativeWind, Figtree font, light/dark theme
+- [x] **FC-05** Next.js admin with Tailwind using shared preset
+- [x] **FC-06** Tokens in `packages/ui` + Tailwind preset
+- [x] **FC-07** Components: Button, IconButton, Chip, Badge, PriceTag, QuantityStepper, ProductCard, ListRow, Toast, Skeleton, EmptyState (+ stories, tests)
+- [x] **FC-08** Storybook (React Native web) deployed to Chromatic or Vercel — https://freshcart-storybook.vercel.app (`pnpm deploy:storybook`)
+- [x] **FC-09** Supabase project + migrations 0001–0003 + seed (~300 products) — hosted project (ADR-019), plus 0004 for advisor fixes
+- [x] **FC-10** `pnpm gen:types`, zod schemas, mappers, query keys
+- [ ] **FC-11** Sentry in both apps — wired in both apps (ADR-020); tick once a test event from each app reaches Sentry
+- [x] **FC-12** pgTAP tests for RLS — `supabase/tests/` (91 assertions, green on the hosted project) + `db.yml` (ADR-022)
 
 ## Phase 2 · Shop (weeks 3–4)
 
-- [ ] **FC-13** Auth: Welcome screen, sign up form (RHF + zod), email OTP sign-in, 6-box code input with paste and resend timer, guest mode, sign-in gates with return-to-intent, SecureStore session, auth gate in root layout (US-A1 to US-A8)
+- [ ] **FC-13** Auth: Welcome screen, sign up form (RHF + zod), email OTP sign-in, 6-box code input with paste and resend timer, guest mode, sign-in gates with return-to-intent, SecureStore session, auth gate in root layout (US-A1 to US-A8) — PR 1 of 3 done: Supabase client, SecureStore session, gate, guest mode, sign-out, migration 0005 (ADR-023). PR 2 done: `TextField`, `Checkbox`, `OtpInput`, `danger` token (ADR-024). Next: screens
 - [ ] **FC-14** Tab layout (Home, Search, Cart, Orders, Account) with iOS/Android styles
 - [ ] **FC-15** Home: address chip, search entry, category chips, deals rail, buy-again rail, popular grid, skeletons
 - [ ] **FC-16** Search: debounced full-text query, category filter, sort, infinite scroll, empty state

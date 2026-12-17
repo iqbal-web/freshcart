@@ -81,3 +81,178 @@ Status: accepted
 Context: TypeScript 7 (native compiler) is the npm `latest`, but typescript-eslint 8.x supports only `<6.1`. `@commitlint/cli` 21 requires Node `>=22.12`, which is above the Node 20 in `09-ci-cd-and-environments.md`.
 Decision: Pin `typescript@~6.0.3`, set `engines.node` to `>=22.12` with `.nvmrc` at 22, and run CI on Node 22. Use lint-staged 16 (17 needs Node 22.22+).
 Consequences: Type-aware linting works today. Move to TypeScript 7 when typescript-eslint supports it. The `ci.yml` outline in doc 09 uses Node 22 instead of 20.
+
+## ADR-011: Tailwind 3.4, preset lives in `@freshcart/ui`
+
+Status: accepted
+Context: NativeWind 4 (latest stable) requires Tailwind 3; NativeWind 5 with Tailwind 4 is still a release candidate. The docs placed the preset in `packages/config`, but the preset reads the tokens in `packages/ui`, and `ui` already depends on `config` for its tsconfig and lint setup, so that would be a dependency cycle.
+Decision: Both apps use Tailwind 3.4 with one preset at `@freshcart/ui/tailwind-preset` (`packages/ui/src/tailwindPreset.ts`), built from the tokens. Colours are CSS variables (`--fc-<token>`) switched by `prefers-color-scheme`, so the same classes work in light and dark. The preset replaces (not extends) colours, type, spacing and radius so off-token classes such as `p-7` or `text-red-500` produce nothing.
+Consequences: One source of truth, enforced by the build. Moving to Tailwind 4 means waiting for NativeWind 5 stable, then rewriting the preset as CSS `@theme`.
+
+## ADR-012: Contrast fixes to the colour tokens
+
+Status: accepted
+Context: The `pnpm a11y:contrast` check (FC-06) found two light-mode failures against WCAG AA, which the PRD requires: `warning` `#B8741A` on white is 3.78:1 (low stock text needs 4.5:1), and the prototype's white text on `accent` (cart badge) is 3.10:1.
+Decision: Darken light `warning` to `#9B6116` (same hue, 4.5:1 or more on `surface`, `bg` and `surface-soft`). Add an `on-accent` token, `#122017` in both schemes (5.44:1), for text on `accent` fills; `accent` itself is unchanged.
+Consequences: The low stock label is slightly browner and the cart badge uses dark text on tomato red. Every new colour pair must be added to `CONTRAST_PAIRS` in `packages/ui/src/contrast.ts`; `pnpm test` fails if any pair is below AA. Note: `line` (about 1.3:1) is fine for dividers and card borders but not for input borders, which need 3:1; that is for FC-13 to resolve when the first input ships.
+
+## ADR-013: Mobile app setup details (FC-04)
+
+Status: accepted
+Context: Setting up Expo SDK 58 with NativeWind 4 in the monorepo turned up several constraints the docs do not cover.
+Decision:
+- Light/dark colours are applied on the root view with NativeWind `vars(themeVars(scheme))`, driven by `useColorScheme()`, as well as through the preset's `:root` variables. The explicit `vars()` path is documented NativeWind behaviour and does not depend on media-query support in native CSS.
+- Figtree is loaded with expo-font's multi-face family form (one `Figtree` family, weights 400/600/700/800), so `fontWeight` picks the face. Weights are imported from per-weight subpaths; the package root would bundle all 14 faces (about 560 KB).
+- `app.config.ts` cannot import workspace TypeScript (Expo's config loader does not transpile it), so its four native colours are literals checked against the tokens by `app.config.test.ts`.
+- `eslint-plugin-react-native-a11y` declares ESLint 8 as its peer; its rules were verified to work on ESLint 10, and a `:peer` override in `pnpm-workspace.yaml` records that.
+Consequences: Theming, fonts and lint work without forks or patches. When the a11y plugin or Expo's config loader changes, revisit the override and the mirrored colours.
+
+## ADR-014: Admin setup and strict release-age policy (FC-05)
+
+Status: accepted
+Context: Adding Next.js 16 turned up three issues. `create-next-app` now scaffolds Tailwind 4, but the shared preset is Tailwind 3.4 (ADR-011). `eslint-config-next` sets its own parser and enables only a few `jsx-a11y` rules. pnpm's built-in one-day `minimumReleaseAge` is lenient by default, so installing `next@16.5.2` (published the day before) silently added 19 entries to `minimumReleaseAgeExclude`.
+Decision:
+- The admin is hand-written instead of generated, on Tailwind 3.4 with the shared preset. `next/font` provides Figtree through `--font-figtree`, and the admin's Tailwind config points `font-sans` at that variable.
+- ESLint order is Next config, then `jsx-a11y` strict rules, then the shared base, so our parser and TypeScript rules win. The eslint-10 `:peer` overrides were extended after the rules were verified to fire.
+- `minimumReleaseAge: 1440` is set explicitly in `pnpm-workspace.yaml`, which makes the check strict: a version younger than a day fails to install instead of being exempted silently. The auto-added exemptions were removed, `next`/`eslint-config-next` were pinned to 16.5.1 and `turbo` to 2.11.14, and the lockfile was rebuilt from a fresh resolution that passes the policy.
+Consequences: Fewer surprise upgrades and a basic guard against hijacked fresh releases. Adding a package published within the last day fails; wait a day, or add a reviewed, version-pinned entry to `minimumReleaseAgeExclude`.
+
+## ADR-015: Component library rules (FC-07)
+
+Status: accepted
+Context: `@freshcart/ui` components are shared by every screen and must stay free of app concerns (i18n, data fetching) while enforcing accessibility.
+Decision:
+- No i18n inside `ui`. Every visible string and accessible name is a prop; TypeScript requires the ones that matter (`IconButton.accessibilityLabel`, `Badge` count label, `PriceTag.accessibilityLabel` when a compare-at price is shown). Apps pass `t('...')` values.
+- Icons are passed as components (`icon={Heart}`) matching `{ size, color, strokeWidth }`, so `ui` does not depend on an icon library.
+- Platform press feedback lives in one helper (`pressFeedback`): ripple on Android, opacity on iOS.
+- Sizes from the guidelines that are off the spacing scale become named tokens (`icon-sm` 36, `badge` 18) instead of arbitrary `[36px]` classes.
+- Lint: `react-native-a11y/has-accessibility-hint` is off (hints are optional per Apple and Material guidance; labels stay required), and `testing-library/no-await-sync-events` is off because RNTL 14 made `render` and `fireEvent` async.
+- `ui` tests run as two Jest projects: `*.test.ts` in Node, `*.test.tsx` under jest-expo.
+Consequences: Components are easy to test and translate. Callers write a little more (labels as props). Web code must import `@freshcart/ui/tokens` or `/tailwind-preset`, not the package root, which pulls in react-native.
+
+## ADR-016: React Native `Animated` for component motion until FC-43
+
+Status: accepted
+Context: Skeleton and Toast need light motion with reduce-motion support. Under jest-expo, Reanimated 4.7 runs its native initialisers even through its official mock (with the Worklets mock and resolver in place), so components using it cannot be tested without patching module resolution.
+Decision: `@freshcart/ui` uses React Native's built-in `Animated` (native driver) plus a `useReducedMotion` hook built on `AccessibilityInfo`. Reanimated stays installed (NativeWind needs it) and is revisited for the signature animations in FC-43.
+Consequences: Components are testable today and still respect reduce motion. Moving to Reanimated later needs a working Jest setup first.
+
+## ADR-017: NativeWind gotchas found in the first visual check
+
+Status: accepted
+Context: Running the mobile app on web (react-native-web) and screenshotting it showed problems that unit tests could not: NativeWind's web runtime throws when `darkMode` is `media`, and NativeWind does not apply `className` to `Animated.View`, so the Skeleton had no size or colour.
+Decision: `apps/mobile/tailwind.config.js` overrides `darkMode: 'class'`; native still follows the system scheme and colours come from `vars()` on the root view. The admin keeps `media`. In `@freshcart/ui`, animated components put classes on a plain `View` and animate only `opacity` on an inner or outer `Animated.View`, with token colours passed as styles where needed. `dark:` variants are avoided in `ui`; components read `useColorScheme()` instead.
+Consequences: The mobile app runs on iOS, Android and web. A screenshot check (headless Chrome against `expo start --web`) is worth repeating whenever shared components change.
+
+## ADR-018: Storybook setup for `@freshcart/ui`
+
+Status: accepted
+Context: FC-08 needs every `ui` component in a browsable library, in light and dark, with accessibility checks. The components are React Native and are styled with NativeWind.
+Decision:
+- Storybook 11 with `@storybook/react-native-web-vite`, with NativeWind's JSX runtime (`jsxImportSource: 'nativewind'`) and its packages transpiled. `packages/ui/tailwind.config.ts` uses the shared preset with `darkMode: 'class'`.
+- Each story renders twice, side by side, inside `ColorSchemeProvider` (light and dark), so one screenshot covers both schemes.
+- `addon-a11y` runs with `test: 'error'`: an accessibility violation fails the story.
+- `lucide-react-native` is aliased to `lucide-react` in Vite. They render the same icons with the same props, but the native package needs `react-native-svg`'s asset registry, which cannot run in Vite.
+- Stories pass all accessible labels as props, as apps do. Interactive stories (Chip filter, QuantityStepper, Toast, ProductCard shelves) hold their own state in a small named component.
+- Hosting: Vercel (static deploy of the built Storybook, project `freshcart-storybook`), chosen over Chromatic for FC-08. Chromatic visual diffs can be added later.
+Consequences: All 51 stories render in both schemes and are public at https://freshcart-storybook.vercel.app. Icons in Storybook come from a sibling package, so a lucide version bump must update both packages together.
+
+## ADR-019: Hosted Supabase and fixes to the documented schema (FC-09)
+
+Status: accepted
+Context: Local Supabase (`supabase start`) runs in Docker, and Docker cannot run on the development machine yet: hardware virtualisation is off in the BIOS. Reviewing the SQL in `docs/03-data-schema.md` for FC-09 also found a privilege escalation and a missing trigger.
+Decision:
+- **Hosted project.** Development uses a hosted Supabase project. The CLI is a root dev dependency (`pnpm exec supabase`). Migrations go in with `db push`, and `gen:types` uses `--remote`. Local Docker remains the target once virtualisation is available. The migrations do not depend on which one is used.
+- **Role guard.** The "own profile" policy lets a user update their own row, which included `role`: any shopper could make themselves admin. The `profiles_guard_role` trigger now rejects role changes unless the caller is an admin, or is a backend connection with no user (SQL editor, service role).
+- **Explicit table privileges.** 0002 revokes all table and sequence privileges from `anon` and `authenticated`, then grants only what the policies are written for. Profiles get no insert or delete (the signup trigger creates them), and coupons get nothing at all. RLS still decides which rows.
+- **Function privileges.** Postgres lets `PUBLIC` execute every new function. Trigger functions are revoked from all API roles. `place_order` is executable by `authenticated` only.
+- **Status trigger.** `orders_apply_status` implements the "Status transitions" section, which had no SQL. It rejects transitions not in the diagram. On `cancelled` it releases reservations and the slot; on `delivered` it deducts stock. It does not insert `order_events`, because callers already do (avoids duplicate events and duplicate pushes).
+- **`place_order` fixes.**
+  - It locks rows with `for update of i`, so only stock rows are locked, not the shopper's cart rows.
+  - A product with no inventory row, or an inactive product, now counts as out of stock. Before, both were skipped silently.
+  - Cash orders get a first event of `paid`, matching their real starting status.
+- **Seed.**
+  - `seed.sql` is generated by `scripts/gen-seed.ts` (deterministic): 299 products, 7 categories, 7 sample orders.
+  - Seed users have no password. The repo is public, so a seeded admin with a known password would be an open door. Real admins are promoted with one SQL line (`supabase/README.md`).
+- **Docs.** The doc's table count was corrected from 13 to 14.
+- **Advisor fixes (0004).** After the first push, `supabase db advisors` reported 46 warnings and no errors. 0004 fixes the three kinds that came from our SQL: `auth.uid()` and `is_admin()` now run once per query (wrapped in `select`); admin catalog policies are split per write action so reads run one policy; `is_admin` moved to a `private` schema the API does not expose. Four warnings remain, all expected: `place_order` is callable by signed-in users (it is the checkout), Supabase's own `rls_auto_enable` function (two warnings), and the leaked-password check, a dashboard setting that matters little with email-code sign-in.
+Consequences: The data layer is safer than specified, and the docs point to this ADR. Seeding and resetting run against the hosted project, so `db reset --remote` deletes real data there; it's fine for a portfolio dev project, never for production. pgTAP tests (FC-12) must cover the role guard and the transition trigger.
+
+## ADR-020: Sentry setup (FC-11)
+
+Status: accepted
+Context: Both apps need crash and performance reporting (docs/01 "Observability", the docs/10 performance budgets). Local development must not send events, and error reports must never carry shopper data.
+Decision:
+- **Off without a DSN.** Each app reads its DSN from a public env var (`EXPO_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`) and starts nothing when it is empty. The options live in a pure, unit-tested `sentryOptions()` in each app's `lib/sentry.ts`.
+- **Privacy.** `sendDefaultPii: false` everywhere: no IP addresses, cookies or request bodies. User context will be only an opaque id (FC-13).
+- **Sampling.** Every trace in development, 20% in builds.
+- **Mobile.**
+  - `Sentry.wrap` on the root layout.
+  - Render errors are reported through `wrapExpoRouterErrorBoundary` around Expo Router's `ErrorBoundary`.
+  - Metro uses `getSentryExpoConfig` (debug IDs for source maps), and the `@sentry/react-native/expo` config plugin handles native crashes and source-map upload in EAS builds.
+  - Navigation tracing uses `reactNavigationIntegration`, registered with `useNavigationContainerRef()`. Sentry's `expoRouterIntegration` is **not** used: in SDK 8.28 it reads `expo-router/build/global-state/router-store`, which expo-router 58 no longer has. Without that file it silently does nothing (Metro prints a harmless resolution warning for this lookup). Revisit when Sentry supports expo-router 58.
+- **Admin.**
+  - `instrumentation-client.ts` (browser) and `instrumentation.ts` (Node/Edge via `register()`, plus `onRequestError`).
+  - `app/global-error.tsx` for root-layout crashes.
+  - `withSentryConfig` comes from `@sentry/nextjs/config` (its v11 location), with telemetry off.
+- **Source maps.** They upload only when `SENTRY_AUTH_TOKEN` is set in CI, EAS or Vercel. Without it, builds still succeed.
+- **pnpm.** `@sentry/cli`'s install script is not allowed. Its binary comes from the per-platform optional package (`@sentry/cli-win32-x64` and others), which was verified to run.
+Consequences: Local work never reports. Readable stack traces need the auth token in each build environment. Navigation spans carry screen names from React Navigation rather than Expo Router's templated paths until the integration catches up.
+
+## ADR-021: CI workflow (FC-03)
+
+Status: accepted
+Context: docs/09 sketched `ci.yml` before the repo existed. Some details no longer match the repo.
+Decision:
+- **Default branch.** Pushes to `Upstream` trigger CI, not `main`, because `Upstream` is the repo's default branch.
+- **Node 22 from `.nvmrc`**, not Node 20, to match `engines.node` (`>=22.12`).
+- **Two turbo runs.** `turbo run lint typecheck` and then `turbo run test -- --coverage`. Turbo passes the arguments after `--` to every task in a run, so one combined run would hand `--coverage` to ESLint and `tsc`.
+- **Format check in CI.** `pnpm format:check` runs too, so formatting is enforced even when the Husky hook is skipped.
+- **`--affected` only on pull requests.** Pushes to `Upstream` check everything. Turbo's cache keeps the unchanged work fast.
+- **Turbo cache through `actions/cache`** on `.turbo/cache`, with no Vercel remote cache. It needs no token and stays within the free tier.
+- **Codecov does not block.** The upload uses the `CODECOV_TOKEN` secret with `fail_ci_if_error: false`, so a Codecov outage or a missing token never turns CI red. Coverage thresholds and badges are FC-50.
+Consequences: To require `ci / check` on `Upstream`, add it to branch protection by hand on GitHub. The first green run on GitHub ticks FC-03.
+
+## ADR-022: pgTAP tests (FC-12)
+
+Status: accepted
+Context: docs/07 asks for pgTAP tests of the RLS policies and `place_order`, and ADR-019 adds the role guard and the status trigger. The development machine has no Docker, and `supabase test db` needs Docker even for `--remote`, because pg_prove runs in a container.
+Decision:
+- **Five files in `supabase/tests/`, 91 assertions:**
+  - `01`: every table has RLS and the API roles get only the ADR-019 grants.
+  - `02`: shoppers see and change only their own rows; anon sees only the catalog; admins see everything and move orders.
+  - `03`: the profile role guard.
+  - `04`: every `place_order` error, no partial rows after a failure, and the full effects of a card order and a cash order.
+  - `05`: every allowed and rejected status transition, and the stock and slot effects of cancel and deliver.
+- **Self-contained fixtures.** Each file creates its own users, products, slots and coupons with fixed UUIDs, and names its coupons and orders with a `PGTAP` prefix. The tests do not depend on `seed.sql`.
+- **Every file rolls back.** Each runs in one transaction that ends in `rollback`, so a run against the hosted project leaves no rows. The only trace is `order_number_seq`, which a run advances by 2.
+- **CI.** `db.yml` runs `supabase start` and `supabase test db` on GitHub's runners, which have Docker.
+- **Locally, until Docker works.** The files were verified against the hosted project with `supabase db query --remote`. The runner ends the transaction with an error that carries the TAP output, so the run always rolls back. It is not committed.
+- **Not covered: the race for the last unit.** docs/07 asks for a test where two sessions buy the last unit. pgTAP runs on one connection, so it cannot test this. The `for update of i` lock in `place_order` is what prevents overselling. Revisit with `dblink` or a two-client script if it ever regresses.
+Consequences: Policy, grant and checkout changes are caught in CI. A finding is documented in `03`: the "own profile" policy's `with check (id = auth.uid())` stops an admin from editing another user's profile through the API, even though the role guard would allow it. That matches the current README (admins are promoted in SQL). The admin app (FC-34) needs an RPC or a policy change if admins should edit profiles.
+
+## ADR-023: Auth foundation (FC-13)
+
+Status: accepted
+Context: FC-13 covers US-A1 to US-A8. It is split into three PRs to stay near the 400-line limit: foundation, UI kit inputs, screens. This entry covers the foundation.
+Decision:
+- **Session in SecureStore, in chunks.** docs/06 requires SecureStore. The Expo Supabase guide now suggests `expo-sqlite`'s `localStorage`, but that file is not encrypted. Expo sets no size limit on SecureStore, but some iOS releases rejected values above about 2 KB, and a Supabase session is larger. `lib/secureStorage.ts` therefore splits the session into 600-character chunks (under 2 KB even at 3 bytes per character), with the chunk count written last. The web build falls back to `localStorage`. The `expo-secure-store` config plugin keeps these values out of Android Auto Backup, because a restored copy cannot be decrypted on a new device.
+- **Sign-up name and phone go in user metadata.** `signInWithOtp` sends `full_name` and `phone` in `options.data`. Migration 0005 changes the signup trigger to copy them into `profiles`, so the profile is complete as soon as the account exists. Users can write their own metadata, so the trigger trims it and keeps only plausible values (name 2–80 characters; phone matching the same pattern as the zod schema). pgTAP file `06` covers this.
+- **Sign in never creates accounts.** It uses `shouldCreateUser: false`, and an unknown email maps to `no_account`, so the screen can offer Create account instead of silently creating one. Sign-up with an email that already exists just sends a sign-in code; the trigger does not run again, so the stored profile is kept.
+- **Error codes.** `@freshcart/api` maps Supabase Auth errors to `no_account`, `invalid_code`, `rate_limited`, `invalid_email`, `network` and `unknown`, so screens never read Supabase error strings.
+- **State ownership.** Supabase owns the session; `SessionProvider` mirrors it as React state from `onAuthStateChange`. Zustand holds only what the server does not know: the guest flag (persisted in SecureStore) and the return-to target (in memory). TanStack Query is created now, so sign-out can clear its cache.
+- **Gate.** `resolveGate` is a pure, tested function. The root layout keeps the splash screen up until the session and the stored guest flag are known. It mounts the navigator for a redirect, and hides the splash only once the user is on the right screen, so Home never flashes before Welcome. Expo Router's `Stack.Protected` was considered, but it cannot express "guests may open sign-in" plus return-to-intent without extra state.
+- **Sign-out** uses `scope: 'local'`. supabase-js removes the stored session before the network call, so sign-out works offline. It also clears the query cache and the guest flag. The persisted cache (FC-20) must also be cleared once it exists.
+- **Sentry user.** On sign-in Sentry gets only the user id, never email or name (ADR-020).
+Consequences: Welcome is a stub with only "Continue as guest" until the screens PR. The app needs `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` in `apps/mobile/.env`; without them it stops at startup with a message pointing to `.env.example`. Codes only arrive by email if the Supabase Magic Link template contains `{{ .Token }}`.
+
+## ADR-024: Form inputs and the `danger` colour (FC-13)
+
+Status: accepted
+Context: The auth screens need a text field, a checkbox for terms consent, and the 6-box code input (US-A2, US-A4). Inline errors need a text colour, and `accent` (#FF5A36) reaches only about 3:1 on white, below the 4.5:1 that WCAG AA requires for text.
+Decision:
+- **New `danger` token.** Light #B42318 (6.57:1 on `surface`) and dark #FF8A73 (7.58:1), used for error text and invalid-field borders. `pnpm a11y:contrast` checks both pairs. `accent` stays for badges, the heart and destructive fills.
+- **`TextField`** takes a `ref` (React 19 ref-as-prop), so a form can move focus to the first invalid field. Its error is the input's accessibility hint, so it is read on focus, and a polite live region announces it on Android when it appears.
+- **`Checkbox`** makes the whole row the touch target and receives its check icon as a prop, like `QuantityStepper`, so `@freshcart/ui` has no icon-library dependency at runtime.
+- **`OtpInput` uses one hidden field under six visual boxes**, not six inputs. One field gives auto-advance, backspace and paste for free. It also gets the platform's one-time-code suggestion (`textContentType="oneTimeCode"`, `autoComplete="one-time-code"`), and screen readers hear a single labelled field instead of six unlabelled ones. Pasted text is stripped to digits, so "Your code: 482 913" fills all boxes. `onComplete` fires once, when the sixth digit arrives. The field sits at 5% opacity rather than 0, because some iOS versions skip code autofill for a fully invisible field.
+Consequences: Screens get labelled, accessible inputs with tested behaviour. Whether one-time-code autofill appears depends on the OS and the email client, so it is a convenience; typing and paste always work.

@@ -17,6 +17,7 @@ Code should read like it was written by one careful person. When in doubt, choos
 - Feature-first: `features/<feature>/{components,hooks,logic,store.ts,index.ts}`.
 - `logic/` holds pure functions (no React, no I/O). This is where unit tests concentrate.
 - Routes in `app/` are thin: they compose feature components and read params; no data fetching logic inline.
+- Never put tests, stories or helpers in `apps/mobile/app/`: Expo Router turns every `.ts(x)` file there into a route. Test the feature component instead.
 - One component per file. File name = export name.
 - Barrel `index.ts` only at feature and package level, not in every folder.
 
