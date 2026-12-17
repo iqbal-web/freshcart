@@ -13,6 +13,7 @@ import {
   AddressForm,
   AddressInput,
   CartLine,
+  CheckoutDraft,
   Email,
   EmailForm,
   Money,
@@ -235,5 +236,25 @@ describe('AddressInput', () => {
 
   it('refuses a pin off the globe', () => {
     expect(AddressInput.safeParse({ ...form, pin: { lat: 91, lng: 0 } }).success).toBe(false);
+  });
+});
+
+describe('CheckoutDraft', () => {
+  const draft = {
+    userId: ID,
+    savedAt: 1_800_000_000_000,
+    step: 'slot',
+    addressId: ID,
+    slotId: null,
+    payMethod: null,
+  };
+
+  it('accepts a draft in progress', () => {
+    expect(CheckoutDraft.parse(draft)).toEqual(draft);
+  });
+
+  it('refuses an unknown step or payment method', () => {
+    expect(CheckoutDraft.safeParse({ ...draft, step: 'gift-wrap' }).success).toBe(false);
+    expect(CheckoutDraft.safeParse({ ...draft, payMethod: 'crypto' }).success).toBe(false);
   });
 });

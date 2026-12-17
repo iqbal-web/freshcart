@@ -6,6 +6,7 @@ import { useSignOut } from './useSignOut';
 
 import type { ReactNode } from 'react';
 
+import { useCheckoutDraft } from '@/features/checkout/draftStore';
 import { createTestQueryClient } from '@/test/queryClient';
 
 jest.mock('@/lib/supabase', () => ({
@@ -29,6 +30,10 @@ describe('useSignOut', () => {
     queryClient.setQueryData(['cart'], { lines: [] });
     useAuthStore.getState().continueAsGuest();
     useAuthStore.getState().rememberReturnTo('/');
+    useCheckoutDraft.getState().send('00000000-0000-4000-8000-000000000003', {
+      type: 'choosePayment',
+      payMethod: 'cash',
+    });
 
     const wrapper = ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -41,5 +46,6 @@ describe('useSignOut', () => {
     // The copy saved on the device goes too, so the next person never sees this cart.
     expect(queryPersister.removeClient).toHaveBeenCalled();
     expect(useAuthStore.getState()).toMatchObject({ isGuest: false, returnTo: null });
+    expect(useCheckoutDraft.getState().draft).toBeNull();
   });
 });

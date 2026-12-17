@@ -392,3 +392,15 @@ Decision:
 - **Android release builds need `GOOGLE_MAPS_ANDROID_API_KEY`** (EAS env, restricted to the package and signing key, docs/09); Expo Go and iOS need no key.
 - **Edit and delete wait for FC-32** (Account). Shipped in two PRs: list and default, then add with a map pin.
 Consequences: Checkout can trust that a user with addresses has exactly one default. The hosted project needs migration 0008 (`supabase db push`) before the app can set a default there; `db.ts` was updated by hand to match, and `pnpm gen:types` should leave it unchanged.
+
+## ADR-035: Checkout as a hand-written machine with a per-account draft (FC-23)
+
+Status: accepted
+Context: US-30 asks for three checkout steps where Continue waits for a valid step and Back keeps choices; US-35 asks that a killed app resumes at the same step. docs/07 asks for 100% coverage of the machine, and docs/06 puts the draft in Zustand with MMKV.
+Decision:
+- **A typed reducer, not a library** (`features/checkout/logic/machine.ts`). Three steps and six events do not need XState. The state is the step plus `addressId`, `slotId` and `payMethod`; a step opens only when every earlier step is complete, Back keeps everything, and a refused or empty event returns the same object, so callers can skip work. `firstIncompleteStep()` sends a deep link to the right step. Placing the order is not an event: it is a server call (FC-25) that needs `isComplete`.
+- **The draft is Zustand persisted to AsyncStorage** (`features/checkout/draftStore.ts`), like the query cache in ADR-032, because MMKV does not run in Expo Go; this departs from docs/06 until the move to a dev build. The steps and the stored shape are zod schemas in `packages/types` (`CheckoutStep`, `CheckoutDraft`), so a damaged or older draft is dropped on load, not trusted.
+- **A draft belongs to one account and lasts a day.** Another account on the device, or a draft older than 24 hours, starts from the address step, since slots and stock will have moved on. Sign-out clears it, and a placed order will (FC-25). Refused events do not refresh its age.
+- **`StepIndicator` joins `@freshcart/ui`**: a bar and name per step, announced once as a progress bar with a value such as "Step 2 of 3, Delivery". The app passes the translated names and value (ADR-016).
+- Shipped in two PRs: the machine, the draft and the indicator, then the checkout screens and routes.
+Consequences: Checkout reopens where it was left for the same account on the same device within a day. The screens read and change checkout only through the draft store, so no step can be skipped from the UI.

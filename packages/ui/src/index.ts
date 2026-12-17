@@ -26,6 +26,7 @@ export { OTP_LENGTH, OtpInput, type OtpInputHandle, sanitizeOtp } from './compon
 export { MAX_LINE_QTY, QuantityStepper } from './components/QuantityStepper';
 export { SearchField } from './components/SearchField';
 export { Skeleton } from './components/Skeleton';
+export { StepIndicator } from './components/StepIndicator';
 export { TabBar, type TabBarItem } from './components/TabBar';
 export { TextField } from './components/TextField';
 export { Toast } from './components/Toast';

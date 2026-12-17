@@ -84,7 +84,7 @@ freshcart/
 │  │  │  ├─ catalog/   { components/, hooks/, logic/ }
 │  │  │  ├─ cart/      { components/, hooks/, logic/, store.ts }
 │  │  │  ├─ wishlist/
-│  │  │  ├─ checkout/  { machine.ts, steps/ }
+│  │  │  ├─ checkout/  { logic/machine.ts, draftStore.ts, steps/ }   # ADR-035
 │  │  │  ├─ orders/
 │  │  │  ├─ account/
 │  │  │  ├─ addresses/ { components/, hooks/, logic/ }

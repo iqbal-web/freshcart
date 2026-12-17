@@ -274,3 +274,23 @@ export type AddressForm = z.infer<typeof AddressForm>;
 /** What add_address stores: the form plus the pin, if one was placed. */
 export const AddressInput = AddressForm.extend({ pin: Coordinates.nullable() });
 export type AddressInput = z.infer<typeof AddressInput>;
+
+// ── Checkout draft (FC-23) ────────────────────────────────────────────────────────
+
+/** The checkout steps, in order (US-30). */
+export const CheckoutStep = z.enum(['address', 'slot', 'payment']);
+export type CheckoutStep = z.infer<typeof CheckoutStep>;
+
+/**
+ * A checkout in progress as the device keeps it (US-35): whose it is, when it was saved, the
+ * step and the choices so far. Parsed on load, since device storage may hold anything.
+ */
+export const CheckoutDraft = z.object({
+  userId: Uuid,
+  savedAt: z.number().int().nonnegative(),
+  step: CheckoutStep,
+  addressId: Uuid.nullable(),
+  slotId: Uuid.nullable(),
+  payMethod: PayMethod.nullable(),
+});
+export type CheckoutDraft = z.infer<typeof CheckoutDraft>;

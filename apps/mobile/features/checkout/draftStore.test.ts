@@ -1,0 +1,95 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import { draftFor, DRAFT_TTL_MS, useCheckoutDraft } from './draftStore';
+import { INITIAL_CHECKOUT } from './logic/machine';
+
+const RIYA = '00000000-0000-4000-8000-000000000003';
+const SAM = '00000000-0000-4000-8000-000000000002';
+const ADDRESS = '00000000-0000-4000-8000-0000000000a1';
+const NOW = 1_800_000_000_000;
+
+const KEY = 'freshcart.checkoutDraft';
+const state = () => useCheckoutDraft.getState();
+
+afterEach(async () => {
+  state().clear();
+  await AsyncStorage.clear();
+});
+
+describe('checkout draft (US-35)', () => {
+  it('saves each step and choice for the shopper', async () => {
+    state().send(RIYA, { type: 'chooseAddress', addressId: ADDRESS }, NOW);
+    state().send(RIYA, { type: 'continue' }, NOW + 1000);
+
+    expect(draftFor(state().draft, RIYA, NOW + 2000)).toEqual({
+      ...INITIAL_CHECKOUT,
+      step: 'slot',
+      addressId: ADDRESS,
+    });
+    const stored = JSON.parse((await AsyncStorage.getItem(KEY)) ?? '{}') as unknown;
+    expect(stored).toMatchObject({
+      state: { draft: { userId: RIYA, step: 'slot', addressId: ADDRESS, savedAt: NOW + 1000 } },
+    });
+  });
+
+  it('restores the draft after a restart', async () => {
+    await AsyncStorage.setItem(
+      KEY,
+      JSON.stringify({
+        state: {
+          draft: {
+            userId: RIYA,
+            savedAt: NOW,
+            step: 'payment',
+            addressId: ADDRESS,
+            slotId: '00000000-0000-4000-8000-0000000000b1',
+            payMethod: 'cash',
+          },
+        },
+        version: 0,
+      }),
+    );
+    await useCheckoutDraft.persist.rehydrate();
+    expect(draftFor(state().draft, RIYA, NOW).step).toBe('payment');
+    expect(draftFor(state().draft, RIYA, NOW).payMethod).toBe('cash');
+  });
+
+  it('drops a damaged or unknown saved draft', async () => {
+    await AsyncStorage.setItem(
+      KEY,
+      JSON.stringify({ state: { draft: { userId: RIYA, step: 'gift-wrap' } }, version: 0 }),
+    );
+    await useCheckoutDraft.persist.rehydrate();
+    expect(state().draft).toBeNull();
+  });
+
+  it('starts fresh for another account on the same device', () => {
+    state().send(RIYA, { type: 'chooseAddress', addressId: ADDRESS }, NOW);
+    expect(draftFor(state().draft, SAM, NOW)).toBe(INITIAL_CHECKOUT);
+
+    state().send(SAM, { type: 'choosePayment', payMethod: 'card' }, NOW);
+    expect(state().draft).toMatchObject({ userId: SAM, addressId: null, payMethod: 'card' });
+  });
+
+  it('starts fresh after a day', () => {
+    state().send(RIYA, { type: 'chooseAddress', addressId: ADDRESS }, NOW);
+    expect(draftFor(state().draft, RIYA, NOW + DRAFT_TTL_MS).addressId).toBe(ADDRESS);
+    expect(draftFor(state().draft, RIYA, NOW + DRAFT_TTL_MS + 1)).toBe(INITIAL_CHECKOUT);
+  });
+
+  it('does not save a refused step, so the draft keeps its age', () => {
+    state().send(RIYA, { type: 'chooseAddress', addressId: ADDRESS }, NOW);
+    state().send(RIYA, { type: 'goTo', step: 'payment' }, NOW + 5000);
+    expect(state().draft).toMatchObject({ step: 'address', savedAt: NOW });
+  });
+
+  it('starts fresh when there is no draft', () => {
+    expect(draftFor(null, RIYA)).toBe(INITIAL_CHECKOUT);
+  });
+
+  it('clears', () => {
+    state().send(RIYA, { type: 'chooseAddress', addressId: ADDRESS }, NOW);
+    state().clear();
+    expect(state().draft).toBeNull();
+  });
+});
