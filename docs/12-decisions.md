@@ -256,3 +256,18 @@ Decision:
 - **`Checkbox`** makes the whole row the touch target and receives its check icon as a prop, like `QuantityStepper`, so `@freshcart/ui` has no icon-library dependency at runtime.
 - **`OtpInput` uses one hidden field under six visual boxes**, not six inputs. One field gives auto-advance, backspace and paste for free. It also gets the platform's one-time-code suggestion (`textContentType="oneTimeCode"`, `autoComplete="one-time-code"`), and screen readers hear a single labelled field instead of six unlabelled ones. Pasted text is stripped to digits, so "Your code: 482 913" fills all boxes. `onComplete` fires once, when the sixth digit arrives. The field sits at 5% opacity rather than 0, because some iOS versions skip code autofill for a fully invisible field.
 Consequences: Screens get labelled, accessible inputs with tested behaviour. Whether one-time-code autofill appears depends on the OS and the email client, so it is a convenience; typing and paste always work.
+
+## ADR-025: Auth screens (FC-13)
+
+Status: accepted
+Context: The last FC-13 PR adds Welcome, Sign up, Sign in and Verify (US-A1 to US-A7) on top of ADR-023 and ADR-024.
+Decision:
+- **Forms** use React Hook Form with the zod schemas from `@freshcart/types` through `zodResolver`. Sign up validates on submit, then on change, and focuses the first invalid field. Sign in validates on change, so Send code is enabled only for a valid email. `acceptTerms` became a boolean with a check instead of `literal(true)`, so the form can start unchecked; the message is unchanged.
+- **Consent record.** Sign up sends `terms_accepted_at` with the user metadata, so the auth user keeps the time the terms were accepted. The profile trigger ignores it.
+- **The email being verified** lives in the auth store (`pending`), in memory only. Emails are not put in route params. If the app restarts on Verify, the screen sends the user back to Sign in.
+- **Unknown email on sign in** shows a message and a "Create an account with this email" action, which opens Sign up with the email filled in.
+- **Resend** always sends a sign-in code. Sign up has already created the account by then, so a second sign-up call is not needed.
+- **Leaving Verify is the gate's job.** After a successful `verifyOtp`, Supabase emits `SIGNED_IN`, and the gate (ADR-023) moves the user to the return target or Home. Verify only shows the welcome toast for new accounts.
+- **Toasts** have a small app-level queue (`features/feedback`) and a `ToastHost` in the root layout above the bottom safe area. Later features reuse it for mutation feedback.
+- **Copy** lives in `features/auth/messages.ts`, so FC-21 can swap it for translation keys in one place.
+Consequences: Apple and Google buttons are visible but disabled, with a "Coming soon" hint (US-A7). Sign-in gates (US-A6) and sign-out (US-A8) are ready as hooks; the cart, wishlist and account screens call them when they are built. Migration 0005 is applied to the hosted project.

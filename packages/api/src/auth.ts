@@ -71,14 +71,23 @@ export async function sendSignInCode(client: FreshCartClient, email: string): Pr
 
 /**
  * Sign up (US-A2): creates the account if needed and sends a code. Name and phone travel as
- * user metadata; the signup trigger copies them into the profile (migration 0005).
+ * user metadata; the signup trigger copies them into the profile (migration 0005). The time
+ * the terms were accepted stays in the auth user's metadata as the consent record.
  */
-export async function sendSignUpCode(client: FreshCartClient, form: SignUpForm): Promise<void> {
+export async function sendSignUpCode(
+  client: FreshCartClient,
+  form: SignUpForm,
+  now: Date = new Date(),
+): Promise<void> {
   const { error } = await client.auth.signInWithOtp({
     email: form.email,
     options: {
       shouldCreateUser: true,
-      data: { full_name: form.fullName, ...(form.phone ? { phone: form.phone } : {}) },
+      data: {
+        full_name: form.fullName,
+        ...(form.phone ? { phone: form.phone } : {}),
+        terms_accepted_at: now.toISOString(),
+      },
     },
   });
   fail(error);

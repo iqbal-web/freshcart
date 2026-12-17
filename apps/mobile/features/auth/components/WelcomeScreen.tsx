@@ -1,15 +1,13 @@
 import { Button } from '@freshcart/ui';
+import { useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuthStore } from '../store';
 
-/**
- * Welcome (US-A1). This first version only offers guest mode, so the auth gate has somewhere
- * to send first-time visitors; Create account and Sign in arrive with the auth screens (FC-13,
- * PR 3). Strings move to i18n in FC-21.
- */
+/** Welcome (US-A1): Create account (primary), Sign in, Continue as guest. No tab bar. */
 export function WelcomeScreen() {
+  const router = useRouter();
   const continueAsGuest = useAuthStore((s) => s.continueAsGuest);
 
   return (
@@ -19,11 +17,37 @@ export function WelcomeScreen() {
           <Text accessibilityRole="header" className="font-sans text-display text-brand">
             FreshCart
           </Text>
-          <Text className="font-sans text-body text-ink">
-            Groceries at your door, fresh and fast.
+          <Text className="font-sans text-headline text-ink">
+            Groceries at your door in about 45 minutes
+          </Text>
+          <Text className="font-sans text-body text-ink-muted">
+            Fresh produce, daily staples and live tracking, on iOS and Android.
           </Text>
         </View>
-        <Button label="Continue as guest" onPress={continueAsGuest} size="lg" fullWidth />
+        <View className="gap-3">
+          <Button
+            label="Create account"
+            size="lg"
+            fullWidth
+            onPress={() => router.push('/sign-up')}
+          />
+          <Button
+            label="Sign in"
+            variant="secondary"
+            size="lg"
+            fullWidth
+            onPress={() => router.push('/sign-in')}
+          />
+          <Button
+            label="Continue as guest"
+            variant="ghost"
+            fullWidth
+            onPress={() => {
+              continueAsGuest();
+              router.replace('/');
+            }}
+          />
+        </View>
       </View>
     </SafeAreaView>
   );

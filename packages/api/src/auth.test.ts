@@ -51,30 +51,50 @@ describe('sendSignInCode', () => {
 });
 
 describe('sendSignUpCode', () => {
+  const NOW = new Date('2026-12-17T10:00:00.000Z');
+
   it('sends name and phone as metadata for the signup trigger', async () => {
     const { client, signInWithOtp } = fakeClient();
-    await sendSignUpCode(client, {
-      fullName: 'Riya Sen',
-      email: 'riya@example.com',
-      phone: '+8801711000000',
-      acceptTerms: true,
-    });
+    await sendSignUpCode(
+      client,
+      {
+        fullName: 'Riya Sen',
+        email: 'riya@example.com',
+        phone: '+8801711000000',
+        acceptTerms: true,
+      },
+      NOW,
+    );
     expect(signInWithOtp).toHaveBeenCalledWith({
       email: 'riya@example.com',
-      options: { shouldCreateUser: true, data: { full_name: 'Riya Sen', phone: '+8801711000000' } },
+      options: {
+        shouldCreateUser: true,
+        data: {
+          full_name: 'Riya Sen',
+          phone: '+8801711000000',
+          terms_accepted_at: '2026-12-17T10:00:00.000Z',
+        },
+      },
     });
   });
 
   it('leaves phone out when it was not given', async () => {
     const { client, signInWithOtp } = fakeClient();
-    await sendSignUpCode(client, {
-      fullName: 'Riya Sen',
-      email: 'riya@example.com',
-      acceptTerms: true,
-    });
+    await sendSignUpCode(
+      client,
+      {
+        fullName: 'Riya Sen',
+        email: 'riya@example.com',
+        acceptTerms: true,
+      },
+      NOW,
+    );
     expect(signInWithOtp).toHaveBeenCalledWith(
       expect.objectContaining({
-        options: { shouldCreateUser: true, data: { full_name: 'Riya Sen' } },
+        options: {
+          shouldCreateUser: true,
+          data: { full_name: 'Riya Sen', terms_accepted_at: '2026-12-17T10:00:00.000Z' },
+        },
       }),
     );
   });

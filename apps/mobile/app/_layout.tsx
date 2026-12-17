@@ -12,6 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { SessionProvider } from '@/features/auth/session';
 import { useAuthGate } from '@/features/auth/useAuthGate';
+import { ToastHost } from '@/features/feedback/components/ToastHost';
 import { FONT_FAMILIES } from '@/lib/fonts';
 import { queryClient } from '@/lib/queryClient';
 import { initSentry, navigationIntegration, wrapRoot } from '@/lib/sentry';
@@ -65,6 +66,7 @@ function RootNavigator() {
         <ColorSchemeProvider scheme={scheme} className="flex-1 bg-surface">
           <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
           <Stack screenOptions={{ headerShown: false }} />
+          <ToastHost />
         </ColorSchemeProvider>
       </ThemeProvider>
     </SafeAreaProvider>

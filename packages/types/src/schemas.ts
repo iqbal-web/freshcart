@@ -179,6 +179,7 @@ export type Email = z.infer<typeof Email>;
 
 /** Sign in (US-A3): email only; "Send code" is enabled once this parses. */
 export const EmailForm = z.object({ email: Email });
+export type EmailFormInput = z.input<typeof EmailForm>;
 export type EmailForm = z.infer<typeof EmailForm>;
 
 /** Sign up (US-A2). Phone is optional: an empty field becomes undefined. */
@@ -195,7 +196,8 @@ export const SignUpForm = z.object({
     .transform((v) => (v === '' ? undefined : v))
     .pipe(z.string().regex(PHONE_PATTERN, { error: 'Enter a valid phone number' }).optional())
     .optional(),
-  acceptTerms: z.literal(true, { error: 'Accept the terms to continue' }),
+  // A boolean, not literal(true), so the form can start unchecked; the check makes it required.
+  acceptTerms: z.boolean().refine((v) => v, { error: 'Accept the terms to continue' }),
 });
 export type SignUpFormInput = z.input<typeof SignUpForm>;
 export type SignUpForm = z.infer<typeof SignUpForm>;
