@@ -1,17 +1,21 @@
 import { Button } from '@freshcart/ui';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { SignInPrompt } from '@/features/auth/components/SignInPrompt';
 import { useSession } from '@/features/auth/session';
 import { useSignOut } from '@/features/auth/useSignOut';
 import { TabScreen } from '@/features/navigation/components/TabScreen';
+import { LanguagePicker } from '@/features/settings/components/LanguagePicker';
 
 /**
  * Account tab. Guests are asked to sign in (US-A6). Signed in: who you are and Sign out
- * (US-A8); profile, menus and settings arrive in FC-32.
+ * (US-A8); profile, menus and settings arrive in FC-32. The language choice (FC-21) is here for
+ * everyone, guests included.
  */
 export function AccountScreen() {
+  const { t } = useTranslation();
   const session = useSession();
   const signOut = useSignOut();
   const [signingOut, setSigningOut] = useState(false);
@@ -20,10 +24,11 @@ export function AccountScreen() {
     return (
       <TabScreen>
         <SignInPrompt
-          title="Sign in to your account"
-          body="Save addresses, keep a wishlist and see your orders."
+          title={t('account.signInTitle')}
+          body={t('account.signInBody')}
           returnTo="/account"
         />
+        <LanguagePicker />
       </TabScreen>
     );
   }
@@ -31,11 +36,11 @@ export function AccountScreen() {
   return (
     <TabScreen>
       <View className="gap-1">
-        <Text className="font-sans text-caption text-ink-muted">Signed in as</Text>
+        <Text className="font-sans text-caption text-ink-muted">{t('account.signedInAs')}</Text>
         <Text className="font-sans text-body text-ink">{session.session.user.email}</Text>
       </View>
       <Button
-        label="Sign out"
+        label={t('account.signOut')}
         variant="secondary"
         fullWidth
         loading={signingOut}
@@ -45,6 +50,7 @@ export function AccountScreen() {
           void signOut().finally(() => setSigningOut(false));
         }}
       />
+      <LanguagePicker />
     </TabScreen>
   );
 }

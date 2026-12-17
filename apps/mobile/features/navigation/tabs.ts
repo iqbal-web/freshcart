@@ -5,10 +5,17 @@ import type { IconProps } from '@freshcart/ui';
 import type { ComponentType } from 'react';
 
 /** The five tabs, in order (docs/02 navigation map). `name` is the route under app/(tabs). */
-export const TABS: readonly { name: string; label: string; icon: ComponentType<IconProps> }[] = [
-  { name: '(home)', label: 'Home', icon: House },
-  { name: 'search', label: 'Search', icon: Search },
-  { name: 'cart', label: 'Cart', icon: ShoppingCart },
-  { name: 'orders', label: 'Orders', icon: ReceiptText },
-  { name: 'account', label: 'Account', icon: UserRound },
+/** The `tabs.*` key that names each tab. */
+export type TabLabelKey = 'home' | 'search' | 'cart' | 'orders' | 'account';
+
+export const TABS: readonly {
+  name: string;
+  labelKey: TabLabelKey;
+  icon: ComponentType<IconProps>;
+}[] = [
+  { name: '(home)', labelKey: 'home', icon: House },
+  { name: 'search', labelKey: 'search', icon: Search },
+  { name: 'cart', labelKey: 'cart', icon: ShoppingCart },
+  { name: 'orders', labelKey: 'orders', icon: ReceiptText },
+  { name: 'account', labelKey: 'account', icon: UserRound },
 ];

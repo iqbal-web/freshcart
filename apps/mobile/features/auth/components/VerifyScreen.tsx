@@ -2,6 +2,7 @@ import { AuthFlowError, type AuthErrorCode, sendSignInCode, verifyEmailCode } fr
 import { Button, OTP_LENGTH, OtpInput, type OtpInputHandle } from '@freshcart/ui';
 import { Redirect, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { authErrorMessage, RESEND_SECONDS, welcomeMessage } from '../messages';
@@ -19,6 +20,7 @@ import { supabase } from '@/lib/supabase';
  * back to where they started, or Home (US-A5).
  */
 export function VerifyScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const pending = useAuthStore((s) => s.pending);
   const otp = useRef<OtpInputHandle>(null);
@@ -54,7 +56,7 @@ export function VerifyScreen() {
       // a sign-in code.
       await sendSignInCode(supabase, pending.email);
       restart();
-      showToast({ message: 'We sent you a new code' });
+      showToast({ message: t('auth.verify.resent') });
     } catch (e) {
       setFailure(e instanceof AuthFlowError ? e.code : 'unknown');
     }
@@ -62,12 +64,12 @@ export function VerifyScreen() {
 
   return (
     <AuthScreen
-      title="Check your email"
-      subtitle={`Enter the 6-digit code we sent to ${pending.email}.`}
+      title={t('auth.verify.title')}
+      subtitle={t('auth.verify.subtitle', { email: pending.email })}
     >
       <OtpInput
         ref={otp}
-        label="6-digit code"
+        label={t('auth.verify.codeLabel')}
         value={code}
         onChange={(next) => {
           setFailure(null);
@@ -80,7 +82,7 @@ export function VerifyScreen() {
       />
 
       <Button
-        label="Verify and continue"
+        label={t('auth.verify.submit')}
         size="lg"
         fullWidth
         disabled={code.length < OTP_LENGTH}
@@ -91,12 +93,16 @@ export function VerifyScreen() {
       <View className="items-center gap-1">
         {remaining > 0 ? (
           <Text className="min-h-touch py-3 font-sans text-body text-ink-muted">
-            Resend code in {remaining} s
+            {t('auth.verify.resendIn', { count: remaining })}
           </Text>
         ) : (
-          <Button label="Resend code" variant="ghost" onPress={() => void resend()} />
+          <Button label={t('auth.verify.resend')} variant="ghost" onPress={() => void resend()} />
         )}
-        <Button label="Use a different email" variant="ghost" onPress={() => router.back()} />
+        <Button
+          label={t('auth.verify.differentEmail')}
+          variant="ghost"
+          onPress={() => router.back()}
+        />
       </View>
     </AuthScreen>
   );

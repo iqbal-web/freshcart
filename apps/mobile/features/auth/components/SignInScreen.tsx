@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { authErrorMessage } from '../messages';
@@ -17,6 +18,7 @@ import { supabase } from '@/lib/supabase';
 
 /** Sign in (US-A3): email, then a 6-digit code. Send code stays disabled until valid. */
 export function SignInScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const startVerification = useAuthStore((s) => s.startVerification);
   const [failure, setFailure] = useState<AuthErrorCode | null>(null);
@@ -43,21 +45,21 @@ export function SignInScreen() {
   });
 
   return (
-    <AuthScreen title="Sign in" subtitle="We'll email you a 6-digit code. No password needed.">
+    <AuthScreen title={t('auth.signIn')} subtitle={t('auth.signInScreen.subtitle')}>
       <Controller
         control={control}
         name="email"
         render={({ field }) => (
           <TextField
             ref={field.ref}
-            label="Email"
+            label={t('auth.email')}
             value={field.value}
             onChangeText={(v) => {
               setFailure(null);
               field.onChange(v);
             }}
             onBlur={field.onBlur}
-            placeholder="you@example.com"
+            placeholder={t('auth.emailPlaceholder')}
             keyboardType="email-address"
             autoCapitalize="none"
             autoComplete="email"
@@ -76,7 +78,7 @@ export function SignInScreen() {
           {failure === 'rate_limited' ? (
             // A code sent earlier still works for an hour, even while sending is limited.
             <Button
-              label="Enter a code you already have"
+              label={t('auth.signInScreen.haveCode')}
               variant="ghost"
               onPress={() => {
                 const email = Email.safeParse(getValues('email')).data ?? getValues('email');
@@ -87,7 +89,7 @@ export function SignInScreen() {
           ) : null}
           {failure === 'no_account' ? (
             <Button
-              label="Create an account with this email"
+              label={t('auth.signInScreen.createWithEmail')}
               variant="ghost"
               onPress={() =>
                 router.replace({ pathname: '/sign-up', params: { email: getValues('email') } })
@@ -98,7 +100,7 @@ export function SignInScreen() {
       ) : null}
 
       <Button
-        label="Send code"
+        label={t('auth.signInScreen.sendCode')}
         size="lg"
         fullWidth
         disabled={!isValid}
@@ -109,8 +111,12 @@ export function SignInScreen() {
       <SocialButtons />
 
       <View className="flex-row flex-wrap items-center justify-center">
-        <Text className="font-sans text-body text-ink-muted">New to FreshCart?</Text>
-        <Button label="Create account" variant="ghost" onPress={() => router.replace('/sign-up')} />
+        <Text className="font-sans text-body text-ink-muted">{t('auth.signInScreen.newHere')}</Text>
+        <Button
+          label={t('auth.createAccount')}
+          variant="ghost"
+          onPress={() => router.replace('/sign-up')}
+        />
       </View>
     </AuthScreen>
   );

@@ -16,6 +16,8 @@ import { useGuestCartMerge } from '@/features/cart/hooks/useGuestCartMerge';
 import { registerCartMutationDefaults } from '@/features/cart/hooks/useSetCartQty';
 import { ToastHost } from '@/features/feedback/components/ToastHost';
 import { FONT_FAMILIES } from '@/lib/fonts';
+// Initialises i18n (device language) and applies a language saved on the Account tab.
+import '@/features/settings/languageStore';
 import { startNetworkListeners } from '@/lib/network';
 import { queryClient } from '@/lib/queryClient';
 import { persistOptions } from '@/lib/queryPersistence';

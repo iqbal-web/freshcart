@@ -1,6 +1,7 @@
 import { IconButton } from '@freshcart/ui';
 import { Stack, useRouter } from 'expo-router';
 import { X } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Auth screens: a plain stack with no tab bar (US-A1). Welcome has no header; the others get a
@@ -9,6 +10,7 @@ import { X } from 'lucide-react-native';
  */
 export default function AuthLayout() {
   const router = useRouter();
+  const { t } = useTranslation();
 
   return (
     <Stack
@@ -19,7 +21,11 @@ export default function AuthLayout() {
         ...(!navigation.canGoBack() && router.canGoBack()
           ? {
               headerLeft: () => (
-                <IconButton icon={X} accessibilityLabel="Close" onPress={() => router.back()} />
+                <IconButton
+                  icon={X}
+                  accessibilityLabel={t('common.close')}
+                  onPress={() => router.back()}
+                />
               ),
             }
           : {}),

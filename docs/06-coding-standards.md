@@ -63,7 +63,7 @@ Code should read like it was written by one careful person. When in doubt, choos
 
 - Throw `AppError` from the API layer; UI never sees raw Supabase errors.
 - Every screen has an error boundary (Expo Router `ErrorBoundary` export) with retry.
-- User-facing messages come from i18n keys; developer details go to Sentry with context (`orderId`, `screen`).
+- User-facing messages come from i18n keys (`t('cart.total')`, typed against `locales/en.json`); add every key to `en.json` and `bn.json` together. Developer details go to Sentry with context (`orderId`, `screen`).
 - No `console.log` in committed code (ESLint `no-console` except `warn`/`error`).
 
 ## 6. Accessibility in code

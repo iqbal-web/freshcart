@@ -6,9 +6,10 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
-import { authErrorMessage } from '../messages';
+import { authErrorMessage, validationMessage } from '../messages';
 import { useAuthStore } from '../store';
 
 import { AuthScreen } from './AuthScreen';
@@ -21,6 +22,7 @@ import { supabase } from '@/lib/supabase';
  * focus moves to the first invalid field.
  */
 export function SignUpScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   // Prefilled when sign in found no account for this email.
   const { email: emailParam } = useLocalSearchParams<{ email?: string }>();
@@ -51,10 +53,7 @@ export function SignUpScreen() {
   });
 
   return (
-    <AuthScreen
-      title="Create account"
-      subtitle="Save your addresses, track orders and keep a wishlist."
-    >
+    <AuthScreen title={t('auth.createAccount')} subtitle={t('auth.signUpScreen.subtitle')}>
       <View className="gap-4">
         <Controller
           control={control}
@@ -62,11 +61,11 @@ export function SignUpScreen() {
           render={({ field }) => (
             <TextField
               ref={field.ref}
-              label="Full name"
+              label={t('auth.signUpScreen.fullName')}
               value={field.value}
               onChangeText={field.onChange}
               onBlur={field.onBlur}
-              error={errors.fullName?.message}
+              error={validationMessage(errors.fullName?.message)}
               autoComplete="name"
               textContentType="name"
               autoCapitalize="words"
@@ -80,12 +79,12 @@ export function SignUpScreen() {
           render={({ field }) => (
             <TextField
               ref={field.ref}
-              label="Email"
+              label={t('auth.email')}
               value={field.value}
               onChangeText={field.onChange}
               onBlur={field.onBlur}
-              error={errors.email?.message}
-              placeholder="you@example.com"
+              error={validationMessage(errors.email?.message)}
+              placeholder={t('auth.emailPlaceholder')}
               keyboardType="email-address"
               autoCapitalize="none"
               autoComplete="email"
@@ -100,11 +99,11 @@ export function SignUpScreen() {
           render={({ field }) => (
             <TextField
               ref={field.ref}
-              label="Phone (optional, for the rider)"
+              label={t('auth.signUpScreen.phone')}
               value={field.value ?? ''}
               onChangeText={field.onChange}
               onBlur={field.onBlur}
-              error={errors.phone?.message}
+              error={validationMessage(errors.phone?.message)}
               placeholder="+880 1711-000000"
               keyboardType="phone-pad"
               autoComplete="tel"
@@ -117,11 +116,11 @@ export function SignUpScreen() {
           name="acceptTerms"
           render={({ field }) => (
             <Checkbox
-              label="I agree to the Terms of Service and Privacy Policy"
+              label={t('auth.signUpScreen.terms')}
               checked={field.value}
               onChange={field.onChange}
               icon={Check}
-              error={errors.acceptTerms?.message}
+              error={validationMessage(errors.acceptTerms?.message)}
             />
           )}
         />
@@ -134,7 +133,7 @@ export function SignUpScreen() {
       ) : null}
 
       <Button
-        label="Create account"
+        label={t('auth.createAccount')}
         size="lg"
         fullWidth
         loading={isSubmitting}
@@ -144,8 +143,14 @@ export function SignUpScreen() {
       <SocialButtons />
 
       <View className="flex-row flex-wrap items-center justify-center">
-        <Text className="font-sans text-body text-ink-muted">Already have an account?</Text>
-        <Button label="Sign in" variant="ghost" onPress={() => router.replace('/sign-in')} />
+        <Text className="font-sans text-body text-ink-muted">
+          {t('auth.signUpScreen.haveAccount')}
+        </Text>
+        <Button
+          label={t('auth.signIn')}
+          variant="ghost"
+          onPress={() => router.replace('/sign-in')}
+        />
       </View>
     </AuthScreen>
   );

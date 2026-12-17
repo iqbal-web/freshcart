@@ -1,6 +1,7 @@
 import { EmptyState } from '@freshcart/ui';
 import { useRouter } from 'expo-router';
 import { ReceiptText } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 
 import { SignInPrompt } from '@/features/auth/components/SignInPrompt';
 import { useSession } from '@/features/auth/session';
@@ -8,6 +9,7 @@ import { TabScreen } from '@/features/navigation/components/TabScreen';
 
 /** Orders tab. Guests are asked to sign in (US-A6); the order list arrives in FC-30. */
 export function OrdersScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const { status } = useSession();
 
@@ -16,14 +18,14 @@ export function OrdersScreen() {
       {status === 'signedIn' ? (
         <EmptyState
           icon={ReceiptText}
-          title="No orders yet"
-          body="Your orders and their delivery status will show here."
-          action={{ label: 'Start shopping', onPress: () => router.navigate('/') }}
+          title={t('orders.emptyTitle')}
+          body={t('orders.emptyBody')}
+          action={{ label: t('common.startShopping'), onPress: () => router.navigate('/') }}
         />
       ) : (
         <SignInPrompt
-          title="Sign in to see your orders"
-          body="Track deliveries and reorder your usual groceries."
+          title={t('orders.signInTitle')}
+          body={t('orders.signInBody')}
           returnTo="/orders"
         />
       )}

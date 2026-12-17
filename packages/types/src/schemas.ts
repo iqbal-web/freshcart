@@ -185,7 +185,19 @@ export const PlaceOrderResult = z.object({
 export type PlaceOrderResult = z.infer<typeof PlaceOrderResult>;
 
 // ── Auth forms (FC-13, docs/01 US-A2 to US-A4) ─────────────────────────────────
-// Messages are English until i18n lands (FC-21).
+// Messages stay English here (admin reads them as is). The mobile app looks each one up in
+// VALIDATION_MESSAGES and shows its translation instead (FC-21, ADR-033).
+
+/** Every form error the auth schemas can produce, by the i18n key the app translates it with. */
+export const VALIDATION_MESSAGES = {
+  email: 'Enter a valid email address',
+  fullName: 'Enter your full name',
+  nameTooLong: 'Name is too long',
+  phone: 'Enter a valid phone number',
+  acceptTerms: 'Accept the terms to continue',
+  otp: 'Enter the 6-digit code',
+} as const;
+export type ValidationMessageKey = keyof typeof VALIDATION_MESSAGES;
 
 /** Same rule as the signup trigger in migration 0005, so the form never sends what the DB drops. */
 const PHONE_PATTERN = /^\+?[0-9 ()-]{6,20}$/;
@@ -194,7 +206,7 @@ export const Email = z
   .string()
   .trim()
   .toLowerCase()
-  .pipe(z.email({ error: 'Enter a valid email address' }));
+  .pipe(z.email({ error: VALIDATION_MESSAGES.email }));
 export type Email = z.infer<typeof Email>;
 
 /** Sign in (US-A3): email only; "Send code" is enabled once this parses. */
@@ -207,21 +219,21 @@ export const SignUpForm = z.object({
   fullName: z
     .string()
     .trim()
-    .min(2, { error: 'Enter your full name' })
-    .max(80, { error: 'Name is too long' }),
+    .min(2, { error: VALIDATION_MESSAGES.fullName })
+    .max(80, { error: VALIDATION_MESSAGES.nameTooLong }),
   email: Email,
   phone: z
     .string()
     .trim()
     .transform((v) => (v === '' ? undefined : v))
-    .pipe(z.string().regex(PHONE_PATTERN, { error: 'Enter a valid phone number' }).optional())
+    .pipe(z.string().regex(PHONE_PATTERN, { error: VALIDATION_MESSAGES.phone }).optional())
     .optional(),
   // A boolean, not literal(true), so the form can start unchecked; the check makes it required.
-  acceptTerms: z.boolean().refine((v) => v, { error: 'Accept the terms to continue' }),
+  acceptTerms: z.boolean().refine((v) => v, { error: VALIDATION_MESSAGES.acceptTerms }),
 });
 export type SignUpFormInput = z.input<typeof SignUpForm>;
 export type SignUpForm = z.infer<typeof SignUpForm>;
 
 /** The 6-digit email code (US-A4). */
-export const OtpCode = z.string().regex(/^\d{6}$/, { error: 'Enter the 6-digit code' });
+export const OtpCode = z.string().regex(/^\d{6}$/, { error: VALIDATION_MESSAGES.otp });
 export type OtpCode = z.infer<typeof OtpCode>;

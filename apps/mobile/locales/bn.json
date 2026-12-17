@@ -1,0 +1,192 @@
+{
+  "common": {
+    "tryAgain": "আবার চেষ্টা করুন",
+    "checkConnection": "ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।",
+    "startShopping": "কেনাকাটা শুরু করুন",
+    "close": "বন্ধ করুন",
+    "back": "ফিরে যান",
+    "categories": "ক্যাটাগরি",
+    "searchProducts": "পণ্য খুঁজুন",
+    "searchPlaceholder": "দুধ, আপেল, চাল…",
+    "outOfStock": "স্টকে নেই",
+    "itemCount_one": "{{count, number}}টি পণ্য",
+    "itemCount_other": "{{count, number}}টি পণ্য",
+    "wishlistComingSoon": "উইশলিস্ট শীঘ্রই আসছে"
+  },
+  "tabs": {
+    "home": "হোম",
+    "search": "খুঁজুন",
+    "cart": "কার্ট",
+    "orders": "অর্ডার",
+    "account": "অ্যাকাউন্ট"
+  },
+  "auth": {
+    "email": "ইমেইল",
+    "emailPlaceholder": "you@example.com",
+    "signIn": "সাইন ইন",
+    "createAccount": "অ্যাকাউন্ট খুলুন",
+    "welcome": {
+      "tagline": "প্রায় ৪৫ মিনিটে বাজার আপনার দরজায়",
+      "body": "তাজা শাকসবজি, প্রতিদিনের প্রয়োজনীয় জিনিস আর লাইভ ট্র্যাকিং, iOS ও Android-এ।",
+      "guest": "অতিথি হিসেবে চালিয়ে যান"
+    },
+    "signInScreen": {
+      "subtitle": "আমরা আপনাকে ৬ সংখ্যার একটি কোড ইমেইল করব। কোনো পাসওয়ার্ড লাগবে না।",
+      "sendCode": "কোড পাঠান",
+      "haveCode": "আগে পাওয়া কোড দিন",
+      "createWithEmail": "এই ইমেইল দিয়ে অ্যাকাউন্ট খুলুন",
+      "newHere": "FreshCart-এ নতুন?"
+    },
+    "signUpScreen": {
+      "subtitle": "ঠিকানা সংরক্ষণ করুন, অর্ডার ট্র্যাক করুন আর উইশলিস্ট রাখুন।",
+      "fullName": "পুরো নাম",
+      "phone": "ফোন (ঐচ্ছিক, রাইডারের জন্য)",
+      "terms": "আমি সেবার শর্তাবলি ও গোপনীয়তা নীতিতে সম্মত",
+      "haveAccount": "আগে থেকেই অ্যাকাউন্ট আছে?"
+    },
+    "verify": {
+      "title": "আপনার ইমেইল দেখুন",
+      "subtitle": "{{email}}-এ পাঠানো ৬ সংখ্যার কোডটি দিন।",
+      "codeLabel": "৬ সংখ্যার কোড",
+      "submit": "যাচাই করে এগিয়ে যান",
+      "resendIn": "{{count, number}} সেকেন্ড পরে আবার কোড পাঠানো যাবে",
+      "resend": "আবার কোড পাঠান",
+      "differentEmail": "অন্য ইমেইল ব্যবহার করুন",
+      "resent": "আপনাকে নতুন কোড পাঠানো হয়েছে"
+    },
+    "social": {
+      "or": "অথবা",
+      "apple": "Apple দিয়ে চালিয়ে যান",
+      "google": "Google দিয়ে চালিয়ে যান",
+      "comingSoonHint": "শীঘ্রই আসছে",
+      "comingSoon": "Apple ও Google দিয়ে সাইন ইন শীঘ্রই আসছে।"
+    },
+    "errors": {
+      "no_account": "এই ইমেইলে এখনো কোনো অ্যাকাউন্ট নেই।",
+      "invalid_code": "কোডটি সঠিক নয় বা মেয়াদ শেষ হয়ে গেছে। আবার চেষ্টা করুন।",
+      "rate_limited": "এই মুহূর্তে অনেক বেশি কোড বা চেষ্টা হয়েছে। পরে আবার চেষ্টা করুন।",
+      "invalid_email": "সঠিক ইমেইল ঠিকানা দিন",
+      "network": "সংযোগ নেই। ইন্টারনেট দেখে আবার চেষ্টা করুন।",
+      "unknown": "কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।"
+    },
+    "welcomeToast": "FreshCart-এ স্বাগতম, {{name}}",
+    "welcomeToastNoName": "FreshCart-এ স্বাগতম"
+  },
+  "validation": {
+    "email": "সঠিক ইমেইল ঠিকানা দিন",
+    "fullName": "আপনার পুরো নাম দিন",
+    "nameTooLong": "নামটি অনেক বড়",
+    "phone": "সঠিক ফোন নম্বর দিন",
+    "acceptTerms": "এগিয়ে যেতে শর্তাবলিতে সম্মতি দিন",
+    "otp": "৬ সংখ্যার কোডটি দিন"
+  },
+  "home": {
+    "deliveryTime": "প্রায় ৪৫ মিনিটে ডেলিভারি",
+    "deliveryFrom": "আমাদের স্থানীয় দোকান থেকে তাজা",
+    "loadError": "বাজারের পণ্য লোড করা যায়নি",
+    "loading": "বাজারের পণ্য লোড হচ্ছে",
+    "deals": "এই সপ্তাহের অফার",
+    "offers_one": "{{count, number}}টি অফার",
+    "offers_other": "{{count, number}}টি অফার",
+    "buyAgain": "আবার কিনুন",
+    "buyAgainNote": "আপনার সাম্প্রতিক অর্ডার থেকে",
+    "popular": "আপনার এলাকায় জনপ্রিয়"
+  },
+  "product": {
+    "card": "{{name}}, {{unit}}, {{price}}",
+    "priceDeal": "এখন {{price}}, আগে ছিল {{was}}",
+    "add": "{{name}} কার্টে যোগ করুন",
+    "favourite": "{{name}} উইশলিস্টে যোগ করুন",
+    "unfavourite": "{{name}} উইশলিস্ট থেকে সরান",
+    "deal": "অফার",
+    "percentOff": "{{percent, number}}% ছাড়",
+    "lowStock": "মাত্র {{count, number}}টি বাকি",
+    "stepperIncrease": "আরও একটি {{name}} যোগ করুন",
+    "stepperDecrease": "একটি {{name}} কমান",
+    "stepperRemove": "{{name}} কার্ট থেকে সরান",
+    "stepperValue": "কার্টে {{count, number}}টি {{name}}",
+    "inStock": "স্টকে আছে",
+    "lowStockDetail": "স্টকে মাত্র {{count, number}}টি বাকি",
+    "addToCart": "কার্টে যোগ করুন · {{price}}",
+    "viewCart": "কার্ট দেখুন",
+    "goneTitle": "এই পণ্যটি আর পাওয়া যাচ্ছে না",
+    "goneBody": "এটি হয়তো স্থায়ীভাবে শেষ হয়ে গেছে বা সরিয়ে ফেলা হয়েছে।",
+    "backToShopping": "কেনাকাটায় ফিরে যান",
+    "loadError": "পণ্যটি লোড করা যায়নি",
+    "loading": "পণ্য লোড হচ্ছে",
+    "loadingDescription": "বিবরণ লোড হচ্ছে"
+  },
+  "search": {
+    "clear": "খোঁজা মুছুন",
+    "all": "সব",
+    "sort": "সাজান",
+    "sortPopular": "জনপ্রিয়",
+    "sortPriceAsc": "কম দাম আগে",
+    "sortPriceDesc": "বেশি দাম আগে",
+    "results_one": "{{count, number}}টি ফলাফল",
+    "results_other": "{{count, number}}টি ফলাফল",
+    "loading": "পণ্য লোড হচ্ছে",
+    "loadingMore": "আরও পণ্য লোড হচ্ছে",
+    "loadError": "পণ্য লোড করা যায়নি",
+    "noMatches": "“{{query}}”-এর সাথে কিছু মেলেনি",
+    "nothingHere": "এখানে এখনো কিছু নেই",
+    "tryCategories": "এর বদলে এই ক্যাটাগরিগুলোর একটি দেখুন।"
+  },
+  "cart": {
+    "emptyTitle": "আপনার কার্ট খালি",
+    "emptyBody": "অফার আর আপনার নিয়মিত পণ্যগুলো হোমে আছে।",
+    "remove": "সরান",
+    "removeLine": "{{name}} কার্ট থেকে সরান",
+    "removed": "{{name}} সরানো হয়েছে",
+    "undo": "ফিরিয়ে আনুন",
+    "freeDeliveryUnlocked": "ফ্রি ডেলিভারি পেয়ে গেছেন",
+    "freeDeliveryRemaining": "ফ্রি ডেলিভারির জন্য আরও {{amount}} যোগ করুন",
+    "freeDeliveryProgress": "ফ্রি ডেলিভারির অগ্রগতি",
+    "subtotal_one": "সাবটোটাল ({{count, number}}টি পণ্য)",
+    "subtotal_other": "সাবটোটাল ({{count, number}}টি পণ্য)",
+    "discount": "ছাড় ({{code}})",
+    "delivery": "ডেলিভারি",
+    "free": "ফ্রি",
+    "total": "মোট",
+    "checkout": "চেকআউট · {{total}}",
+    "checkoutOffline": "চেকআউটের জন্য সংযোগ লাগবে",
+    "checkoutComingSoon": "চেকআউট শীঘ্রই আসছে",
+    "updateFailed": "কার্ট আপডেট করা যায়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "mergeFailed": "আপনার কার্ট এখনো অ্যাকাউন্টে নেওয়া যায়নি। আমরা আবার চেষ্টা করব।",
+    "shortage": "মাত্র {{count, number}}টি {{name}} বাকি, তাই আপনার কার্ট আপডেট করা হয়েছে",
+    "soldOut": "{{name}} এইমাত্র শেষ হয়ে গেছে, তাই এটি আর আপনার কার্টে নেই",
+    "coupon": {
+      "label": "কুপন কোড",
+      "placeholder": "যেমন FRESH10",
+      "apply": "প্রয়োগ করুন",
+      "remove": "সরান",
+      "removeHint": "{{code}} কুপনটি সরিয়ে দেয়",
+      "invalid": "কোডটি সঠিক নয় বা মেয়াদ শেষ",
+      "network": "কোডটি যাচাই করা যায়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+      "gone": "{{code}} আর বৈধ নয়",
+      "belowMinimum": "{{code}} ব্যবহার করতে আরও {{amount}} কিনুন",
+      "appliedWithDiscount": "{{code}} প্রয়োগ হয়েছে · −{{amount}}",
+      "applied": "{{code}} প্রয়োগ হয়েছে"
+    }
+  },
+  "network": {
+    "offline": "আপনি অফলাইনে আছেন। সংরক্ষিত তথ্য দেখানো হচ্ছে।",
+    "offlineQueued_one": "আপনি অফলাইনে আছেন। অনলাইনে ফিরলে কার্টের {{count, number}}টি পরিবর্তন সিঙ্ক হবে।",
+    "offlineQueued_other": "আপনি অফলাইনে আছেন। অনলাইনে ফিরলে কার্টের {{count, number}}টি পরিবর্তন সিঙ্ক হবে।",
+    "syncing_one": "কার্টের {{count, number}}টি পরিবর্তন সিঙ্ক হচ্ছে…",
+    "syncing_other": "কার্টের {{count, number}}টি পরিবর্তন সিঙ্ক হচ্ছে…"
+  },
+  "orders": {
+    "emptyTitle": "এখনো কোনো অর্ডার নেই",
+    "emptyBody": "আপনার অর্ডার আর সেগুলোর ডেলিভারির অবস্থা এখানে দেখা যাবে।",
+    "signInTitle": "অর্ডার দেখতে সাইন ইন করুন",
+    "signInBody": "ডেলিভারি ট্র্যাক করুন আর নিয়মিত বাজার আবার অর্ডার করুন।"
+  },
+  "account": {
+    "signInTitle": "আপনার অ্যাকাউন্টে সাইন ইন করুন",
+    "signInBody": "ঠিকানা সংরক্ষণ করুন, উইশলিস্ট রাখুন আর অর্ডার দেখুন।",
+    "signedInAs": "সাইন ইন করেছেন",
+    "signOut": "সাইন আউট",
+    "language": "ভাষা"
+  }
+}

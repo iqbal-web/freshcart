@@ -84,9 +84,10 @@ freshcart/
 │  │  │  ├─ wishlist/
 │  │  │  ├─ checkout/  { machine.ts, steps/ }
 │  │  │  ├─ orders/
-│  │  │  └─ account/
+│  │  │  ├─ account/
+│  │  │  └─ settings/  { components/, languageStore.ts }   # language choice (ADR-033)
 │  │  ├─ lib/          # queryClient, offlineQueue, supabase, sentry, i18n
-│  │  ├─ locales/      # en.json, bn.json
+│  │  ├─ locales/      # en.json, bn.json (keys typed via types/i18next.d.ts)
 │  │  └─ e2e/          # Maestro flows
 │  └─ admin/
 │     ├─ app/(dashboard)/{orders,inventory,products,page.tsx}

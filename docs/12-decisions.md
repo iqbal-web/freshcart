@@ -363,3 +363,16 @@ Decision:
 - **Checkout reads "Checkout needs a connection" and is disabled offline** (US-34).
 - **Tests use `createTestQueryClient`** (no retries, no gc timers), which also ends Jest's long wait for open timers after the run.
 Consequences: Catalog, cart and order data open offline after a restart. Switching to MMKV is a one-file change when the project moves to a development build (EAS Build, FC-45).
+
+## ADR-033: i18n with bundled catalogues and a device-only language choice (FC-21)
+
+Status: accepted
+Context: docs/01 asks for English and Bangla with every string in i18n files and money formatted per locale; docs/02 names i18next and expo-localization. ADR-016 keeps i18n out of `@freshcart/ui` (apps pass translated props). The auth zod schemas in `packages/types` carry English error messages, and the admin shows them as is. `profiles.locale` exists (docs/03), but nothing reads it yet, and guests have no profile.
+Decision:
+- **i18next + react-i18next, one `translation` namespace, catalogues bundled** in `apps/mobile/locales/{en,bn}.json` and initialised synchronously in `lib/i18n.ts`, so the first frame is already translated. Keys are typed from the English catalogue (`types/i18next.d.ts`), so `t('a.typo')` fails typecheck.
+- **Language order:** a choice made on the Account tab wins, else the first device language we ship, else English. The choice is client state in a persisted Zustand store (`features/settings/languageStore.ts`, AsyncStorage), and guests can use it too. **It stays on the device for now**: writing `profiles.locale` (for emails and push in their language) comes with the profile screen (FC-32).
+- **Shared zod messages stay English** and are named once in `VALIDATION_MESSAGES`. The app maps each one to its `validation.*` key at the display edge (`validationMessage`), so `packages/types` and the admin stay free of i18n.
+- **Counts use i18next plurals with `{{count, number}}`**, so Bangla shows Bangla digits (৩টি পণ্য) via `Intl`. Money goes through `formatMoney` with `FORMAT_LOCALES[language]` (`bn-BD`); the currency stays USD.
+- **Tests read English**: the Jest setup loads i18n and switches to `en`, and a catalogue test fails if a key or a placeholder is missing in either language.
+- Shipped in two PRs: setup with auth, tabs, account and orders, then home, catalog, cart, network and money.
+Consequences: Adding a string means adding it to both catalogues (the test enforces it). The Bangla copy is a first pass that still needs a native speaker's review for tone and length (docs/05: buttons must fit 30% longer text).
