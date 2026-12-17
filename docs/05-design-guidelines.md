@@ -22,6 +22,7 @@ Tokens live in `packages/ui/src/tokens.ts` and feed the shared Tailwind preset (
 | `accent` | `#FF5A36` | `#FF5A36` | Deal badges, cart badge, favourite heart, destructive |
 | `on-accent` | `#122017` | `#122017` | Text on `accent` fills (cart count, deal badge); see ADR-012 |
 | `warning` | `#9B6116` | `#D8891F` | Low stock text (darkened for AA, see ADR-012) |
+| `danger` | `#B42318` | `#FF8A73` | Form error text and invalid-field borders (`accent` is too light for text; ADR-024) |
 | `offline` | `#3B2A12` / text `#FFD79A` | same | Offline banner |
 
 Rules:
@@ -69,6 +70,9 @@ Lucide (`lucide-react-native` / `lucide-react`), 24 pt in tabs, 20 pt inline, st
 | `PriceTag` | `cents`, `compareAtCents` | Strikethrough compare price, never colour alone |
 | `Badge` | `deal`, `lowStock`, `count` | Cart count on tab |
 | `ListRow` | `icon`, `title`, `meta`, `chevron`, `right` | Account menus, settings |
+| `TextField` | `label`, `error`, `hint`, `disabled`, `ref` | 16 pt text, 44 pt min height; error turns the border `danger` and is read with the field |
+| `Checkbox` | `label`, `checked`, `icon`, `error` | Whole row is the 44 pt target; `accessibilityRole="checkbox"` |
+| `OtpInput` | `value`, `onChange`, `onComplete`, `error` | 6 boxes over one hidden field: auto-advance, backspace, paste, one-time-code autofill |
 | `Switch` | | Native switch per platform |
 | `OptionCard` | radio/checkbox | Address, slot, payment selection; `disabled` with reason text |
 | `StepIndicator` | `steps`, `current` | Checkout; `accessibilityRole="progressbar"` |

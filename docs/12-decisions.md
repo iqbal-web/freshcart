@@ -245,3 +245,14 @@ Decision:
 - **Sign-out** uses `scope: 'local'`. supabase-js removes the stored session before the network call, so sign-out works offline. It also clears the query cache and the guest flag. The persisted cache (FC-20) must also be cleared once it exists.
 - **Sentry user.** On sign-in Sentry gets only the user id, never email or name (ADR-020).
 Consequences: Welcome is a stub with only "Continue as guest" until the screens PR. The app needs `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` in `apps/mobile/.env`; without them it stops at startup with a message pointing to `.env.example`. Codes only arrive by email if the Supabase Magic Link template contains `{{ .Token }}`.
+
+## ADR-024: Form inputs and the `danger` colour (FC-13)
+
+Status: accepted
+Context: The auth screens need a text field, a checkbox for terms consent, and the 6-box code input (US-A2, US-A4). Inline errors need a text colour, and `accent` (#FF5A36) reaches only about 3:1 on white, below the 4.5:1 that WCAG AA requires for text.
+Decision:
+- **New `danger` token.** Light #B42318 (6.57:1 on `surface`) and dark #FF8A73 (7.58:1), used for error text and invalid-field borders. `pnpm a11y:contrast` checks both pairs. `accent` stays for badges, the heart and destructive fills.
+- **`TextField`** takes a `ref` (React 19 ref-as-prop), so a form can move focus to the first invalid field. Its error is the input's accessibility hint, so it is read on focus, and a polite live region announces it on Android when it appears.
+- **`Checkbox`** makes the whole row the touch target and receives its check icon as a prop, like `QuantityStepper`, so `@freshcart/ui` has no icon-library dependency at runtime.
+- **`OtpInput` uses one hidden field under six visual boxes**, not six inputs. One field gives auto-advance, backspace and paste for free. It also gets the platform's one-time-code suggestion (`textContentType="oneTimeCode"`, `autoComplete="one-time-code"`), and screen readers hear a single labelled field instead of six unlabelled ones. Pasted text is stripped to digits, so "Your code: 482 913" fills all boxes. `onComplete` fires once, when the sixth digit arrives. The field sits at 5% opacity rather than 0, because some iOS versions skip code autofill for a fully invisible field.
+Consequences: Screens get labelled, accessible inputs with tested behaviour. Whether one-time-code autofill appears depends on the OS and the email client, so it is a convenience; typing and paste always work.

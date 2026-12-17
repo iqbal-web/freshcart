@@ -44,7 +44,7 @@ gantt
 
 ## Phase 2 · Shop (weeks 3–4)
 
-- [ ] **FC-13** Auth: Welcome screen, sign up form (RHF + zod), email OTP sign-in, 6-box code input with paste and resend timer, guest mode, sign-in gates with return-to-intent, SecureStore session, auth gate in root layout (US-A1 to US-A8) — PR 1 of 3 done: Supabase client, SecureStore session, gate, guest mode, sign-out, migration 0005 (ADR-023). Next: UI kit inputs, then screens
+- [ ] **FC-13** Auth: Welcome screen, sign up form (RHF + zod), email OTP sign-in, 6-box code input with paste and resend timer, guest mode, sign-in gates with return-to-intent, SecureStore session, auth gate in root layout (US-A1 to US-A8) — PR 1 of 3 done: Supabase client, SecureStore session, gate, guest mode, sign-out, migration 0005 (ADR-023). PR 2 done: `TextField`, `Checkbox`, `OtpInput`, `danger` token (ADR-024). Next: screens
 - [ ] **FC-14** Tab layout (Home, Search, Cart, Orders, Account) with iOS/Android styles
 - [ ] **FC-15** Home: address chip, search entry, category chips, deals rail, buy-again rail, popular grid, skeletons
 - [ ] **FC-16** Search: debounced full-text query, category filter, sort, infinite scroll, empty state

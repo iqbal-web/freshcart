@@ -60,6 +60,8 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   { fg: 'accent', bg: 'surface', min: AA.nonText, use: 'Favourite heart, deal badge fill' },
   { fg: 'on-accent', bg: 'accent', min: AA.text, use: 'Cart count and deal badge text' },
   { fg: 'warning', bg: 'surface', min: AA.text, use: 'Low stock text ("Only 3 left")' },
+  { fg: 'danger', bg: 'surface', min: AA.text, use: 'Form error text under a field' },
+  { fg: 'danger', bg: 'surface-soft', min: AA.nonText, use: 'Border of an invalid input' },
   { fg: 'offline-ink', bg: 'offline', min: AA.text, use: 'Offline banner text' },
   { fg: 'surface', bg: 'ink', min: AA.text, use: 'Toast text and action (inverse)' },
 ];

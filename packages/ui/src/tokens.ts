@@ -21,6 +21,7 @@ export const COLOR_TOKENS = [
   'accent',
   'on-accent',
   'warning',
+  'danger',
   'offline',
   'offline-ink',
 ] as const;
@@ -42,6 +43,7 @@ export const colors = {
     accent: '#FF5A36',
     'on-accent': '#122017',
     warning: '#9B6116',
+    danger: '#B42318',
     offline: '#3B2A12',
     'offline-ink': '#FFD79A',
   },
@@ -58,6 +60,7 @@ export const colors = {
     accent: '#FF5A36',
     'on-accent': '#122017',
     warning: '#D8891F',
+    danger: '#FF8A73',
     offline: '#3B2A12',
     'offline-ink': '#FFD79A',
   },
