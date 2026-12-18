@@ -187,6 +187,10 @@
     "emptyBody": "Your orders and their delivery status will show here.",
     "signInTitle": "Sign in to see your orders",
     "signInBody": "Track deliveries and reorder your usual groceries.",
+    "details": "Details",
+    "loading": "Loading your orders",
+    "loadingMore": "Loading more orders",
+    "loadError": "Couldn't load your orders",
     "status": {
       "pending_payment": "Waiting for payment",
       "paid": "Confirmed",

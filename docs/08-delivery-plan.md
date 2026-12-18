@@ -67,7 +67,7 @@ gantt
 
 ## Phase 4 · Account, wishlist and admin (weeks 7–8)
 
-- [ ] **FC-30** Order history (infinite), order details with snapshot prices, reorder with unavailable list — 3 PRs (ADR-043); PR 1 done: `/orders/[id]` details (lines at the price paid, totals, delivery, payment, Track order, Get help placeholder), `OrderGate` shared with tracking. PR 2: history. PR 3: reorder
+- [ ] **FC-30** Order history (infinite), order details with snapshot prices, reorder with unavailable list — 3 PRs (ADR-043); PR 1 done: `/orders/[id]` details (lines at the price paid, totals, delivery, payment, Track order, Get help placeholder), `OrderGate` shared with tracking. PR 2 done: history on the Orders tab (`fetchOrders` paged on `created_at`, Live orders open tracking, every order opens details, pull to refresh). PR 3: reorder
 - [ ] **FC-31** Wishlist: heart on cards, wishlist screen, price-dropped badge, add all to cart
 - [ ] **FC-32** Account: profile, counts, menus, notifications toggle, language switch, help, sign out
 - [ ] **FC-33** Back button rules for stacks opened from Account

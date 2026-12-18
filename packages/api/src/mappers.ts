@@ -13,6 +13,7 @@ import {
   Favorite,
   Order,
   OrderDetail,
+  OrderSummary,
   OrderEvent,
   Product,
   ProductDetail,
@@ -191,6 +192,15 @@ export const mapOrderDetail = (r: OrderDetailRow): OrderDetail =>
       unitPriceCents: i.unit_price_cents,
       qty: i.qty,
     })),
+  });
+
+export const ORDER_SUMMARY_SELECT = `${ORDER_SELECT}, order_items(qty)`;
+export type OrderSummaryRow = OrderRow & { order_items: Pick2<'order_items', 'qty'>[] };
+
+export const mapOrderSummary = (r: OrderSummaryRow): OrderSummary =>
+  OrderSummary.parse({
+    ...orderFields(r),
+    itemCount: r.order_items.reduce((n, i) => n + i.qty, 0),
   });
 
 export const TRACKED_ORDER_SELECT = `${ORDER_DETAIL_SELECT}, slot:delivery_slots(starts_at, ends_at), address:addresses(label, line1)`;

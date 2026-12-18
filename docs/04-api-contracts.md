@@ -88,7 +88,7 @@ DB row types are generated with `supabase gen types typescript` into `packages/t
 | `useSetDefaultAddress()` | mutation | RPC `set_default_address(p_id)` | optimistic; rolls back with a toast; fails at once offline (ADR-034) |
 | `useAddAddress()` | mutation | RPC `add_address(...)` → stored row | `AddressInput` (form + optional pin); not optimistic; adds the stored row to the cache |
 | `usePlaceOrder()` | mutation | Edge fn `place-order` via `placeOrder()` | never optimistic; disabled offline; one `requestId` per attempt, reused on retry |
-| `useOrders()` | infinite query | `orders` | cursor on `created_at` |
+| `useOrders()` | infinite query | `fetchOrders(userId, cursor)`: `orders` + `order_items(qty)` → `OrderPage` of `OrderSummary` | signed in only; the user's orders (an admin's RLS sees all), newest first, 20 a page; cursor on `created_at`; in the saved cache, so history reads offline (ADR-043) |
 | `useOrder(id)` | query | `fetchOrder()`: `orders` + `order_items` + slot + address → `TrackedOrder \| null` | null when it does not exist or is not yours (RLS); read by tracking and order details (ADR-043) |
 | `useOrderEvents(id)` | query + realtime | `fetchOrderEvents()`, `subscribeOrderEvents()` | oldest first; subscribes channel `order:{id}`, merges into the cache by id (`mergeOrderEvents`), reads again on each (re)connect (ADR-039) |
 | `useReorder()` | mutation | Edge fn or RPC | returns `{ added, unavailable[] }` |

@@ -22,7 +22,7 @@ import type { FreshCartClient } from './supabase';
 
 export class OrderError extends Error {
   constructor(
-    readonly what: 'order' | 'events',
+    readonly what: 'order' | 'orders' | 'events',
     cause?: unknown,
   ) {
     super(`Order ${what} request failed`, { cause });

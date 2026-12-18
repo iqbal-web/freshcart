@@ -35,6 +35,9 @@ const renderAccount = () =>
     </QueryClientProvider>,
   );
 
+// After a switch change the profile is read again; waiting for it ends the test with no update pending.
+const saveSettled = () => waitFor(() => expect(fetchProfile).toHaveBeenCalledTimes(2));
+
 const USER = '00000000-0000-4000-8000-0000000000b1';
 const signedIn = {
   status: 'signedIn',
@@ -107,6 +110,7 @@ describe('AccountScreen', () => {
     await waitFor(() =>
       expect(jest.mocked(setNotifyOrders).mock.calls[0]?.slice(1)).toEqual([USER, false]),
     );
+    await saveSettled();
   });
 
   it('puts order updates back with a toast when the save fails', async () => {
@@ -121,6 +125,7 @@ describe('AccountScreen', () => {
       ),
     );
     expect(screen.getByRole('switch', { name: 'Order updates' })).toBeChecked();
+    await saveSettled();
   });
 
   it('shows no order updates switch to a guest', async () => {
@@ -138,6 +143,7 @@ describe('AccountScreen', () => {
 
     await waitFor(() => expect(askForPush).toHaveBeenCalledWith(USER));
     expect(useToastStore.getState().queue).toEqual([]);
+    await saveSettled();
   });
 
   it('points to Settings when notifications are blocked', async () => {
@@ -155,6 +161,7 @@ describe('AccountScreen', () => {
     );
     useToastStore.getState().queue[0]?.action?.onPress();
     expect(openSettings).toHaveBeenCalled();
+    await saveSettled();
   });
 
   it('does not ask when order updates are turned off', async () => {
@@ -162,5 +169,6 @@ describe('AccountScreen', () => {
     await renderAccount();
     await fireEvent.press(await screen.findByRole('switch', { name: 'Order updates' }));
     expect(askForPush).not.toHaveBeenCalled();
+    await saveSettled();
   });
 });

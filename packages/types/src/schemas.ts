@@ -152,6 +152,10 @@ export type OrderItem = z.infer<typeof OrderItem>;
 export const OrderDetail = Order.extend({ items: z.array(OrderItem) });
 export type OrderDetail = z.infer<typeof OrderDetail>;
 
+/** An order as order history lists it (FC-30): no lines, just how many units it held. */
+export const OrderSummary = Order.extend({ itemCount: z.number().int().nonnegative() });
+export type OrderSummary = z.infer<typeof OrderSummary>;
+
 /**
  * An order as the tracking screen shows it (FC-27): its lines, its delivery window and where it
  * goes. `address` is null when the shopper can no longer read it.

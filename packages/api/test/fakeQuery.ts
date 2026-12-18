@@ -25,6 +25,7 @@ export function fakeQueryClient(result: { data: unknown; error: unknown; count?:
     'maybeSingle',
     'in',
     'update',
+    'lt',
   ]) {
     builder[method] = (...args: unknown[]) => {
       calls.push([method, ...args]);
