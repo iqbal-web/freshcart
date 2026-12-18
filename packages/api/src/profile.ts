@@ -1,0 +1,56 @@
+/**
+ * The caller's profile (docs/04 useProfile / useUpdateProfile). Plain table reads and updates:
+ * RLS lets a user change only their own row, and a trigger keeps `role` out of reach
+ * (migration 0002). Each call names the user, since an admin's select would see every row.
+ */
+import type { Profile } from '@freshcart/types';
+
+import { PROFILE_SELECT, mapProfile } from './mappers';
+
+import type { FreshCartClient } from './supabase';
+
+export type ProfileErrorCode = 'not_found' | 'unknown';
+
+export class ProfileError extends Error {
+  constructor(
+    readonly code: ProfileErrorCode,
+    cause?: unknown,
+  ) {
+    super(`Profile request failed: ${code}`, { cause });
+    this.name = 'ProfileError';
+  }
+}
+
+export async function fetchProfile(client: FreshCartClient, userId: string): Promise<Profile> {
+  const { data, error } = await client
+    .from('profiles')
+    .select(PROFILE_SELECT)
+    .eq('id', userId)
+    .maybeSingle();
+  if (error) throw new ProfileError('unknown', error);
+  if (!data) throw new ProfileError('not_found');
+  return mapProfile(data);
+}
+
+/** Order status pushes on or off (US-41). `notify` reads it before each push (ADR-040). */
+export async function setNotifyOrders(
+  client: FreshCartClient,
+  userId: string,
+  on: boolean,
+): Promise<void> {
+  const { error } = await client.from('profiles').update({ notify_orders: on }).eq('id', userId);
+  if (error) throw new ProfileError('unknown', error);
+}
+
+/**
+ * The Expo push token pushes go to (one device per profile, ADR-040); `null` forgets it, so
+ * this device stops getting the account's pushes.
+ */
+export async function savePushToken(
+  client: FreshCartClient,
+  userId: string,
+  token: string | null,
+): Promise<void> {
+  const { error } = await client.from('profiles').update({ push_token: token }).eq('id', userId);
+  if (error) throw new ProfileError('unknown', error);
+}

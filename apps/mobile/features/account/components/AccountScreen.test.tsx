@@ -1,9 +1,10 @@
-import { fetchAddresses } from '@freshcart/api';
+import { fetchAddresses, fetchProfile, setNotifyOrders } from '@freshcart/api';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { AccountScreen } from './AccountScreen';
 
+import { useToastStore } from '@/features/feedback/toastStore';
 import { createTestQueryClient } from '@/test/queryClient';
 
 const mockSignOut = jest.fn(() => Promise.resolve());
@@ -18,6 +19,8 @@ jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@freshcart/api', () => ({
   ...jest.requireActual<object>('@freshcart/api'),
   fetchAddresses: jest.fn(),
+  fetchProfile: jest.fn(),
+  setNotifyOrders: jest.fn(),
 }));
 // The offline banner is covered by its own tests.
 jest.mock('@/features/network/components/NetworkBanner', () => ({ NetworkBanner: () => null }));
@@ -29,11 +32,26 @@ const renderAccount = () =>
     </QueryClientProvider>,
   );
 
-const signedIn = { status: 'signedIn', session: { user: { email: 'riya@example.com' } } };
+const USER = '00000000-0000-4000-8000-0000000000b1';
+const signedIn = {
+  status: 'signedIn',
+  session: { user: { id: USER, email: 'riya@example.com' } },
+};
+const profile = (notifyOrders: boolean) => ({
+  id: USER,
+  fullName: null,
+  phone: null,
+  role: 'shopper' as const,
+  locale: 'en',
+  notifyOrders,
+});
 
 beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(fetchAddresses).mockResolvedValue([]);
+  jest.mocked(fetchProfile).mockResolvedValue(profile(true));
+  jest.mocked(setNotifyOrders).mockResolvedValue(undefined);
+  useToastStore.setState({ queue: [] });
 });
 
 describe('AccountScreen', () => {
@@ -71,5 +89,40 @@ describe('AccountScreen', () => {
     const row = await screen.findByRole('button', { name: 'Addresses, 1 saved' });
     await fireEvent.press(row);
     expect(mockPush).toHaveBeenCalledWith('/account/addresses');
+  });
+
+  it('turns order updates off and saves it (US-41)', async () => {
+    mockSession = signedIn;
+    await renderAccount();
+    const toggle = await screen.findByRole('switch', { name: 'Order updates' });
+    expect(toggle).toBeChecked();
+
+    jest.mocked(fetchProfile).mockResolvedValue(profile(false));
+    await fireEvent.press(toggle);
+    expect(screen.getByRole('switch', { name: 'Order updates' })).not.toBeChecked();
+    await waitFor(() =>
+      expect(jest.mocked(setNotifyOrders).mock.calls[0]?.slice(1)).toEqual([USER, false]),
+    );
+  });
+
+  it('puts order updates back with a toast when the save fails', async () => {
+    mockSession = signedIn;
+    jest.mocked(setNotifyOrders).mockRejectedValue(new Error('offline'));
+    await renderAccount();
+    await fireEvent.press(await screen.findByRole('switch', { name: 'Order updates' }));
+
+    await waitFor(() =>
+      expect(useToastStore.getState().queue[0]?.message).toBe(
+        "Couldn't change order updates. Try again.",
+      ),
+    );
+    expect(screen.getByRole('switch', { name: 'Order updates' })).toBeChecked();
+  });
+
+  it('shows no order updates switch to a guest', async () => {
+    mockSession = { status: 'signedOut', session: null };
+    await renderAccount();
+    expect(screen.queryByRole('switch')).not.toBeOnTheScreen();
+    expect(fetchProfile).not.toHaveBeenCalled();
   });
 });

@@ -27,6 +27,7 @@ export { MAX_LINE_QTY, QuantityStepper } from './components/QuantityStepper';
 export { SearchField } from './components/SearchField';
 export { Skeleton } from './components/Skeleton';
 export { StepIndicator } from './components/StepIndicator';
+export { Switch } from './components/Switch';
 export { TabBar, type TabBarItem } from './components/TabBar';
 export { TextField } from './components/TextField';
 export { Timeline, type TimelineStateLabels, type TimelineStep } from './components/Timeline';

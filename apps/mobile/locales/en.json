@@ -193,7 +193,10 @@
     "signInBody": "Save addresses, keep a wishlist and see your orders.",
     "signedInAs": "Signed in as",
     "signOut": "Sign out",
-    "language": "Language"
+    "language": "Language",
+    "orderUpdates": "Order updates",
+    "orderUpdatesNote": "A notification each time your order moves on",
+    "orderUpdatesFailed": "Couldn't change order updates. Try again."
   },
   "addresses": {
     "title": "Addresses",

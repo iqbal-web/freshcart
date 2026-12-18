@@ -1,9 +1,11 @@
-import { Button, ListRow } from '@freshcart/ui';
+import { Button, ListRow, Switch } from '@freshcart/ui';
 import { useRouter } from 'expo-router';
 import { ChevronRight, MapPin } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
+
+import { useProfile, useSetNotifyOrders } from '../hooks/useProfile';
 
 import { useAddresses } from '@/features/addresses/hooks/useAddresses';
 import { SignInPrompt } from '@/features/auth/components/SignInPrompt';
@@ -14,7 +16,8 @@ import { LanguagePicker } from '@/features/settings/components/LanguagePicker';
 
 /**
  * Account tab. Guests are asked to sign in (US-A6). Signed in: who you are and Sign out
- * (US-A8); profile, menus and settings arrive in FC-32. The language choice (FC-21) is here for
+ * (US-A8), saved addresses (FC-22) and order updates (FC-28); profile, menus and the rest of
+ * the settings arrive in FC-32. The language choice (FC-21) is here for
  * everyone, guests included.
  */
 export function AccountScreen() {
@@ -43,6 +46,7 @@ export function AccountScreen() {
         <Text className="font-sans text-body text-ink">{session.session.user.email}</Text>
       </View>
       <AddressesRow />
+      <OrderUpdatesSwitch />
       <Button
         label={t('account.signOut')}
         variant="secondary"
@@ -75,5 +79,24 @@ function AddressesRow() {
         onPress={() => router.push('/account/addresses')}
       />
     </View>
+  );
+}
+
+/**
+ * Order status pushes on or off (US-41, ADR-040), saved on the profile, which `notify` reads.
+ * Hidden until the profile has loaded, so it never shows a value it does not know.
+ */
+function OrderUpdatesSwitch() {
+  const { t } = useTranslation();
+  const profile = useProfile().data;
+  const setNotifyOrders = useSetNotifyOrders();
+  if (!profile) return null;
+  return (
+    <Switch
+      label={t('account.orderUpdates')}
+      description={t('account.orderUpdatesNote')}
+      value={profile.notifyOrders}
+      onChange={(on) => setNotifyOrders.mutate(on)}
+    />
   );
 }
