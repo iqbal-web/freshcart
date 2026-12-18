@@ -81,8 +81,8 @@ DB row types are generated with `supabase gen types typescript` into `packages/t
 | `useCartTotals()` | derived | `useCart` + coupon code store + RPC `validate_coupon(p_code)` | pure function `computeTotals()` in `features/cart/logic`; mirrors `place_order` (ADR-031) |
 | `useApplyCoupon()` | mutation | RPC `validate_coupon` | fails with `invalid` or `network`; inline message (US-14) |
 | `useSetCartQty()` | mutation | RPC `set_cart_qty(p_product, p_qty)` → stored qty | optimistic; rolls back to the returned qty when stock is short (ADR-030); guests write the device cart |
-| `useFavorites()` / `useToggleFavorite()` | query / mutation | `favorites` | optimistic |
-| `useMoveAllToCart()` | mutation | batch upsert | one request |
+| `useFavorites()` / `useToggleFavorite()` | query / mutation | `fetchFavorites`, `addFavorite(userId, product)` (upsert, first saved price kept), `removeFavorite(productId)` on `favorites` | optimistic; offline writes queue and replay like the cart (`TOGGLE_FAVORITE` defaults) |
+| `useAddAllToCart()` | mutation | `wishlistToCart()`: RPC `wishlist_to_cart()` → `ReorderResult` | one request; each saved product the cart lacks goes in at 1 (0015); not optimistic; off while offline; same toast as reorder (ADR-044) |
 | `useSlots(day)` | query | RPC `slots_for_day(p_day)` → `Slot[]` | `day` is YYYY-MM-DD on the store clock (Asia/Dhaka); slots not yet started, full ones included; staleTime 30 s; refetch on focus (ADR-036) |
 | `useAddresses()` | query | `addresses` | signed in only; default first, then oldest first |
 | `useSetDefaultAddress()` | mutation | RPC `set_default_address(p_id)` | optimistic; rolls back with a toast; fails at once offline (ADR-034) |

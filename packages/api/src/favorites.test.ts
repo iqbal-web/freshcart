@@ -1,6 +1,12 @@
 import { fakeQueryClient } from '../test/fakeQuery';
 
-import { FavoriteError, addFavorite, fetchFavorites, removeFavorite } from './favorites';
+import {
+  FavoriteError,
+  addFavorite,
+  fetchFavorites,
+  removeFavorite,
+  wishlistToCart,
+} from './favorites';
 import { FAVORITE_SELECT, type ProductRow } from './mappers';
 
 const USER = '00000000-0000-4000-8000-000000000003';
@@ -80,5 +86,19 @@ describe('removeFavorite', () => {
     const { client, calls } = fakeQueryClient({ data: null, error: null });
     await removeFavorite(client, 'p1');
     expect(calls).toEqual([['from', 'favorites'], ['delete'], ['eq', 'product_id', 'p1']]);
+  });
+});
+
+describe('wishlistToCart', () => {
+  it('adds the saved products in one call and says what went in', async () => {
+    const result = { added: [{ productId: P, qty: 1 }], unavailable: [] };
+    const { client, calls } = fakeQueryClient({ data: result, error: null });
+    await expect(wishlistToCart(client)).resolves.toEqual(result);
+    expect(calls).toEqual([['rpc', 'wishlist_to_cart', undefined]]);
+  });
+
+  it('rejects an answer of the wrong shape', async () => {
+    const { client } = fakeQueryClient({ data: { added: 'all' }, error: null });
+    await expect(wishlistToCart(client)).rejects.toBeInstanceOf(FavoriteError);
   });
 });

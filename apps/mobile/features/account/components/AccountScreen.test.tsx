@@ -1,4 +1,4 @@
-import { fetchAddresses, fetchProfile, setNotifyOrders } from '@freshcart/api';
+import { fetchAddresses, fetchFavorites, fetchProfile, setNotifyOrders } from '@freshcart/api';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Linking } from 'react-native';
@@ -21,6 +21,7 @@ jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@freshcart/api', () => ({
   ...jest.requireActual<object>('@freshcart/api'),
   fetchAddresses: jest.fn(),
+  fetchFavorites: jest.fn(),
   fetchProfile: jest.fn(),
   setNotifyOrders: jest.fn(),
 }));
@@ -55,6 +56,7 @@ const profile = (notifyOrders: boolean) => ({
 beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(fetchAddresses).mockResolvedValue([]);
+  jest.mocked(fetchFavorites).mockResolvedValue([]);
   jest.mocked(fetchProfile).mockResolvedValue(profile(true));
   jest.mocked(setNotifyOrders).mockResolvedValue(undefined);
   jest.mocked(askForPush).mockResolvedValue('granted');
@@ -96,6 +98,31 @@ describe('AccountScreen', () => {
     const row = await screen.findByRole('button', { name: 'Addresses, 1 saved' });
     await fireEvent.press(row);
     expect(mockPush).toHaveBeenCalledWith('/account/addresses');
+  });
+
+  it('opens the wishlist, with how many are saved (FC-31)', async () => {
+    mockSession = signedIn;
+    jest.mocked(fetchFavorites).mockResolvedValue([
+      {
+        product: {
+          id: '00000000-0000-4000-8000-000000000001',
+          categoryId: '00000000-0000-4000-8000-0000000000c1',
+          name: 'Avocado',
+          slug: 'avocado',
+          unit: 'each',
+          priceCents: 149,
+          compareAtCents: null,
+          imageUrl: null,
+          available: 10,
+        },
+        savedPriceCents: 149,
+        createdAt: '2026-12-01T08:00:00.000Z',
+      },
+    ]);
+    await renderAccount();
+    const row = await screen.findByRole('button', { name: 'Wishlist, 1 saved' });
+    await fireEvent.press(row);
+    expect(mockPush).toHaveBeenCalledWith('/account/wishlist');
   });
 
   it('turns order updates off and saves it (US-41)', async () => {

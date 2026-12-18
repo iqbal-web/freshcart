@@ -172,7 +172,14 @@
       "applied": "{{code}} applied"
     },
     "awaitingTitle": "Your order is waiting for payment",
-    "awaitingBody": "Finish paying within 30 minutes to keep it."
+    "awaitingBody": "Finish paying within 30 minutes to keep it.",
+    "addMany": {
+      "added_one": "Added {{count, number}} item to your cart",
+      "added_other": "Added {{count, number}} items to your cart",
+      "addedSome_one": "Added {{count, number}} item. Not available now: {{names}}",
+      "addedSome_other": "Added {{count, number}} items. Not available now: {{names}}",
+      "noneAvailable": "None of these are available now: {{names}}"
+    }
   },
   "network": {
     "offline": "You're offline. Showing saved data.",
@@ -200,11 +207,6 @@
     },
     "reorder": {
       "label": "Reorder",
-      "added_one": "Added {{count, number}} item to your cart",
-      "added_other": "Added {{count, number}} items to your cart",
-      "addedSome_one": "Added {{count, number}} item. Not available now: {{names}}",
-      "addedSome_other": "Added {{count, number}} items. Not available now: {{names}}",
-      "noneAvailable": "None of these are available now: {{names}}",
       "alreadyInCart": "Your cart already has everything from this order",
       "failed": "Couldn't reorder. Check your connection and try again."
     }
@@ -379,6 +381,21 @@
     "channel": "Order updates"
   },
   "wishlist": {
+    "title": "Wishlist",
+    "saved_one": "{{count, number}} saved",
+    "saved_other": "{{count, number}} saved",
+    "signInTitle": "Sign in to see your wishlist",
+    "signInBody": "Save products with the heart and find them here.",
+    "emptyTitle": "Nothing saved yet",
+    "emptyBody": "Tap the heart on a product to save it here.",
+    "loadError": "Couldn't load your wishlist",
+    "open": "Open {{name}}",
+    "add": "Add",
+    "priceDropped": "Price dropped",
+    "addAll": "Add all to cart",
+    "addAllOffline": "Add all to cart needs a connection",
+    "alreadyInCart": "Your cart already has everything on your wishlist",
+    "addAllFailed": "Couldn't add to your cart. Check your connection and try again.",
     "updateFailed": "Couldn't update your wishlist. Try again."
   }
 }

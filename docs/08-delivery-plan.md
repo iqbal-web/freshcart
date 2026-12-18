@@ -68,7 +68,7 @@ gantt
 ## Phase 4 · Account, wishlist and admin (weeks 7–8)
 
 - [x] **FC-30** Order history (infinite), order details with snapshot prices, reorder with unavailable list — 3 PRs (ADR-043): `/orders/[id]` details (lines at the price paid, totals, delivery, payment, Track order, Get help placeholder) with `OrderGate` shared with tracking; history on the Orders tab (`fetchOrders` paged on `created_at`, Live orders open tracking, pull to refresh); `reorder` RPC (0014) adding what is in stock and naming what is not, Reorder on past orders and in details
-- [ ] **FC-31** Wishlist: heart on cards, wishlist screen, price-dropped badge, add all to cart
+- [x] **FC-31** Wishlist: heart on cards, wishlist screen, price-dropped badge, add all to cart — 2 PRs (ADR-044): hearts with offline queue, then the screen under Account and `wishlist_to_cart` RPC
 - [ ] **FC-32** Account: profile, counts, menus, notifications toggle, language switch, help, sign out
 - [ ] **FC-33** Back button rules for stacks opened from Account
 - [ ] **FC-34** Admin auth (role check) and layout with sidebar

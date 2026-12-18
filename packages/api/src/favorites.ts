@@ -3,7 +3,7 @@
  * reads and writes: RLS keeps each user to their own rows. A saved product keeps the price it had
  * when saved, so the wishlist can say when it has dropped since.
  */
-import type { Favorite } from '@freshcart/types';
+import { type Favorite, ReorderResult } from '@freshcart/types';
 
 import { FAVORITE_SELECT, type FavoriteRow, mapFavorite } from './mappers';
 
@@ -52,4 +52,16 @@ export async function addFavorite(
 export async function removeFavorite(client: FreshCartClient, productId: string): Promise<void> {
   const { error } = await client.from('favorites').delete().eq('product_id', productId);
   if (error) throw new FavoriteError(error);
+}
+
+/**
+ * "Add all to cart" (US-21, migration 0015): each saved product the cart lacks goes in with a
+ * quantity of 1, in one call. Says what was added and which saved products have no stock left.
+ */
+export async function wishlistToCart(client: FreshCartClient): Promise<ReorderResult> {
+  const { data, error } = await client.rpc('wishlist_to_cart');
+  if (error) throw new FavoriteError(error);
+  const parsed = ReorderResult.safeParse(data);
+  if (!parsed.success) throw new FavoriteError(parsed.error);
+  return parsed.data;
 }

@@ -1,8 +1,8 @@
 /**
- * What order history, details and reorder show (FC-30, US-42 to US-44). Pure, so it is tested without a
+ * What order history and details show (FC-30, US-42 to US-44). Pure, so it is tested without a
  * screen. Prices come from the order's snapshots, never today's catalog.
  */
-import type { OrderItem, OrderStatus, ReorderResult } from '@freshcart/types';
+import type { OrderItem, OrderStatus } from '@freshcart/types';
 
 import { STORE_TIME_ZONE } from '@/features/checkout/logic/slots';
 
@@ -33,20 +33,4 @@ export function deliveryDay(iso: string, locale: string): string {
     month: 'short',
     timeZone: STORE_TIME_ZONE,
   }).format(new Date(iso));
-}
-
-/** What a reorder did, for the message the shopper sees (US-44). */
-export type ReorderOutcome =
-  /** Something went into the cart; `missing` names the lines with no stock left. */
-  | { kind: 'added'; count: number; missing: string[] }
-  /** Nothing could be added: every line is out of stock or no longer sold. */
-  | { kind: 'noneAvailable'; missing: string[] }
-  /** Nothing to add: the cart already holds all that can be bought. */
-  | { kind: 'alreadyInCart' };
-
-export function reorderOutcome(result: ReorderResult): ReorderOutcome {
-  const count = result.added.reduce((n, line) => n + line.qty, 0);
-  const missing = result.unavailable.map((line) => line.name);
-  if (count > 0) return { kind: 'added', count, missing };
-  return missing.length > 0 ? { kind: 'noneAvailable', missing } : { kind: 'alreadyInCart' };
 }

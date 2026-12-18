@@ -688,6 +688,7 @@ export type Database = {
           value: number
         }[]
       }
+      wishlist_to_cart: { Args: never; Returns: Json }
     }
     Enums: {
       coupon_type: "percent" | "fixed"

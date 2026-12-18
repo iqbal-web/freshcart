@@ -5,10 +5,8 @@
  */
 import { qk, reorder } from '@freshcart/api';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
 
-import { reorderOutcome } from '../logic/orders';
-
+import { showAddManyToast } from '@/features/cart/addManyToast';
 import { showToast } from '@/features/feedback/toastStore';
 import i18n from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
@@ -20,32 +18,7 @@ export function useReorder() {
     mutationFn: (orderId: string) => reorder(supabase, orderId),
     onSuccess: (result) => {
       void client.invalidateQueries({ queryKey: qk.cart() });
-      const outcome = reorderOutcome(result);
-      const viewCart = {
-        label: i18n.t('product.viewCart'),
-        onPress: () => router.navigate('/cart'),
-      };
-      switch (outcome.kind) {
-        case 'added':
-          showToast({
-            message:
-              outcome.missing.length === 0
-                ? i18n.t('orders.reorder.added', { count: outcome.count })
-                : i18n.t('orders.reorder.addedSome', {
-                    count: outcome.count,
-                    names: outcome.missing.join(', '),
-                  }),
-            action: viewCart,
-          });
-          return;
-        case 'noneAvailable':
-          showToast({
-            message: i18n.t('orders.reorder.noneAvailable', { names: outcome.missing.join(', ') }),
-          });
-          return;
-        case 'alreadyInCart':
-          showToast({ message: i18n.t('orders.reorder.alreadyInCart'), action: viewCart });
-      }
+      showAddManyToast(result, i18n.t('orders.reorder.alreadyInCart'));
     },
     onError: () => showToast({ message: i18n.t('orders.reorder.failed') }),
   });

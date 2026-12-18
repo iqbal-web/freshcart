@@ -1,6 +1,6 @@
 import { Button, ListRow, Switch } from '@freshcart/ui';
 import { useRouter } from 'expo-router';
-import { ChevronRight, MapPin } from 'lucide-react-native';
+import { ChevronRight, Heart, MapPin } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Text, View } from 'react-native';
@@ -15,10 +15,11 @@ import { showToast } from '@/features/feedback/toastStore';
 import { TabScreen } from '@/features/navigation/components/TabScreen';
 import { askForPush } from '@/features/notifications/push';
 import { LanguagePicker } from '@/features/settings/components/LanguagePicker';
+import { useFavorites } from '@/features/wishlist/hooks/useFavorites';
 
 /**
  * Account tab. Guests are asked to sign in (US-A6). Signed in: who you are and Sign out
- * (US-A8), saved addresses (FC-22) and order updates (FC-28); profile, menus and the rest of
+ * (US-A8), saved addresses (FC-22), the wishlist (FC-31) and order updates (FC-28); profile, menus and the rest of
  * the settings arrive in FC-32. The language choice (FC-21) is here for
  * everyone, guests included.
  */
@@ -48,6 +49,7 @@ export function AccountScreen() {
         <Text className="font-sans text-body text-ink">{session.session.user.email}</Text>
       </View>
       <AddressesRow />
+      <WishlistRow />
       <OrderUpdatesSwitch userId={session.session.user.id} />
       <Button
         label={t('account.signOut')}
@@ -79,6 +81,24 @@ function AddressesRow() {
         icon={MapPin}
         chevron={ChevronRight}
         onPress={() => router.push('/account/addresses')}
+      />
+    </View>
+  );
+}
+
+/** "Wishlist · 3 saved", opening the wishlist (FC-31). Signed-in only. */
+function WishlistRow() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const count = useFavorites().data?.length;
+  return (
+    <View className="-mx-gutter">
+      <ListRow
+        title={t('wishlist.title')}
+        {...(count === undefined ? {} : { meta: t('wishlist.saved', { count }) })}
+        icon={Heart}
+        chevron={ChevronRight}
+        onPress={() => router.push('/account/wishlist')}
       />
     </View>
   );

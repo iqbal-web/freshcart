@@ -501,3 +501,7 @@ stateDiagram-v2
 ```
 
 Every transition inserts an `order_events` row (the caller inserts it: admin app or stripe-webhook). The `orders_apply_status` trigger in 0003 rejects any transition not in the diagram. On `cancelled` it releases `reserved_qty` and decrements `delivery_slots.booked`; on `delivered` it moves `reserved_qty` out of `stock_qty`. See ADR-019 for the other changes made to the SQL above (privileges, role guard, `for update of i`).
+
+## Migration `0015_wishlist_to_cart.sql`
+
+"Add all to cart" (FC-31, US-21, ADR-044). `wishlist_to_cart()` puts each product on the caller's wishlist that the caller's cart does not hold yet into the cart with a quantity of 1, newest saved first. Lines the cart already holds are left as they are, so a second call adds nothing. Saved products with no stock left are returned by name; products no longer sold are hidden by RLS and skipped. The wishlist is kept. Returns the `reorder` shape `{ added: [{ productId, qty }], unavailable: [{ productId, name }] }`; raises `not_authenticated`. Security invoker; `authenticated` only.

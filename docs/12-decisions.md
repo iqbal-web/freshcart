@@ -523,3 +523,15 @@ Decision:
 - **Where the button is.** On a history card a live order offers Track order and a finished one Reorder: three buttons do not fit a card at 44 pt in Bangla. Details always offer Reorder (primary once the order is over).
 - **What the shopper hears:** one toast. "Added N items" with View cart; the out-of-stock names appended when there are any; "None of these are available now" when nothing went in.
 Consequences: Details and tracking share a cache entry and its staleness. "Get help" does not yet reach anyone. `db.ts` gained `reorder` by hand, as `gen:types` reads the hosted project; regenerate once 0014 is pushed there.
+
+## ADR-044: Wishlist (FC-31)
+
+Status: accepted
+Context: US-20 and US-21 ask for hearts that save products optimistically, and a wishlist screen with prices, a "Price dropped" badge, Add per product and "Add all to cart". docs/04 listed `useMoveAllToCart()` as a batch upsert in one request; docs/02 put the screen at `app/wishlist.tsx`.
+Decision:
+- **Hearts write the table directly** (`favorites`, RLS "own favorites"): save is an upsert that ignores duplicates, so a replayed or doubled tap keeps the first saved price; remove is a delete. Both are optimistic on `qk.favorites()` and use the cart's offline pattern: `networkMode: 'online'`, one mutation scope, defaults registered at startup so a write queued before the app closed replays. The user id travels with the write, so a replay needs nothing from the screen.
+- **Guests** tapping a heart sign in and come back to that product's page (US-A6), where the heart is one tap away; the tap itself is not replayed.
+- **"Price dropped"** shows when today's price is below the price when saved, or the product is on offer; the higher of the two earlier prices is struck through.
+- **"Add all to cart" is one RPC** (`wishlist_to_cart`, migration 0015), not a client-side batch upsert: only the server knows the stock, and RLS on `cart_items` would still need the cart id. Each saved product the cart lacks goes in at 1; a line the cart already holds is left alone, so a second tap adds nothing. It returns the reorder shape, so reorder and the wishlist share one toast (`showAddManyToast`, strings under `cart.addMany`). The wishlist is kept: shoppers buy the same things again. Renamed `useAddAllToCart` because nothing is moved.
+- **The screen lives in the Account tab** (`/account/wishlist`), like Addresses (ADR-034), so the tab bar stays and back returns to Account.
+Consequences: The "Syncing" banner counts queued cart writes only; queued wishlist writes replay without it. A guest's heart tap is not remembered across sign-in. `db.ts` gained `wishlist_to_cart` by hand; regenerate once 0015 is pushed.
