@@ -471,6 +471,10 @@ Card payments (FC-26, ADR-038). All three functions are security definer and cal
 
 `attach_payment` refuses an order that is already `cancelled` with `order_cancelled` (22023), so a shopper who comes back after the 30-minute cleanup is told the order expired (place-order 409 `order_expired`) instead of being asked to pay for it (FC-26, ADR-038).
 
+## Migration `0013_notify.sql`
+
+Push on status changes (FC-28, ADR-040). The `order_events_notify` trigger runs `private.notify_order_event()` after each insert: it reads `notify_url` and `notify_secret` from Vault and queues `POST {notify_url}` with `{ eventId }` and `X-Notify-Secret` through `pg_net`, so the insert never waits for the network. Without both Vault secrets it does nothing, and any failure only logs a warning: a push is never worth losing a status change.
+
 ## Seed (`supabase/seed.sql`)
 
 - 7 top-level categories: Fruit & veg, Dairy & eggs, Bakery, Meat & fish, Pantry, Drinks, Household.

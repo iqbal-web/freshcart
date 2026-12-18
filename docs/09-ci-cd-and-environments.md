@@ -8,7 +8,7 @@ Every pull request is linted, type-checked and tested in under 10 minutes. `main
 | --- | --- | --- |
 | `ci.yml` | PR, push to `Upstream` | install (pnpm cache) → format check → `turbo run lint typecheck` → `turbo run test --coverage` (`--affected` on PRs) → coverage upload |
 | `db.yml` | PR or push to `Upstream` touching `supabase/**` | `supabase start` (applies migrations and seed) → `supabase test db` |
-| `functions.yml` | PR or push to `Upstream` touching `supabase/functions/**` or `packages/types/**` | Deno 2 → `deno lint` → `deno check` → `deno test`, for `place-order` and `stripe-webhook` |
+| `functions.yml` | PR or push to `Upstream` touching `supabase/functions/**` or `packages/types/**` | Deno 2 → `deno lint` → `deno check` → `deno test`, for `place-order`, `stripe-webhook` and `notify` |
 | `admin-e2e.yml` | PR touching `apps/admin/**` or `packages/**` | build admin → local Supabase → Playwright → upload trace on failure |
 | `mobile-e2e.yml` | push to `main`, PR label `e2e` | EAS build (Android, `e2e` profile) → emulator → Maestro → upload recordings |
 | `lighthouse.yml` | Vercel preview deployed | Lighthouse CI against preview URL, budgets enforced |
@@ -64,7 +64,8 @@ Runtime version policy: `appVersion`. JS-only fixes ship with `eas update --chan
 | `NEXT_PUBLIC_SUPABASE_URL` / `_ANON_KEY` | admin | local | staging | prod |
 | `STRIPE_SECRET_KEY` | Edge Functions secret | test | test | test |
 | `STRIPE_WEBHOOK_SECRET` | Edge Functions secret | CLI | set | set |
-| `EXPO_ACCESS_TOKEN` | Edge Functions secret (push) | — | set | set |
+| `EXPO_ACCESS_TOKEN` | Edge Functions secret (push; optional, Expo's access token) | — | set | set |
+| `NOTIFY_SECRET` | Edge Functions secret and Vault `notify_secret` (database → `notify`, ADR-040) | — | set | set |
 | `SENTRY_AUTH_TOKEN` | CI, EAS and Vercel secret (source-map upload) | — | set | set |
 
 Rules: only `EXPO_PUBLIC_*` and `NEXT_PUBLIC_*` values reach clients; everything else is a GitHub or Supabase secret. `.env*` files are git-ignored; `.env.example` files are committed.

@@ -117,7 +117,14 @@ Auth: Stripe signature (deployed with `--no-verify-jwt`; a body whose `Stripe-Si
 
 ### `POST /functions/v1/notify`
 
-Triggered by a database webhook on `order_events` insert. Sends Expo push to `profiles.push_token` when `notify_orders` is true.
+Called by the database through `pg_net` for each new `order_events` row (migration 0013), with `X-Notify-Secret` (the Vault secret `notify_secret`, the function's `NOTIFY_SECRET`); deployed with `--no-verify-jwt`. Body: `NotifyRequest` `{ eventId }`. Sends an Expo push to `profiles.push_token`, in `profiles.locale` (en or bn), when `notify_orders` is true; tapping it opens `/orders/{id}/track`. Not pushed: the event written as the order is placed, and `pending_payment`. A token Expo reports as `DeviceNotRegistered` is cleared (ADR-040).
+
+| Status | Body |
+| --- | --- |
+| 200 | `{ sent: true }` · `{ sent: false, reason }` (`placed`, `quiet_status`, `turned_off`, `no_device`, `device_gone`, `refused`, `no_event`) |
+| 400 | `{ error: 'bad_request' }` |
+| 401 | `{ error: 'not_authorized' }` (wrong or missing secret) |
+| 500 | `{ error: 'unavailable' }` (database or Expo unreachable; logged) |
 
 ## Error handling contract
 

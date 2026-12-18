@@ -1,7 +1,7 @@
 import { assertEquals, assertRejects } from '@std/assert';
 import Stripe from 'stripe';
 
-import { stripeCrypto, verifyStripeEvent } from '../_shared/clients.ts';
+import { stripeCrypto, verifyStripeEvent } from '../_shared/stripe.ts';
 
 // A made-up key: signing and checking happen locally, nothing reaches Stripe.
 const stripe = new Stripe('sk_test_not_a_real_key', {

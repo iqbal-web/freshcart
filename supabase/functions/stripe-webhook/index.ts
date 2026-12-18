@@ -4,7 +4,8 @@
  * the handler checks before anything else. Writes go through record_payment as the service
  * role (0011).
  */
-import { env, serviceClient, stripeClient, verifyStripeEvent } from '../_shared/clients.ts';
+import { env, serviceClient } from '../_shared/clients.ts';
+import { stripeClient, verifyStripeEvent } from '../_shared/stripe.ts';
 
 import { createHandler, type Outcome, type StripeEvent } from './handler.ts';
 

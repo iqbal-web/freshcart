@@ -467,3 +467,17 @@ Decision:
 - **`Timeline` in `@freshcart/ui`**, as docs/05 lists it: the icon and the spoken state words are passed in, so the package stays free of icons and translations.
 - Shipped in two PRs: data and component, then the screen.
 Consequences: Statuses move only when an admin (FC-35) or the webhook inserts an event; until FC-35, a row added in the SQL editor moves the timeline. Delivery times are only as good as the slot.
+
+## ADR-040: Push on status changes: database → pg_net → notify → Expo (FC-28)
+
+Status: accepted
+Context: US-41 asks for a push on each order status change, when the shopper wants them. A status change is an `order_events` insert, made by the admin app (FC-35), the Stripe webhook or the cleanup job, so the push has to start in the database. docs/04 named a "database webhook"; the dashboard setup for those is not in the migrations, and an Edge Function URL differs per project.
+Decision:
+- **A trigger with `pg_net`** (0013) queues the call after each insert. It never makes the insert wait, and any failure only logs a warning: a lost push is better than a lost status change.
+- **URL and secret in Vault** (`notify_url`, `notify_secret`), set once per project in the SQL editor (supabase/README). Nothing project-specific is in the repo, and without them the trigger does nothing, so local databases, CI and fresh projects work unchanged.
+- **`notify` checks a shared secret** (`X-Notify-Secret`, compared in constant time) and is deployed with `--no-verify-jwt`: a service-role key in Vault would give the database's caller far more than it needs.
+- **What is pushed:** every status after the order is placed, in `profiles.locale` (en or bn, else English). Not the event written as the order is placed (the shopper is on the Order placed screen) and not `pending_payment`. The push carries `/orders/{id}/track`, so a tap opens tracking. Texts live in the function, since the server sends them.
+- **One device per profile** (`profiles.push_token`), as in docs/03: pushes go to the phone that registered last. A device Expo reports as `DeviceNotRegistered` is forgotten, only if the profile still holds that token. Several devices per account would need a token table; not needed yet.
+- **Delivery is best effort.** `pg_net` does not retry; a status the push missed is still on the tracking screen, which reads events again on every reconnect (ADR-039).
+- Shipped in two PRs: the server, then the app (permission, token registration, the toggle, opening tracking on tap).
+Consequences: Real pushes need a development build (Android Expo Go cannot receive them) and an EAS project for push tokens. Until then the function is checked by its tests, and by calling it with the secret.

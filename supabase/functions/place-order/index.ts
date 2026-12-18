@@ -5,7 +5,8 @@
  * repeated request gets the same intent back, and recorded with the service role (0011); an
  * order cancelled as unpaid is refused there (0012).
  */
-import { serviceClient, stripeClient, userClient } from '../_shared/clients.ts';
+import { serviceClient, userClient } from '../_shared/clients.ts';
+import { stripeClient } from '../_shared/stripe.ts';
 
 import { createHandler, OrderCancelledError, type RpcResult } from './handler.ts';
 

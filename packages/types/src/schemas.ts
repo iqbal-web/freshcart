@@ -230,6 +230,10 @@ export const PlaceOrderResult = z.object({
 });
 export type PlaceOrderResult = z.infer<typeof PlaceOrderResult>;
 
+/** The body the database sends the notify Edge Function for each new order event (FC-28). */
+export const NotifyRequest = z.object({ eventId: z.number().int().positive() });
+export type NotifyRequest = z.infer<typeof NotifyRequest>;
+
 // ── Auth forms (FC-13, docs/01 US-A2 to US-A4) ─────────────────────────────────
 // Messages stay English here (admin reads them as is). The mobile app looks each one up in
 // VALIDATION_MESSAGES and shows its translation instead (FC-21, ADR-033).
