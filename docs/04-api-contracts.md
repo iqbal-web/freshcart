@@ -96,7 +96,7 @@ DB row types are generated with `supabase gen types typescript` into `packages/t
 | `useProfile()` | query | `fetchProfile()`: `profiles` by the caller's id → `Profile` | signed in only |
 | `useSetNotifyOrders()` | mutation | `setNotifyOrders()`: `profiles.notify_orders` | order updates switch on Account (FC-28); optimistic; rolls back with a toast; fails at once offline |
 | `useAccountSummary()` | query | `fetchAccountSummary()`: RPC `account_summary()` → `AccountSummary` `{ orderCount, savedCents, lastOrderId }` | key `qk.accountSummary()` = `['orders', 'summary']`, so a new order refreshes it (0016, ADR-045) |
-| `useUpdateProfile()` | mutation | `profiles` | name, phone, locale (FC-32) |
+| `useUpdateProfile()` | mutation | `updateProfile(userId, { fullName?, phone?, locale? })` on `profiles` | Edit profile (name, phone; `ProfileForm`, an emptied phone is sent as null) and the language picker (locale, signed in only); not optimistic; fails at once offline (FC-32, ADR-045) |
 | (no hook) | — | `savePushToken()`, `forgetPushToken()`: `profiles.push_token` | this device's Expo token, saved while signed in and forgotten at sign-out only if the profile still holds it (FC-28, ADR-041) |
 
 ## Edge Functions

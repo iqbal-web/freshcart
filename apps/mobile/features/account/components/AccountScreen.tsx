@@ -1,4 +1,4 @@
-import { Button, ListRow, Switch } from '@freshcart/ui';
+import { Button, IconButton, ListRow, Switch } from '@freshcart/ui';
 import { useRouter } from 'expo-router';
 import {
   ChevronRight,
@@ -7,6 +7,7 @@ import {
   Heart,
   MapPin,
   Package,
+  Pencil,
   RotateCcw,
 } from 'lucide-react-native';
 import { useState } from 'react';
@@ -112,9 +113,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** Initials, name (or "Add your name") and email · phone. */
+/** Initials, name (or "Your account") and email · phone, with Edit (FC-32). */
 function ProfileHeader({ email }: { email: string }) {
   const { t } = useTranslation();
+  const router = useRouter();
   const profile = useProfile().data;
   const name = profile?.fullName?.trim() || null;
   const contact = profile?.phone ? `${email} · ${profile.phone}` : email;
@@ -135,6 +137,11 @@ function ProfileHeader({ email }: { email: string }) {
         </Text>
         <Text className="font-sans text-caption text-ink-muted">{contact}</Text>
       </View>
+      <IconButton
+        icon={Pencil}
+        accessibilityLabel={t('account.editProfile')}
+        onPress={() => router.push('/account/profile')}
+      />
     </View>
   );
 }

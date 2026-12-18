@@ -24,6 +24,7 @@ import {
   PlaceOrderResult,
   Product,
   ProductFilter,
+  ProfileForm,
   SignUpForm,
   SlotDay,
 } from './schemas';
@@ -184,6 +185,26 @@ describe('SignUpForm', () => {
       phone: 'Enter a valid phone number',
       acceptTerms: 'Accept the terms to continue',
     });
+  });
+});
+
+describe('ProfileForm', () => {
+  it('sends an emptied phone as null, so it is removed', () => {
+    expect(ProfileForm.parse({ fullName: ' Riya Sen ', phone: ' ' })).toEqual({
+      fullName: 'Riya Sen',
+      phone: null,
+    });
+  });
+
+  it('keeps a valid phone and checks it like sign up', () => {
+    expect(ProfileForm.parse({ fullName: 'Riya', phone: '+880 1711-000000' }).phone).toBe(
+      '+880 1711-000000',
+    );
+    expect(ProfileForm.safeParse({ fullName: 'Riya', phone: 'abc' }).success).toBe(false);
+  });
+
+  it('needs a name', () => {
+    expect(ProfileForm.safeParse({ fullName: ' ', phone: '' }).success).toBe(false);
   });
 });
 

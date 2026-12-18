@@ -248,7 +248,12 @@
     "payments": "Payment methods",
     "paymentsNote": "Card or cash at checkout. Cards are never stored on this phone.",
     "help": "Help and support",
-    "helpComingSoon": "Help is coming soon."
+    "helpComingSoon": "Help is coming soon.",
+    "editProfile": "Edit profile",
+    "saveProfile": "Save",
+    "profileSaved": "Profile saved",
+    "profileSaveFailed": "Couldn't save your profile. Check your connection and try again.",
+    "emailNote": "Your email is how you sign in, so it cannot be changed here."
   },
   "addresses": {
     "title": "Addresses",

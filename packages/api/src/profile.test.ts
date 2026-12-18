@@ -8,6 +8,7 @@ import {
   forgetPushToken,
   savePushToken,
   setNotifyOrders,
+  updateProfile,
 } from './profile';
 
 const USER = '00000000-0000-4000-8000-0000000000b1';
@@ -109,5 +110,30 @@ describe('fetchAccountSummary', () => {
   it('rejects an answer of the wrong shape', async () => {
     const { client } = fakeQueryClient({ data: { orderCount: -1 }, error: null });
     await expect(fetchAccountSummary(client)).rejects.toBeInstanceOf(ProfileError);
+  });
+});
+
+describe('updateProfile', () => {
+  it('writes only the fields given', async () => {
+    const { client, calls } = fakeQueryClient({ data: null, error: null });
+    await updateProfile(client, USER, { fullName: 'Riya Sen', phone: null });
+    expect(calls).toEqual([
+      ['from', 'profiles'],
+      ['update', { full_name: 'Riya Sen', phone: null }],
+      ['eq', 'id', USER],
+    ]);
+  });
+
+  it('writes the language on its own', async () => {
+    const { client, calls } = fakeQueryClient({ data: null, error: null });
+    await updateProfile(client, USER, { locale: 'bn' });
+    expect(calls[1]).toEqual(['update', { locale: 'bn' }]);
+  });
+
+  it('throws a ProfileError when the update fails', async () => {
+    const { client } = fakeQueryClient({ data: null, error: { message: 'boom' } });
+    await expect(updateProfile(client, USER, { locale: 'en' })).rejects.toBeInstanceOf(
+      ProfileError,
+    );
   });
 });

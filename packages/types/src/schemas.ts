@@ -293,25 +293,41 @@ export const EmailForm = z.object({ email: Email });
 export type EmailFormInput = z.input<typeof EmailForm>;
 export type EmailForm = z.infer<typeof EmailForm>;
 
+const FullName = z
+  .string()
+  .trim()
+  .min(2, { error: VALIDATION_MESSAGES.fullName })
+  .max(80, { error: VALIDATION_MESSAGES.nameTooLong });
+
+/** An optional phone field: empty becomes undefined. */
+const OptionalPhone = z
+  .string()
+  .trim()
+  .transform((v) => (v === '' ? undefined : v))
+  .pipe(z.string().regex(PHONE_PATTERN, { error: VALIDATION_MESSAGES.phone }).optional())
+  .optional();
+
 /** Sign up (US-A2). Phone is optional: an empty field becomes undefined. */
 export const SignUpForm = z.object({
-  fullName: z
-    .string()
-    .trim()
-    .min(2, { error: VALIDATION_MESSAGES.fullName })
-    .max(80, { error: VALIDATION_MESSAGES.nameTooLong }),
+  fullName: FullName,
   email: Email,
-  phone: z
-    .string()
-    .trim()
-    .transform((v) => (v === '' ? undefined : v))
-    .pipe(z.string().regex(PHONE_PATTERN, { error: VALIDATION_MESSAGES.phone }).optional())
-    .optional(),
+  phone: OptionalPhone,
   // A boolean, not literal(true), so the form can start unchecked; the check makes it required.
   acceptTerms: z.boolean().refine((v) => v, { error: VALIDATION_MESSAGES.acceptTerms }),
 });
 export type SignUpFormInput = z.input<typeof SignUpForm>;
 export type SignUpForm = z.infer<typeof SignUpForm>;
+
+/**
+ * Edit profile (FC-32, US-50): the same rules as sign up. An emptied phone is sent as null, so
+ * it is removed from the profile.
+ */
+export const ProfileForm = z.object({
+  fullName: FullName,
+  phone: OptionalPhone.transform((v) => v ?? null),
+});
+export type ProfileFormInput = z.input<typeof ProfileForm>;
+export type ProfileForm = z.infer<typeof ProfileForm>;
 
 /** The 6-digit email code (US-A4). */
 export const OtpCode = z.string().regex(/^\d{6}$/, { error: VALIDATION_MESSAGES.otp });

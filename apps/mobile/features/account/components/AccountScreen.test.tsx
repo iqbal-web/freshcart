@@ -276,4 +276,11 @@ describe('AccountScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Help and support' }));
     expect(useToastStore.getState().queue.at(-1)?.message).toBe('Help is coming soon.');
   });
+
+  it('opens Edit profile from the header (FC-32)', async () => {
+    mockSession = signedIn;
+    await renderAccount();
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit profile' }));
+    expect(mockPush).toHaveBeenCalledWith('/account/profile');
+  });
 });

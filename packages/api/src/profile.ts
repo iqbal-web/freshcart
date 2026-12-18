@@ -42,6 +42,29 @@ export async function setNotifyOrders(
   if (error) throw new ProfileError('unknown', error);
 }
 
+/** What Account can change on the profile (FC-32): name and phone, and the app language. */
+export type ProfilePatch = { fullName?: string; phone?: string | null; locale?: string };
+
+/**
+ * Saves the name, phone or language (US-50). The language is written so emails and pushes can
+ * use it (ADR-033); the app itself follows the choice kept on the device.
+ */
+export async function updateProfile(
+  client: FreshCartClient,
+  userId: string,
+  patch: ProfilePatch,
+): Promise<void> {
+  const { error } = await client
+    .from('profiles')
+    .update({
+      ...(patch.fullName === undefined ? {} : { full_name: patch.fullName }),
+      ...(patch.phone === undefined ? {} : { phone: patch.phone }),
+      ...(patch.locale === undefined ? {} : { locale: patch.locale }),
+    })
+    .eq('id', userId);
+  if (error) throw new ProfileError('unknown', error);
+}
+
 /**
  * The Expo push token pushes go to (one device per profile, ADR-040); `null` forgets it, so
  * this device stops getting the account's pushes.

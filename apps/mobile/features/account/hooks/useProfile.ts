@@ -2,7 +2,13 @@
  * The signed-in user's profile as server state (docs/04 useProfile / useUpdateProfile). FC-32
  * adds the name, phone and language; FC-28 needs the order updates setting.
  */
-import { fetchProfile, qk, setNotifyOrders } from '@freshcart/api';
+import {
+  fetchProfile,
+  type ProfilePatch,
+  qk,
+  setNotifyOrders,
+  updateProfile,
+} from '@freshcart/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { Profile } from '@freshcart/types';
@@ -48,5 +54,24 @@ export function useSetNotifyOrders() {
       showToast({ message: i18n.t('account.orderUpdatesFailed') });
     },
     onSettled: () => client.invalidateQueries({ queryKey: key }),
+  });
+}
+
+/**
+ * Saves the name, phone or language (FC-32, docs/04 useUpdateProfile). Not optimistic: the edit
+ * screen waits for the server, then the cached profile takes the new values. Fails at once
+ * offline ('always'), so the form can say so.
+ */
+export function useUpdateProfile() {
+  const client = useQueryClient();
+  const userId = useUserId();
+  const key = qk.profile();
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: (patch: ProfilePatch) => updateProfile(supabase, userId ?? '', patch),
+    onSuccess: (_data, patch) => {
+      client.setQueryData<Profile>(key, (p) => (p ? { ...p, ...patch } : p));
+      void client.invalidateQueries({ queryKey: key });
+    },
   });
 }
