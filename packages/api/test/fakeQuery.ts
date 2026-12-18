@@ -26,6 +26,8 @@ export function fakeQueryClient(result: { data: unknown; error: unknown; count?:
     'in',
     'update',
     'lt',
+    'upsert',
+    'delete',
   ]) {
     builder[method] = (...args: unknown[]) => {
       calls.push([method, ...args]);

@@ -17,6 +17,7 @@ import { useGuestCartMerge } from '@/features/cart/hooks/useGuestCartMerge';
 import { registerCartMutationDefaults } from '@/features/cart/hooks/useSetCartQty';
 import { ToastHost } from '@/features/feedback/components/ToastHost';
 import { useOpenTappedPush, usePushRegistration } from '@/features/notifications/usePush';
+import { registerWishlistMutationDefaults } from '@/features/wishlist/hooks/useToggleFavorite';
 import { FONT_FAMILIES } from '@/lib/fonts';
 // Initialises i18n (device language) and applies a language saved on the Account tab.
 import '@/features/settings/languageStore';
@@ -36,10 +37,11 @@ void SplashScreen.preventAutoHideAsync();
 // Order status pushes (FC-28) show as a banner while the app is open too.
 configureNotifications();
 
-// Before the cache is restored: replayed cart writes need their defaults, and queries need to
+// Before the cache is restored: replayed cart and wishlist writes need their defaults, and queries need to
 // know whether the device is online.
 startNetworkListeners();
 registerCartMutationDefaults(queryClient);
+registerWishlistMutationDefaults(queryClient);
 
 /**
  * Root layout: fonts, theme, server-state cache, session and the auth gate

@@ -10,8 +10,7 @@
     "searchPlaceholder": "Milk, apples, rice…",
     "outOfStock": "Out of stock",
     "itemCount_one": "{{count, number}} item",
-    "itemCount_other": "{{count, number}} items",
-    "wishlistComingSoon": "The wishlist is coming soon"
+    "itemCount_other": "{{count, number}} items"
   },
   "tabs": {
     "home": "Home",
@@ -378,5 +377,8 @@
   },
   "notifications": {
     "channel": "Order updates"
+  },
+  "wishlist": {
+    "updateFailed": "Couldn't update your wishlist. Try again."
   }
 }

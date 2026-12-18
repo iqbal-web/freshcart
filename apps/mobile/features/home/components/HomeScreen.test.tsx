@@ -24,6 +24,8 @@ jest.mock('@freshcart/api', () => ({
   fetchDeals: jest.fn(),
   fetchPopular: jest.fn(),
   fetchBuyAgain: jest.fn(),
+  // Signed-in cards show their hearts from the wishlist; it is empty here.
+  fetchFavorites: jest.fn().mockResolvedValue([]),
 }));
 
 const uuid = (n: number) => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`;

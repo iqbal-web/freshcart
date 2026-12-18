@@ -10,8 +10,7 @@
     "searchPlaceholder": "দুধ, আপেল, চাল…",
     "outOfStock": "স্টকে নেই",
     "itemCount_one": "{{count, number}}টি পণ্য",
-    "itemCount_other": "{{count, number}}টি পণ্য",
-    "wishlistComingSoon": "উইশলিস্ট শীঘ্রই আসছে"
+    "itemCount_other": "{{count, number}}টি পণ্য"
   },
   "tabs": {
     "home": "হোম",
@@ -378,5 +377,8 @@
   },
   "notifications": {
     "channel": "অর্ডারের আপডেট"
+  },
+  "wishlist": {
+    "updateFailed": "উইশলিস্ট আপডেট করা যায়নি। আবার চেষ্টা করুন।"
   }
 }

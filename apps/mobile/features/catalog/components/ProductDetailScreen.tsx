@@ -24,23 +24,21 @@ import { ProductCartControls } from './ProductCartControls';
 
 import type { ReactNode } from 'react';
 
-import { useRequireAuth } from '@/features/auth/useRequireAuth';
 import { useCartLine } from '@/features/cart/hooks/useSetCartQty';
-import { showToast } from '@/features/feedback/toastStore';
 import { NetworkBanner } from '@/features/network/components/NetworkBanner';
+import { useFavouriteHeart } from '@/features/wishlist/hooks/useToggleFavorite';
 import { formatLocale } from '@/lib/money';
 
 /**
  * Product detail (FC-17, US-03): image, name, unit, price with compare-at price, stock state,
  * description, wishlist heart and cart controls. A product from a list shows at once; the
- * description follows. The wishlist (FC-31) is wired here when it lands.
+ * description follows. The heart saves it to the wishlist (FC-31, US-20).
  */
 export function ProductDetailScreen({ id }: { id: string }) {
   const { t } = useTranslation();
   const router = useRouter();
   const palette = useThemeColors();
   const insets = useSafeAreaInsets();
-  const requireAuth = useRequireAuth();
   const query = useProduct(id);
   const product = query.data;
 
@@ -110,18 +108,7 @@ export function ProductDetailScreen({ id }: { id: string }) {
             />
           )}
           <View className="absolute right-3 top-3">
-            <IconButton
-              icon={Heart}
-              accessibilityLabel={labels.favourite}
-              variant="filled"
-              color="ink-muted"
-              selected={false}
-              onPress={() => {
-                if (requireAuth({ pathname: '/product/[id]', params: { id } })) {
-                  showToast({ message: t('common.wishlistComingSoon') });
-                }
-              }}
-            />
+            <FavouriteButton product={product} />
           </View>
         </View>
 
@@ -174,6 +161,21 @@ export function ProductDetailScreen({ id }: { id: string }) {
 }
 
 /** The footer controls with the product's live cart line (a hook, so it sits in its own component). */
+function FavouriteButton({ product }: { product: Product }) {
+  const heart = useFavouriteHeart(product);
+  const labels = cardLabels(product);
+  return (
+    <IconButton
+      icon={Heart}
+      accessibilityLabel={heart.isFavourite ? labels.unfavourite : labels.favourite}
+      variant="filled"
+      color={heart.isFavourite ? 'accent' : 'ink-muted'}
+      selected={heart.isFavourite}
+      onPress={heart.toggle}
+    />
+  );
+}
+
 function CartControls({ product, onViewCart }: { product: Product; onViewCart: () => void }) {
   const line = useCartLine(product);
   return (
