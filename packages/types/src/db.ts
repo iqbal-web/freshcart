@@ -41,6 +41,7 @@ export type Database = {
     Tables: {
       addresses: {
         Row: {
+          archived_at: string | null
           city: string
           created_at: string
           id: string
@@ -54,6 +55,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           city: string
           created_at?: string
           id?: string
@@ -66,6 +68,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          archived_at?: string | null
           city?: string
           created_at?: string
           id?: string
@@ -614,6 +617,7 @@ export type Database = {
           p_make_default?: boolean
         }
         Returns: {
+          archived_at: string | null
           city: string
           created_at: string
           id: string
@@ -637,6 +641,7 @@ export type Database = {
         Returns: undefined
       }
       cancel_unpaid_orders: { Args: { p_age?: unknown }; Returns: number }
+      delete_address: { Args: { p_id: string }; Returns: undefined }
       ensure_delivery_slots: { Args: { p_days?: number }; Returns: number }
       place_order: {
         Args: {
@@ -680,6 +685,36 @@ export type Database = {
         }
       }
       store_time_zone: { Args: never; Returns: string }
+      update_address: {
+        Args: {
+          p_city: string
+          p_id: string
+          p_label: string
+          p_lat?: number
+          p_line1: string
+          p_line2?: string
+          p_lng?: number
+        }
+        Returns: {
+          archived_at: string | null
+          city: string
+          created_at: string
+          id: string
+          is_default: boolean
+          label: string
+          lat: number | null
+          line1: string
+          line2: string | null
+          lng: number | null
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "addresses"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       validate_coupon: {
         Args: { p_code: string }
         Returns: {

@@ -58,7 +58,9 @@ create table addresses (
   lat double precision,
   lng double precision,
   is_default boolean not null default false,
-  created_at timestamptz not null default now()
+  archived_at timestamptz,                   -- 0017: kept for an order, hidden from the list
+  created_at timestamptz not null default now(),
+  constraint archived_not_default check (archived_at is null or not is_default)
 );
 create unique index one_default_address on addresses(user_id) where is_default;
 
@@ -509,3 +511,13 @@ Every transition inserts an `order_events` row (the caller inserts it: admin app
 ## Migration `0016_account_summary.sql`
 
 Account counts (FC-32, US-50, ADR-045). `account_summary()` returns `{ orderCount, savedCents, lastOrderId }` for the caller's own orders: every order placed, the sum of `discount_cents` on orders not cancelled, and the newest order not cancelled (for "Buy again"), or null. Filters on `auth.uid()` as well as RLS, so an admin sees only their own numbers. Security invoker, stable; `authenticated` only.
+
+## Migration `0017_address_edit_delete.sql`
+
+Address edit and delete (FC-32, ADR-046). Adds `addresses.archived_at` and the check `archived_not_default`. Orders point at the address they were delivered to, so an address an order used is never changed or removed:
+
+- `update_address(p_id, p_label, p_line1, p_city, p_line2?, p_lat?, p_lng?)` → `addresses`: same checks as `add_address` (`invalid_address`). An unused address changes in place; a used one is archived and the edit is inserted as a new row that takes its default flag. Raises `address_invalid` for an unknown, archived or other user's address.
+- `delete_address(p_id)`: removes an unused address, archives a used one; when it was the default, the oldest address left becomes the default. Raises `address_invalid` like `update_address`.
+- Trigger `orders_address_not_archived` (before insert on `orders`) raises `address_invalid` for an archived address, which `place-order` already returns as 409.
+
+Both functions lock the caller's profile row like 0008. Security invoker; `authenticated` only. `fetchAddresses` leaves archived rows out; order details and tracking still read them through `orders.address_id`.

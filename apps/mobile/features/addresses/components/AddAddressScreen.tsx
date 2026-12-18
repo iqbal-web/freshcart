@@ -1,5 +1,10 @@
 import { AddressError } from '@freshcart/api';
-import { AddressForm, type AddressFormInput, type Coordinates } from '@freshcart/types';
+import {
+  type Address,
+  AddressForm,
+  type AddressFormInput,
+  type Coordinates,
+} from '@freshcart/types';
 import {
   Button,
   Checkbox,
@@ -16,11 +21,11 @@ import { Check, LocateFixed, MapPin } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import MapView, { type Region } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useAddAddress } from '../hooks/useAddresses';
+import { useAddAddress, useDeleteAddress, useUpdateAddress } from '../hooks/useAddresses';
 import { fromGeocode, pinOf, START_REGION } from '../logic/addresses';
 
 import { validationMessage } from '@/features/auth/messages';
@@ -32,18 +37,27 @@ import { NetworkBanner } from '@/features/network/components/NetworkBanner';
  * a small marker; "Use my location" jumps to the device's position. Where the map stops, the
  * street and city are filled in, unless the shopper has typed their own. The pin is optional:
  * the form alone makes a complete address, so screen reader users never need the map.
+ *
+ * With `address`, the same screen edits it (FC-32): the fields and pin start from it, "make
+ * default" is left to the list, and Delete asks first. An address an order used is archived by
+ * the server rather than changed, so the order keeps it (ADR-046).
  */
-export function AddAddressScreen() {
+export function AddAddressScreen({ address }: { address?: Address } = {}) {
   const { t } = useTranslation();
   const router = useRouter();
   const palette = useThemeColors();
   const insets = useSafeAreaInsets();
-  const save = useAddAddress();
+  const add = useAddAddress();
+  const update = useUpdateAddress();
+  const remove = useDeleteAddress();
+  const save = address ? update : add;
+  const startPin: Coordinates | null =
+    address?.lat != null && address.lng != null ? { lat: address.lat, lng: address.lng } : null;
 
   const map = useRef<MapView>(null);
   /** True once the shopper touched the map or asked for their location; the first region event is the map settling. */
   const following = useRef(false);
-  const [pin, setPin] = useState<Coordinates | null>(null);
+  const [pin, setPin] = useState<Coordinates | null>(startPin);
   const [locating, setLocating] = useState(false);
   const [locationNote, setLocationNote] = useState<string | null>(null);
 
@@ -56,13 +70,21 @@ export function AddAddressScreen() {
     mode: 'onSubmit',
     reValidateMode: 'onChange',
     shouldFocusError: true,
-    defaultValues: {
-      label: t('addresses.nameHome'),
-      line1: '',
-      line2: '',
-      city: '',
-      makeDefault: false,
-    },
+    defaultValues: address
+      ? {
+          label: address.label,
+          line1: address.line1,
+          line2: address.line2 ?? '',
+          city: address.city,
+          makeDefault: false,
+        }
+      : {
+          label: t('addresses.nameHome'),
+          line1: '',
+          line2: '',
+          city: '',
+          makeDefault: false,
+        },
   });
   const { errors } = formState;
 
@@ -115,23 +137,46 @@ export function AddAddressScreen() {
     }
   }
 
-  const onSubmit = handleSubmit((form) => {
-    save.mutate(
-      { ...form, pin },
-      {
-        onSuccess: () => {
-          showToast({ message: t('addresses.savedToast') });
-          router.back();
-        },
-      },
-    );
+  const onSubmit = handleSubmit(({ makeDefault, ...form }) => {
+    const done = (message: string) => () => {
+      showToast({ message });
+      router.back();
+    };
+    if (address) {
+      update.mutate(
+        { id: address.id, edit: { ...form, pin } },
+        { onSuccess: done(t('addresses.updatedToast')) },
+      );
+    } else {
+      add.mutate({ ...form, makeDefault, pin }, { onSuccess: done(t('addresses.savedToast')) });
+    }
   });
+
+  function confirmDelete() {
+    if (!address) return;
+    Alert.alert(t('addresses.deleteTitle', { name: address.label }), t('addresses.deleteBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('addresses.delete'),
+        style: 'destructive',
+        onPress: () =>
+          remove.mutate(address.id, {
+            onSuccess: () => {
+              showToast({ message: t('addresses.deletedToast') });
+              router.back();
+            },
+          }),
+      },
+    ]);
+  }
 
   const saveError = save.error
     ? save.error instanceof AddressError && save.error.code === 'invalid_address'
       ? t('addresses.invalid')
       : t('addresses.saveFailed')
-    : null;
+    : remove.isError
+      ? t('addresses.deleteFailed')
+      : null;
 
   return (
     <View className="flex-1 bg-surface">
@@ -152,7 +197,11 @@ export function AddAddressScreen() {
             ref={map}
             testID="address-map"
             style={StyleSheet.absoluteFill}
-            initialRegion={START_REGION}
+            initialRegion={
+              startPin
+                ? { ...START_REGION, latitude: startPin.lat, longitude: startPin.lng }
+                : START_REGION
+            }
             onRegionChangeComplete={onRegionChangeComplete}
             showsUserLocation
             showsMyLocationButton={false}
@@ -273,18 +322,21 @@ export function AddAddressScreen() {
               />
             )}
           />
-          <Controller
-            control={control}
-            name="makeDefault"
-            render={({ field }) => (
-              <Checkbox
-                label={t('addresses.makeDefault')}
-                checked={field.value}
-                onChange={field.onChange}
-                icon={Check}
-              />
-            )}
-          />
+          {/* Editing leaves the default to the list's choice cards. */}
+          {address ? null : (
+            <Controller
+              control={control}
+              name="makeDefault"
+              render={({ field }) => (
+                <Checkbox
+                  label={t('addresses.makeDefault')}
+                  checked={field.value}
+                  onChange={field.onChange}
+                  icon={Check}
+                />
+              )}
+            />
+          )}
         </View>
       </ScrollView>
 
@@ -305,6 +357,15 @@ export function AddAddressScreen() {
           loading={save.isPending}
           onPress={() => void onSubmit()}
         />
+        {address ? (
+          <Button
+            label={t('addresses.delete')}
+            variant="ghost"
+            fullWidth
+            loading={remove.isPending}
+            onPress={confirmDelete}
+          />
+        ) : null}
       </View>
     </View>
   );

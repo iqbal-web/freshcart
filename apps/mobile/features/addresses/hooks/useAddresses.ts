@@ -2,7 +2,15 @@
  * Saved addresses as server state (FC-22, docs/04 useAddresses). Signed-in only: a guest has
  * none, and checkout asks them to sign in first (US-A6).
  */
-import { addAddress, fetchAddresses, qk, setDefaultAddress } from '@freshcart/api';
+import {
+  type AddressEdit,
+  addAddress,
+  deleteAddress,
+  fetchAddresses,
+  qk,
+  setDefaultAddress,
+  updateAddress,
+} from '@freshcart/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { Address, AddressInput } from '@freshcart/types';
@@ -64,6 +72,42 @@ export function useAddAddress() {
         const next = [...list, saved];
         return saved.isDefault ? withDefault(next, saved.id) : next;
       });
+      void client.invalidateQueries({ queryKey: key });
+    },
+  });
+}
+
+/**
+ * Saves an edit (FC-32). Not optimistic, like adding. The stored address may come back under a
+ * new id (the old one stays with the orders that used it), so it replaces the edited one in
+ * place. Checkout re-picks the default if its draft held the old id.
+ */
+export function useUpdateAddress() {
+  const client = useQueryClient();
+  const key = qk.addresses();
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: ({ id, edit }: { id: string; edit: AddressEdit }) =>
+      updateAddress(supabase, id, edit),
+    onSuccess: (saved, { id }) => {
+      client.setQueryData<Address[]>(key, (list) => list?.map((a) => (a.id === id ? saved : a)));
+      void client.invalidateQueries({ queryKey: key });
+    },
+  });
+}
+
+/**
+ * Deletes an address (FC-32). Not optimistic: when it was the default the server picks the next
+ * one, so the list is read again rather than guessed.
+ */
+export function useDeleteAddress() {
+  const client = useQueryClient();
+  const key = qk.addresses();
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: (id: string) => deleteAddress(supabase, id),
+    onSuccess: (_data, id) => {
+      client.setQueryData<Address[]>(key, (list) => list?.filter((a) => a.id !== id));
       void client.invalidateQueries({ queryKey: key });
     },
   });

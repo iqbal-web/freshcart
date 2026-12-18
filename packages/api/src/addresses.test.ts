@@ -1,6 +1,13 @@
 import { fakeQueryClient } from '../test/fakeQuery';
 
-import { AddressError, addAddress, fetchAddresses, setDefaultAddress } from './addresses';
+import {
+  AddressError,
+  addAddress,
+  deleteAddress,
+  fetchAddresses,
+  setDefaultAddress,
+  updateAddress,
+} from './addresses';
 import { ADDRESS_SELECT, type AddressRow } from './mappers';
 
 const A = '00000000-0000-4000-8000-0000000000a1';
@@ -18,13 +25,14 @@ const row = (id: string, isDefault: boolean): AddressRow => ({
 });
 
 describe('fetchAddresses', () => {
-  it('reads the default first, then oldest first', async () => {
+  it('reads the addresses not archived, the default first, then oldest first', async () => {
     const { client, calls } = fakeQueryClient({ data: [row(A, true), row(B, false)], error: null });
     const addresses = await fetchAddresses(client);
 
     expect(calls).toEqual([
       ['from', 'addresses'],
       ['select', ADDRESS_SELECT],
+      ['is', 'archived_at', null],
       ['order', 'is_default', { ascending: false }],
       ['order', 'created_at'],
     ]);
@@ -105,5 +113,65 @@ describe('addAddress', () => {
     await expect(addAddress(client, { ...form, pin: null })).rejects.toMatchObject({
       code: 'invalid_address',
     });
+  });
+});
+
+describe('updateAddress', () => {
+  const edit = { label: 'Work', line1: '7 Mill Lane', city: 'Springfield', pin: null };
+
+  it('sends the edit and returns the address as stored, possibly under a new id', async () => {
+    const { client, calls } = fakeQueryClient({ data: row(B, true), error: null });
+    const saved = await updateAddress(client, A, {
+      ...edit,
+      line2: 'Floor 3',
+      pin: { lat: 23.81, lng: 90.41 },
+    });
+    expect(calls).toEqual([
+      [
+        'rpc',
+        'update_address',
+        {
+          p_id: A,
+          p_label: 'Work',
+          p_line1: '7 Mill Lane',
+          p_city: 'Springfield',
+          p_line2: 'Floor 3',
+          p_lat: 23.81,
+          p_lng: 90.41,
+        },
+      ],
+    ]);
+    expect(saved).toMatchObject({ id: B, isDefault: true });
+  });
+
+  it('leaves out what was not given', async () => {
+    const { client, calls } = fakeQueryClient({ data: row(A, false), error: null });
+    await updateAddress(client, A, edit);
+    expect(calls[0]?.[2]).toEqual({
+      p_id: A,
+      p_label: 'Work',
+      p_line1: '7 Mill Lane',
+      p_city: 'Springfield',
+    });
+  });
+
+  it('maps an address that is gone to address_invalid', async () => {
+    const { client } = fakeQueryClient({ data: null, error: { message: 'address_invalid' } });
+    await expect(updateAddress(client, A, edit)).rejects.toMatchObject({
+      code: 'address_invalid',
+    });
+  });
+});
+
+describe('deleteAddress', () => {
+  it('deletes through the RPC', async () => {
+    const { client, calls } = fakeQueryClient({ data: null, error: null });
+    await deleteAddress(client, A);
+    expect(calls).toEqual([['rpc', 'delete_address', { p_id: A }]]);
+  });
+
+  it('throws an AddressError when refused', async () => {
+    const { client } = fakeQueryClient({ data: null, error: { message: 'address_invalid' } });
+    await expect(deleteAddress(client, A)).rejects.toBeInstanceOf(AddressError);
   });
 });

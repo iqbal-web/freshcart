@@ -104,6 +104,15 @@ describe('AddressesScreen (FC-22)', () => {
     expect(mockPush).toHaveBeenCalledWith('/addresses/new');
   });
 
+  it('opens an address to edit or delete it (FC-32)', async () => {
+    await renderScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Edit Work' }));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/addresses/[id]',
+      params: { id: '00000000-0000-4000-8000-0000000000a2' },
+    });
+  });
+
   it('says when there are no addresses yet and offers to add one', async () => {
     fetchMock.mockResolvedValue([]);
     await renderScreen();

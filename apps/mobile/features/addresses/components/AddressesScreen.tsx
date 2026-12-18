@@ -1,6 +1,6 @@
-import { Button, EmptyState, OptionCard, Skeleton } from '@freshcart/ui';
+import { Button, EmptyState, IconButton, OptionCard, Skeleton } from '@freshcart/ui';
 import { useRouter } from 'expo-router';
-import { CloudOff, MapPin, Plus } from 'lucide-react-native';
+import { CloudOff, MapPin, Pencil, Plus } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
@@ -13,7 +13,8 @@ import { TabScreen } from '@/features/navigation/components/TabScreen';
 
 /**
  * Saved addresses (FC-22), opened from Account. Choosing a card makes it the default, which
- * checkout preselects. "Add address" opens the map and form.
+ * checkout preselects. "Add address" opens the map and form; the pencil beside a card edits or
+ * deletes it (FC-32).
  */
 export function AddressesScreen() {
   const { t } = useTranslation();
@@ -75,15 +76,23 @@ export function AddressesScreen() {
             className="gap-3"
           >
             {list.map((a) => (
-              <OptionCard
-                key={a.id}
-                title={a.label}
-                description={addressSummary(a)}
-                selected={a.isDefault}
-                onPress={() => {
-                  if (!a.isDefault) setDefault.mutate(a.id);
-                }}
-              />
+              <View key={a.id} className="flex-row items-center gap-2">
+                <View className="flex-1">
+                  <OptionCard
+                    title={a.label}
+                    description={addressSummary(a)}
+                    selected={a.isDefault}
+                    onPress={() => {
+                      if (!a.isDefault) setDefault.mutate(a.id);
+                    }}
+                  />
+                </View>
+                <IconButton
+                  icon={Pencil}
+                  accessibilityLabel={t('addresses.edit', { name: a.label })}
+                  onPress={() => router.push({ pathname: '/addresses/[id]', params: { id: a.id } })}
+                />
+              </View>
             ))}
           </View>
           <Button

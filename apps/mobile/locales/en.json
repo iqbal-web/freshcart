@@ -10,7 +10,8 @@
     "searchPlaceholder": "Milk, apples, rice…",
     "outOfStock": "Out of stock",
     "itemCount_one": "{{count, number}} item",
-    "itemCount_other": "{{count, number}} items"
+    "itemCount_other": "{{count, number}} items",
+    "cancel": "Cancel"
   },
   "tabs": {
     "home": "Home",
@@ -284,7 +285,15 @@
     "save": "Save address",
     "savedToast": "Address saved",
     "saveFailed": "Couldn't save the address. Check your connection and try again.",
-    "invalid": "Some details look wrong. Check them and try again."
+    "invalid": "Some details look wrong. Check them and try again.",
+    "edit": "Edit {{name}}",
+    "editTitle": "Edit address",
+    "updatedToast": "Address updated",
+    "delete": "Delete address",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteBody": "Orders already placed keep this address.",
+    "deletedToast": "Address deleted",
+    "deleteFailed": "Couldn't delete the address. Check your connection and try again."
   },
   "checkout": {
     "title": "Checkout",

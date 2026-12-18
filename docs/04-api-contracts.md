@@ -85,9 +85,11 @@ DB row types are generated with `supabase gen types typescript` into `packages/t
 | `useFavorites()` / `useToggleFavorite()` | query / mutation | `fetchFavorites`, `addFavorite(userId, product)` (upsert, first saved price kept), `removeFavorite(productId)` on `favorites` | optimistic; offline writes queue and replay like the cart (`TOGGLE_FAVORITE` defaults) |
 | `useAddAllToCart()` | mutation | `wishlistToCart()`: RPC `wishlist_to_cart()` → `ReorderResult` | one request; each saved product the cart lacks goes in at 1 (0015); not optimistic; off while offline; same toast as reorder (ADR-044) |
 | `useSlots(day)` | query | RPC `slots_for_day(p_day)` → `Slot[]` | `day` is YYYY-MM-DD on the store clock (Asia/Dhaka); slots not yet started, full ones included; staleTime 30 s; refetch on focus (ADR-036) |
-| `useAddresses()` | query | `addresses` | signed in only; default first, then oldest first |
+| `useAddresses()` | query | `addresses` where `archived_at is null` | signed in only; default first, then oldest first |
 | `useSetDefaultAddress()` | mutation | RPC `set_default_address(p_id)` | optimistic; rolls back with a toast; fails at once offline (ADR-034) |
 | `useAddAddress()` | mutation | RPC `add_address(...)` → stored row | `AddressInput` (form + optional pin); not optimistic; adds the stored row to the cache |
+| `useUpdateAddress()` | mutation | `updateAddress(id, edit)`: RPC `update_address(...)` → stored row | `AddressEdit` (form without make default, + pin); the row may come back under a new id when an order used the old one, and replaces it in the cache; not optimistic; fails at once offline (0017, ADR-046) |
+| `useDeleteAddress()` | mutation | `deleteAddress(id)`: RPC `delete_address(p_id)` | after a confirm dialog; removes it from the cache and reads the list again (the server may move the default); fails at once offline (ADR-046) |
 | `usePlaceOrder()` | mutation | Edge fn `place-order` via `placeOrder()` | never optimistic; disabled offline; one `requestId` per attempt, reused on retry |
 | `useOrders()` | infinite query | `fetchOrders(userId, cursor)`: `orders` + `order_items(qty)` → `OrderPage` of `OrderSummary` | signed in only; the user's orders (an admin's RLS sees all), newest first, 20 a page; cursor on `created_at`; in the saved cache, so history reads offline (ADR-043) |
 | `useOrder(id)` | query | `fetchOrder()`: `orders` + `order_items` + slot + address → `TrackedOrder \| null` | null when it does not exist or is not yours (RLS); read by tracking and order details (ADR-043) |

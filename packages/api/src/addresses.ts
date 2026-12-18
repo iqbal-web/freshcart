@@ -2,8 +2,10 @@
  * Saved delivery addresses (FC-22, docs/04 useAddresses). Reads go straight to the table, which
  * RLS limits to the caller's rows. The default moves only through `set_default_address`, which
  * keeps exactly one default per user; new ones are added through `add_address` (migration 0008).
+ * Edits and deletes go through `update_address` / `delete_address` (0017), which archive an
+ * address an order used instead of changing it, so past orders keep the address they went to.
  */
-import type { Address, AddressInput } from '@freshcart/types';
+import type { Address, AddressForm, AddressInput, Coordinates } from '@freshcart/types';
 
 import { ADDRESS_SELECT, mapAddress } from './mappers';
 
@@ -28,11 +30,12 @@ const toAddressErrorCode = (message: string | undefined): AddressErrorCode =>
     ? (message as AddressErrorCode)
     : 'unknown';
 
-/** The caller's addresses: the default first, then oldest first. */
+/** The caller's addresses, archived ones left out: the default first, then oldest first. */
 export async function fetchAddresses(client: FreshCartClient): Promise<Address[]> {
   const { data, error } = await client
     .from('addresses')
     .select(ADDRESS_SELECT)
+    .is('archived_at', null)
     .order('is_default', { ascending: false })
     .order('created_at');
   if (error) throw new AddressError('unknown', error);
@@ -60,4 +63,38 @@ export async function addAddress(client: FreshCartClient, input: AddressInput): 
   });
   if (error) throw new AddressError(toAddressErrorCode(error.message), error);
   return mapAddress(data);
+}
+
+/** What an edit changes: the form without "make default" (the list moves the default). */
+export type AddressEdit = Omit<AddressForm, 'makeDefault'> & { pin: Coordinates | null };
+
+/**
+ * Saves an edit and returns the address as stored. Its id changes when an order used the old
+ * one: that row is archived for the order and the edit is saved as a new address, keeping the
+ * default flag.
+ */
+export async function updateAddress(
+  client: FreshCartClient,
+  id: string,
+  edit: AddressEdit,
+): Promise<Address> {
+  const { data, error } = await client.rpc('update_address', {
+    p_id: id,
+    p_label: edit.label,
+    p_line1: edit.line1,
+    p_city: edit.city,
+    ...(edit.line2 === undefined ? {} : { p_line2: edit.line2 }),
+    ...(edit.pin === null ? {} : { p_lat: edit.pin.lat, p_lng: edit.pin.lng }),
+  });
+  if (error) throw new AddressError(toAddressErrorCode(error.message), error);
+  return mapAddress(data);
+}
+
+/**
+ * Deletes an address (archives it when an order used it). When it was the default, the oldest
+ * address left becomes the default.
+ */
+export async function deleteAddress(client: FreshCartClient, id: string): Promise<void> {
+  const { error } = await client.rpc('delete_address', { p_id: id });
+  if (error) throw new AddressError(toAddressErrorCode(error.message), error);
 }

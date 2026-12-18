@@ -1,7 +1,8 @@
-import { AddressError, addAddress } from '@freshcart/api';
+import { AddressError, addAddress, deleteAddress, updateAddress } from '@freshcart/api';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as Location from 'expo-location';
+import { Alert, type AlertButton } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { Address } from '@freshcart/types';
@@ -24,6 +25,8 @@ jest.mock('@/features/network/components/NetworkBanner', () => ({ NetworkBanner:
 jest.mock('@freshcart/api', () => ({
   ...jest.requireActual<object>('@freshcart/api'),
   addAddress: jest.fn(),
+  updateAddress: jest.fn(),
+  deleteAddress: jest.fn(),
 }));
 // The native map becomes a plain view that keeps its props, so tests can fire its events.
 jest.mock('react-native-maps', () => {
@@ -64,11 +67,11 @@ const METRICS = {
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
 };
 
-function renderScreen() {
+function renderScreen(address?: Address) {
   return render(
     <SafeAreaProvider initialMetrics={METRICS}>
       <QueryClientProvider client={createTestQueryClient()}>
-        <AddAddressScreen />
+        <AddAddressScreen {...(address ? { address } : {})} />
       </QueryClientProvider>
     </SafeAreaProvider>,
   );
@@ -218,6 +221,84 @@ describe('AddAddressScreen (FC-22)', () => {
     await save();
     expect(
       await screen.findByText('Some details look wrong. Check them and try again.'),
+    ).toBeOnTheScreen();
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+});
+
+describe('AddAddressScreen editing (FC-32)', () => {
+  const work: Address = {
+    ...stored,
+    id: '00000000-0000-4000-8000-0000000000b1',
+    label: 'Work',
+    line1: '7 Mill Lane',
+    line2: 'Floor 3',
+    lat: 23.81,
+    lng: 90.41,
+    isDefault: false,
+  };
+
+  /** Presses the Alert button called `text` that the last Alert.alert offered. */
+  function pressAlertButton(alert: jest.SpyInstance, text: string) {
+    const buttons = alert.mock.calls.at(-1)?.[2] as AlertButton[] | undefined;
+    buttons?.find((b) => b.text === text)?.onPress?.();
+  }
+
+  it('starts from the address, and saves the edit with its pin', async () => {
+    jest.mocked(updateAddress).mockResolvedValue({ ...work, line1: '8 Mill Lane' });
+    await renderScreen(work);
+    expect(field('Street address')).toHaveDisplayValue('7 Mill Lane');
+    expect(screen.queryByText('Make this my default address')).not.toBeOnTheScreen();
+
+    await fireEvent.changeText(field('Street address'), '8 Mill Lane');
+    await save();
+
+    await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
+    expect(updateAddress).toHaveBeenCalledWith({}, work.id, {
+      label: 'Work',
+      line1: '8 Mill Lane',
+      line2: 'Floor 3',
+      city: 'Dhaka',
+      pin: { lat: 23.81, lng: 90.41 },
+    });
+    expect(addMock).not.toHaveBeenCalled();
+    expect(useToastStore.getState().queue[0]?.message).toBe('Address updated');
+  });
+
+  it('deletes after asking, then goes back', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    jest.mocked(deleteAddress).mockResolvedValue(undefined);
+    await renderScreen(work);
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete address' }));
+    expect(alert).toHaveBeenCalledWith(
+      'Delete Work?',
+      'Orders already placed keep this address.',
+      expect.any(Array),
+    );
+    expect(deleteAddress).not.toHaveBeenCalled();
+
+    pressAlertButton(alert, 'Delete address');
+    await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
+    expect(deleteAddress).toHaveBeenCalledWith({}, work.id);
+    expect(useToastStore.getState().queue[0]?.message).toBe('Address deleted');
+  });
+
+  it('keeps the address when the shopper cancels', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    await renderScreen(work);
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete address' }));
+    pressAlertButton(alert, 'Cancel');
+    expect(deleteAddress).not.toHaveBeenCalled();
+  });
+
+  it('says when it cannot delete, and stays', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    jest.mocked(deleteAddress).mockRejectedValue(new AddressError('unknown'));
+    await renderScreen(work);
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete address' }));
+    pressAlertButton(alert, 'Delete address');
+    expect(
+      await screen.findByText("Couldn't delete the address. Check your connection and try again."),
     ).toBeOnTheScreen();
     expect(mockBack).not.toHaveBeenCalled();
   });
