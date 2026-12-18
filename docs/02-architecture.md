@@ -76,6 +76,7 @@ freshcart/
 │  │  │  ├─ (tabs)/account/addresses/index.tsx   # saved addresses, pushed from Account (ADR-034)
 │  │  │  ├─ (tabs)/account/wishlist/index.tsx    # wishlist, pushed from Account (ADR-044)
 │  │  │  ├─ (tabs)/account/profile/index.tsx     # edit profile, pushed from Account (ADR-045)
+│  │  │  ├─ (tabs)/account/orders/index.tsx      # order history, pushed from Account (ADR-047)
 │  │  │  ├─ addresses/new.tsx    # add with a map pin, pushed from the list or checkout
 │  │  │  ├─ addresses/[id].tsx   # edit or delete, pushed from the list (ADR-046)
 │  │  │  ├─ product/[id].tsx

@@ -232,7 +232,7 @@ describe('AccountScreen', () => {
     mockSession = signedIn;
     await renderAccount();
     await fireEvent.press(await screen.findByRole('button', { name: '3 3 orders' }));
-    expect(mockNavigate).toHaveBeenCalledWith('/orders');
+    expect(mockPush).toHaveBeenCalledWith('/account/orders');
     await fireEvent.press(screen.getByRole('button', { name: '0 saved items' }));
     expect(mockPush).toHaveBeenCalledWith('/account/wishlist');
     expect(screen.getByLabelText('$6.40 saved with deals')).toBeOnTheScreen();
@@ -242,7 +242,7 @@ describe('AccountScreen', () => {
     mockSession = signedIn;
     await renderAccount();
     await fireEvent.press(await screen.findByRole('button', { name: 'Order history, 3 orders' }));
-    expect(mockNavigate).toHaveBeenCalledWith('/orders');
+    expect(mockPush).toHaveBeenCalledWith('/account/orders');
   });
 
   it('puts the last order back in the cart with Buy again', async () => {

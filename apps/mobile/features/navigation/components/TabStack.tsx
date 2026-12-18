@@ -3,16 +3,17 @@ import { useTranslation } from 'react-i18next';
 
 import type { TabLabelKey } from '../tabs';
 
-import { tabRootScreenOptions } from '@/lib/navigation';
+import { backTitleOptions, tabRootScreenOptions } from '@/lib/navigation';
 
 /**
  * The stack inside one tab. Its root gets the tab-root header, titled like the tab; screens
- * pushed inside the tab later (e.g. order details) get a back button.
+ * pushed inside the tab (e.g. Orders from Account) get a back button, labelled in the app's
+ * language (FC-33).
  */
 export function TabStack({ titleKey }: { titleKey: TabLabelKey }) {
   const { t } = useTranslation();
   return (
-    <Stack>
+    <Stack screenOptions={backTitleOptions(t('common.back'))}>
       <Stack.Screen
         name="index"
         options={{ ...tabRootScreenOptions, title: t(`tabs.${titleKey}`) }}

@@ -545,7 +545,7 @@ Decision:
 - **Counts in one RPC** (`account_summary`, migration 0016) rather than paging through order history: the order count, coupon savings and the newest order not cancelled. It filters on `auth.uid()` because RLS lets an admin read every order. Its key sits under `['orders']`, so placing an order refreshes it like the Buy again rail. The wishlist count comes from `useFavorites()`, already cached.
 - **"Saved with deals" is coupon savings only** (`orders.discount_cents` on orders not cancelled). Compare-at savings are not stored on order lines, so they are not counted; adding a compare-at snapshot to `order_items` would make them countable later.
 - **Buy again repeats the last order** with `useReorder` (ADR-043), as the prototype's "Last order" does. Hidden before a first order.
-- **Order history** switches to the Orders tab for now; FC-33 makes it a pushed screen with a back button to Account.
+- **Order history** switches to the Orders tab for now; FC-33 makes it a pushed screen with a back button to Account (done, ADR-047).
 - **Payment methods is information, not a screen:** cards go through Stripe PaymentSheet at checkout and nothing is saved (no Stripe customer), so the row says so and does not open anything.
 - **Help is a placeholder toast**, like Get help on order details (ADR-043), until there is a support channel.
 - **Header:** initials (decorative, hidden from screen readers) from the name, else the email's first letter; the name as the header, or "Your account" when none is set; email and phone below. A new `avatar` size token (56 pt) sizes the circle.
@@ -564,3 +564,13 @@ Decision:
 - **RPCs, not table writes,** for the same locking and checks as `add_address` (ADR-034). Direct table writes stay allowed by RLS as before; a direct delete of a used address still fails on the foreign key.
 - **UI:** a pencil beside each card on Addresses opens `/addresses/[id]`, the add screen in edit mode: fields and pin start from the address, "make default" stays on the list, and Delete (a quieter button under Save) asks first with a native alert that says past orders keep the address. Both writes wait for the server and fail at once offline, like adding.
 Consequences: An edit can change an address's id; caches holding the old id (the checkout draft) recover by re-picking. Archived rows accumulate per user; they are few and small. `db.ts` gained the column and both functions by hand; regenerate once 0017 is pushed.
+
+## ADR-047: Back buttons for screens opened from Account (FC-33)
+
+Status: accepted
+Context: US-51 says screens opened from Account show a back button to Account, and docs/05 §3 lists "Orders when opened from Account" as a pushed screen. Wishlist, Addresses and Edit profile already push inside the Account tab (ADR-034, ADR-044, ADR-045), but Order history and the orders count switched to the Orders tab. The back label was the English constant "Back" in `pushedScreenOptions`.
+Decision:
+- **Orders from Account is a second route to the same screen:** `(tabs)/account/orders` renders `OrdersScreen` with the pushed header, titled "Order history". The Account tab stays selected, Back returns to Account, and pressing the Account tab pops to its root (ADR-026). The Orders tab keeps its own root. Both share `qk.orders()`, so nothing is read twice.
+- **Screens opened from these stay where they are:** order details, tracking, product and the address editor are root-level pushed screens, so Back returns to whatever opened them, inside Account or not. Moving them into each tab would need one copy per tab for no visible gain.
+- **The back label follows the app language.** `backTitleOptions(t('common.back'))` is set as `screenOptions` on the root stack and on every tab stack, so each pushed screen gets it and it changes with the language; `pushedScreenOptions` no longer sets it. Android shows only the arrow.
+Consequences: Two URLs show order history (`/orders` and `/account/orders`); deep links use `/orders`.

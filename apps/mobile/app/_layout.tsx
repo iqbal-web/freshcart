@@ -8,6 +8,7 @@ import { Stack, ThemeProvider, useNavigationContainerRef } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -21,6 +22,7 @@ import { registerWishlistMutationDefaults } from '@/features/wishlist/hooks/useT
 import { FONT_FAMILIES } from '@/lib/fonts';
 // Initialises i18n (device language) and applies a language saved on the Account tab.
 import '@/features/settings/languageStore';
+import { backTitleOptions } from '@/lib/navigation';
 import { startNetworkListeners } from '@/lib/network';
 import { configureNotifications } from '@/lib/notifications';
 import { queryClient } from '@/lib/queryClient';
@@ -66,6 +68,7 @@ function RootLayout() {
 }
 
 function RootNavigator() {
+  const { t } = useTranslation();
   const scheme = resolveColorScheme(useColorScheme());
   const [fontsLoaded, fontError] = useFonts(FONT_FAMILIES);
   const fontsReady = fontsLoaded || fontError !== null;
@@ -96,7 +99,7 @@ function RootNavigator() {
       <ThemeProvider value={navigationTheme(scheme)}>
         <ColorSchemeProvider scheme={scheme} className="flex-1 bg-surface">
           <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-          <Stack screenOptions={{ headerShown: false }} />
+          <Stack screenOptions={{ headerShown: false, ...backTitleOptions(t('common.back')) }} />
           <ToastHost />
         </ColorSchemeProvider>
       </ThemeProvider>

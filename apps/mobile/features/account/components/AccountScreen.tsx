@@ -158,7 +158,7 @@ function Stats() {
       <Stat
         value={String(summary.orderCount)}
         label={t('account.statOrders', { count: summary.orderCount })}
-        onPress={() => router.navigate('/orders')}
+        onPress={() => router.push('/account/orders')}
       />
       <Stat
         value={String(saved?.length ?? 0)}
@@ -196,7 +196,7 @@ function Stat({ value, label, onPress }: { value: string; label: string; onPress
   );
 }
 
-/** "Order history · 3 orders", the Orders tab (FC-33 turns it into a pushed screen). */
+/** "Order history · 3 orders", pushed inside Account with a back button (FC-33, US-51). */
 function OrderHistoryRow() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -207,7 +207,7 @@ function OrderHistoryRow() {
       {...(count === undefined ? {} : { meta: t('account.statOrders', { count }) })}
       icon={Package}
       chevron={ChevronRight}
-      onPress={() => router.navigate('/orders')}
+      onPress={() => router.push('/account/orders')}
     />
   );
 }
