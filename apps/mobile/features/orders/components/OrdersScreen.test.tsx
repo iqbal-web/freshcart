@@ -1,6 +1,6 @@
-import { fetchOrders } from '@freshcart/api';
+import { fetchOrders, reorder } from '@freshcart/api';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import type { OrderStatus, OrderSummary } from '@freshcart/types';
 
@@ -14,13 +14,20 @@ const PAST = '00000000-0000-4000-8000-0000000000d2';
 
 const mockRouter = { push: jest.fn(), navigate: jest.fn() };
 let mockSession: { status: string; session: unknown } = { status: 'signedOut', session: null };
-jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
+jest.mock('expo-router', () => ({
+  useRouter: () => mockRouter,
+  // Read lazily: the mock is made before mockRouter is.
+  get router() {
+    return mockRouter;
+  },
+}));
 jest.mock('@/features/auth/session', () => ({ useSession: () => mockSession }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/lib/secureStorage');
 jest.mock('@freshcart/api', () => ({
   ...jest.requireActual<object>('@freshcart/api'),
   fetchOrders: jest.fn(),
+  reorder: jest.fn(),
 }));
 // The offline banner is covered by its own tests.
 jest.mock('@/features/network/components/NetworkBanner', () => ({ NetworkBanner: () => null }));
@@ -103,6 +110,20 @@ describe('OrdersScreen (US-42)', () => {
       pathname: '/orders/[id]/track',
       params: { id: LIVE },
     });
+  });
+
+  it('offers Reorder on past orders only (US-44)', async () => {
+    jest.mocked(fetchOrders).mockResolvedValue({
+      orders: [summary(LIVE, 'FC-1043', 'picking'), summary(PAST, 'FC-1042', 'delivered')],
+      nextCursor: null,
+    });
+    jest.mocked(reorder).mockResolvedValue({ added: [], unavailable: [] });
+    await renderOrders();
+
+    const buttons = await screen.findAllByRole('button', { name: 'Reorder' });
+    expect(buttons).toHaveLength(1);
+    await fireEvent.press(buttons[0] as (typeof buttons)[number]);
+    await waitFor(() => expect(jest.mocked(reorder).mock.calls[0]?.[1]).toBe(PAST));
   });
 
   it('shows an empty history with a way to start shopping', async () => {

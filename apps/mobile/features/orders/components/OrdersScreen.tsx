@@ -8,6 +8,7 @@ import { ActivityIndicator, RefreshControl, Text, View } from 'react-native';
 import type { OrderSummary } from '@freshcart/types';
 
 import { useOrders } from '../hooks/useOrders';
+import { useReorder } from '../hooks/useReorder';
 import { isActive, placedAt } from '../logic/orders';
 
 import { SignInPrompt } from '@/features/auth/components/SignInPrompt';
@@ -18,8 +19,8 @@ import { formatLocale, money } from '@/lib/money';
 
 /**
  * Orders tab (FC-30, US-42): the shopper's orders, newest first, loading more on scroll and
- * refreshed by pulling down. A current order is marked Live and opens its tracking; every order
- * opens its details. Guests are asked to sign in (US-A6).
+ * refreshed by pulling down. A current order is marked Live and opens its tracking; a past one
+ * can be reordered (US-44); every order opens its details. Guests are asked to sign in (US-A6).
  */
 export function OrdersScreen() {
   const { t } = useTranslation();
@@ -116,11 +117,15 @@ function OrderHistory() {
   );
 }
 
-/** One order: number, state, when, size and total, then Details (and Track order while live). */
+/**
+ * One order: number, state, when, size and total, then Details, and Track order while it is
+ * live or Reorder once it is over (US-42).
+ */
 function OrderCard({ order }: { order: OrderSummary }) {
   const { t } = useTranslation();
   const router = useRouter();
   const live = isActive(order.status);
+  const reordering = useReorder();
   const state = t(`orders.status.${order.status}`);
   const when = placedAt(order.createdAt, formatLocale());
   const size = t('tracking.summary', { count: order.itemCount, total: money(order.totalCents) });
@@ -167,7 +172,17 @@ function OrderCard({ order }: { order: OrderSummary }) {
               }
             />
           </View>
-        ) : null}
+        ) : (
+          <View className="flex-1">
+            <Button
+              label={t('orders.reorder.label')}
+              accessibilityHint={number}
+              fullWidth
+              loading={reordering.isPending}
+              onPress={() => reordering.mutate(order.id)}
+            />
+          </View>
+        )}
       </View>
     </View>
   );

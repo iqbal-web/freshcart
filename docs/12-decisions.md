@@ -517,4 +517,9 @@ Decision:
 - **Prices are the order's snapshots** (`order_items.unit_price_cents`, `name_snapshot`, `unit_snapshot`) and the totals are the order's own columns, never recomputed from today's catalog.
 - **Get help is a placeholder.** There is no support channel yet; the button says help is coming and gives the order number to quote. A real flow (email or chat with the order id) replaces it later.
 - **Three PRs:** details, then history (infinite list linking to details and tracking), then reorder (an RPC returning what was added and what was not).
-Consequences: Details and tracking share a cache entry and its staleness. "Get help" does not yet reach anyone.
+- **Reorder is one RPC** (`reorder`, migration 0014), not an Edge Function: it needs no secret, and one statement per line keeps stock checks and writes together, like `set_cart_qty`. Each line is added on top of the cart, capped at the stock left and at 99. A line with nothing left is reported by the name it was bought under, since the product may have been renamed or retired. A line the cart already holds in full is neither added nor reported.
+- **The user is checked, not only RLS.** RLS lets an admin read every order; `reorder` takes only the caller's own.
+- **Today's prices.** Reordered lines are cart lines, priced as now; the old order keeps what was paid.
+- **Where the button is.** On a history card a live order offers Track order and a finished one Reorder: three buttons do not fit a card at 44 pt in Bangla. Details always offer Reorder (primary once the order is over).
+- **What the shopper hears:** one toast. "Added N items" with View cart; the out-of-stock names appended when there are any; "None of these are available now" when nothing went in.
+Consequences: Details and tracking share a cache entry and its staleness. "Get help" does not yet reach anyone. `db.ts` gained `reorder` by hand, as `gen:types` reads the hosted project; regenerate once 0014 is pushed there.

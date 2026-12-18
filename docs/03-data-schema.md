@@ -475,6 +475,10 @@ Card payments (FC-26, ADR-038). All three functions are security definer and cal
 
 Push on status changes (FC-28, ADR-040). The `order_events_notify` trigger runs `private.notify_order_event()` after each insert: it reads `notify_url` and `notify_secret` from Vault and queues `POST {notify_url}` with `{ eventId }` and `X-Notify-Secret` through `pg_net`, so the insert never waits for the network. Without both Vault secrets it does nothing, and any failure only logs a warning: a push is never worth losing a status change.
 
+## Migration `0014_reorder.sql`
+
+Reorder (FC-30, US-44, ADR-043). `reorder(p_order)` adds each line of the caller's own order to the caller's cart, on top of what is there and capped like `set_cart_qty` (stock left, 99). Lines with no stock, or for a product no longer sold, are skipped and returned by the name they were bought under. Returns `{ added: [{ productId, qty }], unavailable: [{ productId, name }] }`; raises `not_authenticated` or `order_not_found` (also for another user's order, even to an admin). Security invoker; `authenticated` only.
+
 ## Seed (`supabase/seed.sql`)
 
 - 7 top-level categories: Fruit & veg, Dairy & eggs, Bakery, Meat & fish, Pantry, Drinks, Household.

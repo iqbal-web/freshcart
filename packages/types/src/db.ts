@@ -655,6 +655,7 @@ export type Database = {
         Args: { p_intent: string; p_status: string }
         Returns: string
       }
+      reorder: { Args: { p_order: string }; Returns: Json }
       set_cart_qty: {
         Args: { p_product: string; p_qty: number }
         Returns: number

@@ -1,6 +1,6 @@
-import { fetchOrder } from '@freshcart/api';
+import { fetchOrder, reorder } from '@freshcart/api';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import type { OrderStatus, TrackedOrder } from '@freshcart/types';
 
@@ -12,12 +12,19 @@ import { createTestQueryClient } from '@/test/queryClient';
 const ORDER = '00000000-0000-4000-8000-0000000000d1';
 
 const mockRouter = { navigate: jest.fn(), push: jest.fn() };
-jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
+jest.mock('expo-router', () => ({
+  useRouter: () => mockRouter,
+  // Read lazily: the mock is made before mockRouter is.
+  get router() {
+    return mockRouter;
+  },
+}));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/lib/secureStorage');
 jest.mock('@freshcart/api', () => ({
   ...jest.requireActual<object>('@freshcart/api'),
   fetchOrder: jest.fn(),
+  reorder: jest.fn(),
 }));
 // The offline banner is covered by its own tests.
 jest.mock('@/features/network/components/NetworkBanner', () => ({ NetworkBanner: () => null }));
@@ -129,5 +136,56 @@ describe('OrderDetailsScreen (US-43)', () => {
     jest.mocked(fetchOrder).mockResolvedValue(null);
     await renderDetails();
     expect(await screen.findByText("We can't find this order")).toBeOnTheScreen();
+  });
+});
+
+describe('Reorder from details (US-44)', () => {
+  const MILK = '00000000-0000-4000-8000-000000000001';
+  const GONE = '00000000-0000-4000-8000-000000000002';
+  const toast = () => useToastStore.getState().queue[0];
+
+  const pressReorder = async () => {
+    jest.mocked(fetchOrder).mockResolvedValue(order());
+    await renderDetails();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Reorder' }));
+  };
+
+  it('puts the order in the cart and offers View cart', async () => {
+    jest
+      .mocked(reorder)
+      .mockResolvedValue({ added: [{ productId: MILK, qty: 12 }], unavailable: [] });
+    await pressReorder();
+
+    await waitFor(() => expect(toast()?.message).toBe('Added 12 items to your cart'));
+    expect(jest.mocked(reorder).mock.calls[0]?.[1]).toBe(ORDER);
+    toast()?.action?.onPress();
+    expect(mockRouter.navigate).toHaveBeenCalledWith('/cart');
+  });
+
+  it('names what is out of stock', async () => {
+    jest.mocked(reorder).mockResolvedValue({
+      added: [{ productId: MILK, qty: 1 }],
+      unavailable: [{ productId: GONE, name: 'Avocado' }],
+    });
+    await pressReorder();
+    await waitFor(() => expect(toast()?.message).toBe('Added 1 item. Not available now: Avocado'));
+  });
+
+  it('says when nothing is available', async () => {
+    jest.mocked(reorder).mockResolvedValue({
+      added: [],
+      unavailable: [{ productId: GONE, name: 'Avocado' }],
+    });
+    await pressReorder();
+    await waitFor(() => expect(toast()?.message).toBe('None of these are available now: Avocado'));
+    expect(toast()?.action).toBeUndefined();
+  });
+
+  it('says when it could not reorder', async () => {
+    jest.mocked(reorder).mockRejectedValue(new Error('offline'));
+    await pressReorder();
+    await waitFor(() =>
+      expect(toast()?.message).toBe("Couldn't reorder. Check your connection and try again."),
+    );
   });
 });

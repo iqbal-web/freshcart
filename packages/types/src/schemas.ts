@@ -152,6 +152,16 @@ export type OrderItem = z.infer<typeof OrderItem>;
 export const OrderDetail = Order.extend({ items: z.array(OrderItem) });
 export type OrderDetail = z.infer<typeof OrderDetail>;
 
+/**
+ * What reorder put in the cart (FC-30, US-44, migration 0014): `qty` is what was added to each
+ * line, and `unavailable` names the lines with no stock left, as they were bought.
+ */
+export const ReorderResult = z.object({
+  added: z.array(z.object({ productId: Uuid, qty: z.number().int().positive() })),
+  unavailable: z.array(z.object({ productId: Uuid, name: z.string() })),
+});
+export type ReorderResult = z.infer<typeof ReorderResult>;
+
 /** An order as order history lists it (FC-30): no lines, just how many units it held. */
 export const OrderSummary = Order.extend({ itemCount: z.number().int().nonnegative() });
 export type OrderSummary = z.infer<typeof OrderSummary>;

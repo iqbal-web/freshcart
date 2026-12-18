@@ -198,6 +198,16 @@
       "out_for_delivery": "On its way",
       "delivered": "Delivered",
       "cancelled": "Cancelled"
+    },
+    "reorder": {
+      "label": "Reorder",
+      "added_one": "Added {{count, number}} item to your cart",
+      "added_other": "Added {{count, number}} items to your cart",
+      "addedSome_one": "Added {{count, number}} item. Not available now: {{names}}",
+      "addedSome_other": "Added {{count, number}} items. Not available now: {{names}}",
+      "noneAvailable": "None of these are available now: {{names}}",
+      "alreadyInCart": "Your cart already has everything from this order",
+      "failed": "Couldn't reorder. Check your connection and try again."
     }
   },
   "orderDetails": {

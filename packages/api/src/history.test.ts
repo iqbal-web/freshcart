@@ -1,6 +1,6 @@
 import { fakeQueryClient } from '../test/fakeQuery';
 
-import { ORDERS_PAGE_SIZE, fetchOrders } from './history';
+import { ORDERS_PAGE_SIZE, ReorderError, fetchOrders, reorder } from './history';
 import { ORDER_SUMMARY_SELECT, type OrderSummaryRow } from './mappers';
 import { OrderError } from './tracking';
 
@@ -55,5 +55,35 @@ describe('fetchOrders', () => {
   it('throws an OrderError when PostgREST fails', async () => {
     const { client } = fakeQueryClient({ data: null, error: { message: 'boom' } });
     await expect(fetchOrders(client, USER, null)).rejects.toBeInstanceOf(OrderError);
+  });
+});
+
+describe('reorder', () => {
+  const ORDER = '00000000-0000-4000-8000-0000000000d1';
+  const MILK = '00000000-0000-4000-8000-000000000011';
+  const GONE = '00000000-0000-4000-8000-000000000012';
+
+  it('calls the reorder RPC and returns what was added and what was not', async () => {
+    const result = {
+      added: [{ productId: MILK, qty: 2 }],
+      unavailable: [{ productId: GONE, name: 'Old name' }],
+    };
+    const { client, calls } = fakeQueryClient({ data: result, error: null });
+    await expect(reorder(client, ORDER)).resolves.toEqual(result);
+    expect(calls).toEqual([['rpc', 'reorder', { p_order: ORDER }]]);
+  });
+
+  it.each([
+    ['order_not_found', 'order_not_found'],
+    ['not_authenticated', 'not_authenticated'],
+    ['permission denied for function reorder', 'unknown'],
+  ])('maps "%s" to %s', async (message, code) => {
+    const { client } = fakeQueryClient({ data: null, error: { message } });
+    await expect(reorder(client, ORDER)).rejects.toMatchObject({ code });
+  });
+
+  it('refuses an answer of the wrong shape', async () => {
+    const { client } = fakeQueryClient({ data: { added: 'all' }, error: null });
+    await expect(reorder(client, ORDER)).rejects.toBeInstanceOf(ReorderError);
   });
 });

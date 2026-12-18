@@ -198,6 +198,16 @@
       "out_for_delivery": "পথে আছে",
       "delivered": "ডেলিভারি হয়েছে",
       "cancelled": "বাতিল হয়েছে"
+    },
+    "reorder": {
+      "label": "আবার অর্ডার করুন",
+      "added_one": "কার্টে {{count, number}}টি পণ্য যোগ হয়েছে",
+      "added_other": "কার্টে {{count, number}}টি পণ্য যোগ হয়েছে",
+      "addedSome_one": "{{count, number}}টি পণ্য যোগ হয়েছে। এখন পাওয়া যাচ্ছে না: {{names}}",
+      "addedSome_other": "{{count, number}}টি পণ্য যোগ হয়েছে। এখন পাওয়া যাচ্ছে না: {{names}}",
+      "noneAvailable": "এগুলোর কোনোটিই এখন পাওয়া যাচ্ছে না: {{names}}",
+      "alreadyInCart": "এই অর্ডারের সবকিছু আপনার কার্টে আগে থেকেই আছে",
+      "failed": "আবার অর্ডার করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।"
     }
   },
   "orderDetails": {

@@ -91,7 +91,7 @@ DB row types are generated with `supabase gen types typescript` into `packages/t
 | `useOrders()` | infinite query | `fetchOrders(userId, cursor)`: `orders` + `order_items(qty)` → `OrderPage` of `OrderSummary` | signed in only; the user's orders (an admin's RLS sees all), newest first, 20 a page; cursor on `created_at`; in the saved cache, so history reads offline (ADR-043) |
 | `useOrder(id)` | query | `fetchOrder()`: `orders` + `order_items` + slot + address → `TrackedOrder \| null` | null when it does not exist or is not yours (RLS); read by tracking and order details (ADR-043) |
 | `useOrderEvents(id)` | query + realtime | `fetchOrderEvents()`, `subscribeOrderEvents()` | oldest first; subscribes channel `order:{id}`, merges into the cache by id (`mergeOrderEvents`), reads again on each (re)connect (ADR-039) |
-| `useReorder()` | mutation | Edge fn or RPC | returns `{ added, unavailable[] }` |
+| `useReorder()` | mutation | `reorder(orderId)`: RPC `reorder(p_order)` → `ReorderResult` `{ added: [{ productId, qty }], unavailable: [{ productId, name }] }` | adds on top of the cart as far as stock allows (0014); not optimistic; refreshes the cart; toast with what was added, out-of-stock names and View cart; fails at once offline (ADR-043) |
 | `useProfile()` | query | `fetchProfile()`: `profiles` by the caller's id → `Profile` | signed in only |
 | `useSetNotifyOrders()` | mutation | `setNotifyOrders()`: `profiles.notify_orders` | order updates switch on Account (FC-28); optimistic; rolls back with a toast; fails at once offline |
 | `useUpdateProfile()` | mutation | `profiles` | name, phone, locale (FC-32) |
