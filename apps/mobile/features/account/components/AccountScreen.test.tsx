@@ -1,10 +1,12 @@
 import { fetchAddresses, fetchProfile, setNotifyOrders } from '@freshcart/api';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 
 import { AccountScreen } from './AccountScreen';
 
 import { useToastStore } from '@/features/feedback/toastStore';
+import { askForPush } from '@/features/notifications/push';
 import { createTestQueryClient } from '@/test/queryClient';
 
 const mockSignOut = jest.fn(() => Promise.resolve());
@@ -22,6 +24,7 @@ jest.mock('@freshcart/api', () => ({
   fetchProfile: jest.fn(),
   setNotifyOrders: jest.fn(),
 }));
+jest.mock('@/features/notifications/push', () => ({ askForPush: jest.fn() }));
 // The offline banner is covered by its own tests.
 jest.mock('@/features/network/components/NetworkBanner', () => ({ NetworkBanner: () => null }));
 
@@ -51,6 +54,7 @@ beforeEach(() => {
   jest.mocked(fetchAddresses).mockResolvedValue([]);
   jest.mocked(fetchProfile).mockResolvedValue(profile(true));
   jest.mocked(setNotifyOrders).mockResolvedValue(undefined);
+  jest.mocked(askForPush).mockResolvedValue('granted');
   useToastStore.setState({ queue: [] });
 });
 
@@ -124,5 +128,39 @@ describe('AccountScreen', () => {
     await renderAccount();
     expect(screen.queryByRole('switch')).not.toBeOnTheScreen();
     expect(fetchProfile).not.toHaveBeenCalled();
+  });
+
+  it('asks for permission when order updates are turned on (ADR-041)', async () => {
+    mockSession = signedIn;
+    jest.mocked(fetchProfile).mockResolvedValue(profile(false));
+    await renderAccount();
+    await fireEvent.press(await screen.findByRole('switch', { name: 'Order updates' }));
+
+    await waitFor(() => expect(askForPush).toHaveBeenCalledWith(USER));
+    expect(useToastStore.getState().queue).toEqual([]);
+  });
+
+  it('points to Settings when notifications are blocked', async () => {
+    mockSession = signedIn;
+    jest.mocked(fetchProfile).mockResolvedValue(profile(false));
+    jest.mocked(askForPush).mockResolvedValue('denied');
+    const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+    await renderAccount();
+    await fireEvent.press(await screen.findByRole('switch', { name: 'Order updates' }));
+
+    await waitFor(() =>
+      expect(useToastStore.getState().queue[0]?.message).toBe(
+        'Notifications are off for FreshCart. Allow them in Settings.',
+      ),
+    );
+    useToastStore.getState().queue[0]?.action?.onPress();
+    expect(openSettings).toHaveBeenCalled();
+  });
+
+  it('does not ask when order updates are turned off', async () => {
+    mockSession = signedIn;
+    await renderAccount();
+    await fireEvent.press(await screen.findByRole('switch', { name: 'Order updates' }));
+    expect(askForPush).not.toHaveBeenCalled();
   });
 });

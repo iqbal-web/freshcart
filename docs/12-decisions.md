@@ -481,3 +481,15 @@ Decision:
 - **Delivery is best effort.** `pg_net` does not retry; a status the push missed is still on the tracking screen, which reads events again on every reconnect (ADR-039).
 - Shipped in two PRs: the server, then the app (permission, token registration, the toggle, opening tracking on tap).
 Consequences: Real pushes need a development build (Android Expo Go cannot receive them) and an EAS project for push tokens. Until then the function is checked by its tests, and by calling it with the secret.
+
+## ADR-041: Asking for push permission, and the token at sign-out (FC-28)
+
+Status: accepted
+Context: ADR-040 sends a push to the token on the profile. The app has to get that token, which needs the system's permission, and iOS shows its prompt only once: asked at launch, before a shopper has ordered anything, it is easily refused for good. The profile holds one token, so a phone that signs out must stop getting the account's pushes without cutting off another phone that registered since.
+Decision:
+- **The app asks in two places only:** on Order placed, the first time (signed in, never asked, order updates on), and when the shopper turns Order updates on in Account. If the system can no longer ask, the switch shows a toast that opens Settings. Launch and sign-in never prompt.
+- **Registration never prompts.** While signed in, the app saves its token at launch, on each return to the app (permission may have been given in Settings) and when the system replaces the token; once per launch unless it changes. No token without permission, an EAS project id or Expo's servers; then nothing is saved and nothing fails.
+- **The token is saved whatever the switch says.** `notify` checks `notify_orders` before each push (ADR-040), so the switch is one column and turning it back on needs no new token.
+- **Sign-out forgets this device's token** with `forgetPushToken`, which clears it only while the profile still holds that exact token. It runs before the session ends, waits at most 3 s and never blocks sign-out; if it fails, the next account to register on the phone replaces the token.
+- **A tapped push opens tracking only for `/orders/{uuid}/track`.** Its data is checked before it routes, and it waits for the auth gate so the gate's redirect cannot replace the screen.
+Consequences: Pushes reach a phone only in a development or store build with an EAS project id (`eas init`, FC-45). In Expo Go and in CI the app runs as before and saves no token. A phone that signs out offline may keep getting the last account's pushes until another account registers on it or Expo reports the token gone.

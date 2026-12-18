@@ -94,7 +94,8 @@ DB row types are generated with `supabase gen types typescript` into `packages/t
 | `useReorder()` | mutation | Edge fn or RPC | returns `{ added, unavailable[] }` |
 | `useProfile()` | query | `fetchProfile()`: `profiles` by the caller's id → `Profile` | signed in only |
 | `useSetNotifyOrders()` | mutation | `setNotifyOrders()`: `profiles.notify_orders` | order updates switch on Account (FC-28); optimistic; rolls back with a toast; fails at once offline |
-| `useUpdateProfile()` | mutation | `profiles` | name, phone, locale (FC-32). The push token is saved with `savePushToken()` (FC-28) |
+| `useUpdateProfile()` | mutation | `profiles` | name, phone, locale (FC-32) |
+| (no hook) | — | `savePushToken()`, `forgetPushToken()`: `profiles.push_token` | this device's Expo token, saved while signed in and forgotten at sign-out only if the profile still holds it (FC-28, ADR-041) |
 
 ## Edge Functions
 

@@ -196,7 +196,9 @@
     "language": "Language",
     "orderUpdates": "Order updates",
     "orderUpdatesNote": "A notification each time your order moves on",
-    "orderUpdatesFailed": "Couldn't change order updates. Try again."
+    "orderUpdatesFailed": "Couldn't change order updates. Try again.",
+    "orderUpdatesBlocked": "Notifications are off for FreshCart. Allow them in Settings.",
+    "openSettings": "Settings"
   },
   "addresses": {
     "title": "Addresses",
@@ -339,5 +341,8 @@
     "cancelledTitle": "Order cancelled",
     "cancelledBody": "Order {{number}} was cancelled and won't be delivered.",
     "cancelledCard": "Order {{number}} was cancelled and won't be delivered. If you paid, the money is on its way back to your card."
+  },
+  "notifications": {
+    "channel": "Order updates"
   }
 }

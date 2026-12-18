@@ -16,10 +16,12 @@ import { useAuthGate } from '@/features/auth/useAuthGate';
 import { useGuestCartMerge } from '@/features/cart/hooks/useGuestCartMerge';
 import { registerCartMutationDefaults } from '@/features/cart/hooks/useSetCartQty';
 import { ToastHost } from '@/features/feedback/components/ToastHost';
+import { useOpenTappedPush, usePushRegistration } from '@/features/notifications/usePush';
 import { FONT_FAMILIES } from '@/lib/fonts';
 // Initialises i18n (device language) and applies a language saved on the Account tab.
 import '@/features/settings/languageStore';
 import { startNetworkListeners } from '@/lib/network';
+import { configureNotifications } from '@/lib/notifications';
 import { queryClient } from '@/lib/queryClient';
 import { persistOptions } from '@/lib/queryPersistence';
 import { initSentry, navigationIntegration, wrapRoot } from '@/lib/sentry';
@@ -31,6 +33,8 @@ export { ErrorBoundary } from '@/lib/sentry';
 
 initSentry();
 void SplashScreen.preventAutoHideAsync();
+// Order status pushes (FC-28) show as a banner while the app is open too.
+configureNotifications();
 
 // Before the cache is restored: replayed cart writes need their defaults, and queries need to
 // know whether the device is online.
@@ -70,6 +74,9 @@ function RootNavigator() {
   const canShow = canMount && gate === 'stay';
   const navigationRef = useNavigationContainerRef();
   useGuestCartMerge();
+  usePushRegistration();
+  // A tapped push opens tracking once the user is on the right side of the gate (FC-28).
+  useOpenTappedPush(canShow);
 
   // Lets Sentry name each screen transaction and time it (no-op while Sentry is off).
   useEffect(() => {

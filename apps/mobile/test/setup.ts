@@ -26,5 +26,27 @@ jest.mock('@stripe/stripe-react-native', () => {
   };
 });
 
+// Order status pushes (FC-28): never asked yet, granted when asked, one token. Listeners do nothing.
+jest.mock('expo-notifications', () => ({
+  AndroidImportance: { HIGH: 6 },
+  IosAuthorizationStatus: { PROVISIONAL: 3 },
+  DEFAULT_ACTION_IDENTIFIER: 'expo.modules.notifications.actions.DEFAULT',
+  setNotificationHandler: jest.fn(),
+  setNotificationChannelAsync: jest.fn(() => Promise.resolve(null)),
+  getPermissionsAsync: jest.fn(() =>
+    Promise.resolve({ granted: false, status: 'undetermined', canAskAgain: true }),
+  ),
+  requestPermissionsAsync: jest.fn(() =>
+    Promise.resolve({ granted: true, status: 'granted', canAskAgain: true }),
+  ),
+  getExpoPushTokenAsync: jest.fn(() =>
+    Promise.resolve({ type: 'expo', data: 'ExponentPushToken[test]' }),
+  ),
+  getLastNotificationResponseAsync: jest.fn(() => Promise.resolve(null)),
+  clearLastNotificationResponseAsync: jest.fn(() => Promise.resolve()),
+  addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  addPushTokenListener: jest.fn(() => ({ remove: jest.fn() })),
+}));
+
 // Translations load as in the app; tests read English whatever the machine's language is.
 void i18n.changeLanguage('en');

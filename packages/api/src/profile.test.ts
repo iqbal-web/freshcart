@@ -1,7 +1,13 @@
 import { fakeQueryClient } from '../test/fakeQuery';
 
 import { PROFILE_SELECT, type ProfileRow } from './mappers';
-import { ProfileError, fetchProfile, savePushToken, setNotifyOrders } from './profile';
+import {
+  ProfileError,
+  fetchProfile,
+  forgetPushToken,
+  savePushToken,
+  setNotifyOrders,
+} from './profile';
 
 const USER = '00000000-0000-4000-8000-0000000000b1';
 
@@ -70,5 +76,23 @@ describe('savePushToken', () => {
   it('throws when the update fails', async () => {
     const { client } = fakeQueryClient({ data: null, error: { message: 'boom' } });
     await expect(savePushToken(client, USER, null)).rejects.toBeInstanceOf(ProfileError);
+  });
+});
+
+describe('forgetPushToken', () => {
+  it('clears push_token only while the profile still holds this token', async () => {
+    const { client, calls } = fakeQueryClient({ data: null, error: null });
+    await forgetPushToken(client, USER, 'ExponentPushToken[abc]');
+    expect(calls).toEqual([
+      ['from', 'profiles'],
+      ['update', { push_token: null }],
+      ['eq', 'id', USER],
+      ['eq', 'push_token', 'ExponentPushToken[abc]'],
+    ]);
+  });
+
+  it('throws when the update fails', async () => {
+    const { client } = fakeQueryClient({ data: null, error: { message: 'boom' } });
+    await expect(forgetPushToken(client, USER, 'x')).rejects.toBeInstanceOf(ProfileError);
   });
 });

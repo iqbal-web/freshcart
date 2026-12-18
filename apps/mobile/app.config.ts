@@ -1,12 +1,13 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**
- * Native colours for splash screen, icon and root background. Expo's config loader cannot
+ * Native colours for splash screen, icon, notification icon and root background. Expo's config loader cannot
  * import TypeScript from workspace packages, so these mirror `@freshcart/ui/tokens`;
  * app.config.test.ts fails if they drift.
  */
 export const NATIVE_COLORS = {
   surface: '#FFFFFF',
+  brand: '#0F7A3D',
   brandDeep: '#0B5A2D',
   darkBg: '#0B120D',
 } as const;
@@ -69,6 +70,16 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           'FreshCart uses your location to put the delivery pin on your door.',
         isAndroidBackgroundLocationEnabled: false,
         isIosBackgroundLocationEnabled: false,
+      },
+    ],
+    // Order status pushes (FC-28, ADR-040). Android shows the white app mark tinted brand green;
+    // pushes go to the 'orders' channel, which notify names.
+    [
+      'expo-notifications',
+      {
+        icon: './assets/android-icon-monochrome.png',
+        color: NATIVE_COLORS.brand,
+        defaultChannel: 'orders',
       },
     ],
     // Card payments with PaymentSheet (FC-26). No Apple Pay or Google Pay yet.

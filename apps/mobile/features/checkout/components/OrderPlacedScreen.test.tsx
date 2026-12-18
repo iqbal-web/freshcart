@@ -10,6 +10,8 @@ const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({
   useRouter: () => ({ navigate: mockNavigate, replace: mockReplace }),
 }));
+// The permission ask is covered by its own tests (usePush.test.tsx).
+jest.mock('@/features/notifications/usePush', () => ({ useAskForPushAfterOrder: jest.fn() }));
 
 const METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },

@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { ChevronRight, MapPin } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 
 import { useProfile, useSetNotifyOrders } from '../hooks/useProfile';
 
@@ -11,7 +11,9 @@ import { useAddresses } from '@/features/addresses/hooks/useAddresses';
 import { SignInPrompt } from '@/features/auth/components/SignInPrompt';
 import { useSession } from '@/features/auth/session';
 import { useSignOut } from '@/features/auth/useSignOut';
+import { showToast } from '@/features/feedback/toastStore';
 import { TabScreen } from '@/features/navigation/components/TabScreen';
+import { askForPush } from '@/features/notifications/push';
 import { LanguagePicker } from '@/features/settings/components/LanguagePicker';
 
 /**
@@ -46,7 +48,7 @@ export function AccountScreen() {
         <Text className="font-sans text-body text-ink">{session.session.user.email}</Text>
       </View>
       <AddressesRow />
-      <OrderUpdatesSwitch />
+      <OrderUpdatesSwitch userId={session.session.user.id} />
       <Button
         label={t('account.signOut')}
         variant="secondary"
@@ -84,19 +86,34 @@ function AddressesRow() {
 
 /**
  * Order status pushes on or off (US-41, ADR-040), saved on the profile, which `notify` reads.
- * Hidden until the profile has loaded, so it never shows a value it does not know.
+ * Hidden until the profile has loaded, so it never shows a value it does not know. Turning it on
+ * also asks for permission when the system can still show its prompt, and points to Settings
+ * when it cannot (ADR-041).
  */
-function OrderUpdatesSwitch() {
+function OrderUpdatesSwitch({ userId }: { userId: string }) {
   const { t } = useTranslation();
   const profile = useProfile().data;
   const setNotifyOrders = useSetNotifyOrders();
   if (!profile) return null;
+
+  const change = (on: boolean) => {
+    setNotifyOrders.mutate(on);
+    if (!on) return;
+    void askForPush(userId).then((permission) => {
+      if (permission !== 'denied') return;
+      showToast({
+        message: t('account.orderUpdatesBlocked'),
+        action: { label: t('account.openSettings'), onPress: () => void Linking.openSettings() },
+      });
+    });
+  };
+
   return (
     <Switch
       label={t('account.orderUpdates')}
       description={t('account.orderUpdatesNote')}
       value={profile.notifyOrders}
-      onChange={(on) => setNotifyOrders.mutate(on)}
+      onChange={change}
     />
   );
 }

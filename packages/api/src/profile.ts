@@ -54,3 +54,20 @@ export async function savePushToken(
   const { error } = await client.from('profiles').update({ push_token: token }).eq('id', userId);
   if (error) throw new ProfileError('unknown', error);
 }
+
+/**
+ * Forgets `token` at sign-out, only while the profile still holds it: if the account has since
+ * registered another phone, that phone keeps getting its pushes (ADR-041).
+ */
+export async function forgetPushToken(
+  client: FreshCartClient,
+  userId: string,
+  token: string,
+): Promise<void> {
+  const { error } = await client
+    .from('profiles')
+    .update({ push_token: null })
+    .eq('id', userId)
+    .eq('push_token', token);
+  if (error) throw new ProfileError('unknown', error);
+}

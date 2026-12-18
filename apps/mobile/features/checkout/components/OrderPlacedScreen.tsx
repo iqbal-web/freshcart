@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { dayLabel, slotTime, storeDay } from '../logic/slots';
 
+import { useAskForPushAfterOrder } from '@/features/notifications/usePush';
 import { formatLocale, money } from '@/lib/money';
 
 export type OrderPlacedParams = {
@@ -28,7 +29,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * Shown in place of checkout once an order is placed (FC-25). The details come from the
  * place-order answer through route params and are checked here, since a link could carry
  * anything; whatever does not check out is left out. Cash is paid on delivery; a card order
- * says it is paid (FC-26). Track order opens live tracking in its place (FC-27).
+ * says it is paid (FC-26). Track order opens live tracking in its place (FC-27). The first time,
+ * it asks for permission to push this order's updates (FC-28).
  */
 export function OrderPlacedScreen({
   id,
@@ -43,6 +45,8 @@ export function OrderPlacedScreen({
   const palette = useThemeColors();
   const insets = useSafeAreaInsets();
   const locale = formatLocale();
+  // Updates on this order as it moves (FC-28): asks for permission once, here.
+  useAskForPushAfterOrder();
 
   const orderNumber = number && ORDER_NUMBER.test(number) ? number : null;
   const orderId = id && UUID.test(id) ? id : null;
