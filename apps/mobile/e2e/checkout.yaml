@@ -1,0 +1,115 @@
+# Checkout end to end (FC-29, docs/07, ADR-042): sign in with the emailed code, find milk, fill
+# the cart past FRESH10's $20 minimum, apply it, check out with cash and see the order confirmed
+# on tracking. Runs against local Supabase and its seed: riya@freshcart.test has a default
+# address and has not used FRESH10. Card payment (4242) is a later flow.
+appId: dev.freshcart.app
+env:
+  EMAIL: riya@freshcart.test
+  PRODUCT: Organic Whole milk
+---
+# Notifications allowed up front, so Order placed shows no system prompt (ADR-041).
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+
+# --- Sign in with the emailed code (US-A3)
+- extendedWaitUntil:
+    visible: 'Sign in'
+    timeout: 60000
+- tapOn: 'Sign in'
+- tapOn: 'Email'
+- inputText: ${EMAIL}
+- hideKeyboard
+- tapOn: 'Send code'
+- extendedWaitUntil:
+    visible: 'Check your email'
+    timeout: 20000
+- retry:
+    maxRetries: 3
+    commands:
+      - runScript:
+          file: scripts/otp.js
+          env:
+            EMAIL: ${EMAIL}
+# The sixth digit signs in; the gate then opens Home.
+- tapOn: '6-digit code'
+- inputText: ${output.otp}
+- extendedWaitUntil:
+    visible: 'Search'
+    timeout: 20000
+
+# --- Find milk and add 12 (12 × $1.79 = $21.48, over FRESH10's $20 minimum)
+- tapOn: 'Search'
+- tapOn: 'Search products'
+- inputText: 'milk'
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: 'Add ${PRODUCT} to cart'
+    direction: DOWN
+    timeout: 20000
+- tapOn: 'Add ${PRODUCT} to cart'
+- repeat:
+    times: 11
+    commands:
+      - tapOn: 'Add one more ${PRODUCT}'
+
+# --- Cart: apply FRESH10
+- tapOn: 'Cart'
+- extendedWaitUntil:
+    visible: 'Subtotal \(12 items\)'
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      text: 'Coupon code'
+    direction: DOWN
+- tapOn: 'Coupon code'
+- inputText: 'FRESH10'
+- hideKeyboard
+- tapOn: 'Apply'
+- extendedWaitUntil:
+    visible: 'FRESH10 applied.*'
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      text: 'Checkout · .*'
+    direction: DOWN
+- tapOn: 'Checkout · .*'
+
+# --- Checkout: default address, first free slot, cash
+- extendedWaitUntil:
+    visible: 'Where should we deliver?'
+    timeout: 15000
+- tapOn: 'Continue'
+- extendedWaitUntil:
+    visible: 'When should we deliver?'
+    timeout: 15000
+# Late in the store's day (Asia/Dhaka) today's slots have all started; take tomorrow's.
+- runFlow:
+    when:
+      visible: 'No slots left this day'
+    commands:
+      - tapOn: 'Tomorrow'
+- extendedWaitUntil:
+    visible: 'Available|\d+ spots? left'
+    timeout: 15000
+- tapOn:
+    text: 'Available|\d+ spots? left'
+    index: 0
+- tapOn: 'Continue'
+- extendedWaitUntil:
+    visible: 'How would you like to pay?'
+    timeout: 15000
+- tapOn: 'Cash on delivery'
+- tapOn: 'Place order · .*'
+
+# --- Order placed, then live tracking (US-40): a cash order starts confirmed
+- extendedWaitUntil:
+    visible: 'Thanks! Your order is in.'
+    timeout: 30000
+- tapOn: 'Track order'
+- extendedWaitUntil:
+    visible: 'Order confirmed'
+    timeout: 20000
+- assertVisible: 'Pay in cash when it arrives'

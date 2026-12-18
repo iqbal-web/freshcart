@@ -10,7 +10,7 @@ Every pull request is linted, type-checked and tested in under 10 minutes. `main
 | `db.yml` | PR or push to `Upstream` touching `supabase/**` | `supabase start` (applies migrations and seed) → `supabase test db` |
 | `functions.yml` | PR or push to `Upstream` touching `supabase/functions/**` or `packages/types/**` | Deno 2 → `deno lint` → `deno check` → `deno test`, for `place-order`, `stripe-webhook` and `notify` |
 | `admin-e2e.yml` | PR touching `apps/admin/**` or `packages/**` | build admin → local Supabase → Playwright → upload trace on failure |
-| `mobile-e2e.yml` | push to `main`, PR label `e2e` | EAS build (Android, `e2e` profile) → emulator → Maestro → upload recordings |
+| `mobile-e2e.yml` | push to `Upstream` touching the app, packages or `supabase/`; PR label `e2e`; by hand | local Supabase (seed, Mailpit, Edge Functions) → `expo prebuild` + Gradle release APK (`EXPO_PUBLIC_APP_ENV=e2e`) → emulator (API 34) → Maestro → upload report and screenshots (ADR-042) |
 | `lighthouse.yml` | Vercel preview deployed | Lighthouse CI against preview URL, budgets enforced |
 | `release.yml` | tag `v*` | EAS Build Android + iOS (`production`) → GitHub Release with APK → EAS Update `production` |
 
@@ -31,7 +31,7 @@ The real file is `.github/workflows/ci.yml` (FC-03, ADR-021). In short:
 | Profile | Distribution | Channel | Use |
 | --- | --- | --- | --- |
 | `development` | internal, dev client | `dev` | Local development on devices |
-| `e2e` | APK, simulator build | `e2e` | Maestro in CI |
+| `e2e` | APK, simulator build | `e2e` | Maestro in CI, once EAS is set up (FC-45); until then CI builds the APK with Gradle (ADR-042) |
 | `preview` | internal | `preview` | Testers, PR QA |
 | `production` | store / APK | `production` | Public demo |
 

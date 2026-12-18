@@ -58,7 +58,7 @@ Most tests are fast unit tests on pure logic. A thin layer of component tests co
 ### Mobile (Maestro, `apps/mobile/e2e/`)
 
 1. `sign-in.yaml`: email OTP with the test inbox code → lands on Home.
-2. `checkout.yaml`: search "milk" → add → cart → apply FRESH10 → checkout (address, first free slot, card 4242) → tracking shows "Payment confirmed".
+2. `checkout.yaml`: sign in as the seeded `riya@freshcart.test` with the code from Mailpit → search "milk" → add 12 Organic Whole milk → cart → apply FRESH10 → checkout (default address, first free slot, cash) → tracking shows "Order confirmed" (ADR-042). Card 4242 comes in a later flow.
 3. `reorder.yaml`: Account → Order history → Details → Reorder → cart has items.
 
 ### Admin (Playwright, `apps/admin/e2e/`)

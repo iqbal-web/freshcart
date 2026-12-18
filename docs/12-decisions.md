@@ -493,3 +493,28 @@ Decision:
 - **Sign-out forgets this device's token** with `forgetPushToken`, which clears it only while the profile still holds that exact token. It runs before the session ends, waits at most 3 s and never blocks sign-out; if it fails, the next account to register on the phone replaces the token.
 - **A tapped push opens tracking only for `/orders/{uuid}/track`.** Its data is checked before it routes, and it waits for the auth gate so the gate's redirect cannot replace the screen.
 Consequences: Pushes reach a phone only in a development or store build with an EAS project id (`eas init`, FC-45). In Expo Go and in CI the app runs as before and saves no token. A phone that signs out offline may keep getting the last account's pushes until another account registers on it or Expo reports the token gone.
+
+## ADR-042: Mobile E2E in CI: local Supabase, Gradle build, cash checkout (FC-29)
+
+Status: accepted
+Context: docs/07 and docs/09 planned `checkout.yaml` paying by card 4242, on an EAS `e2e` build. There is no EAS project yet (FC-45). A card payment in CI would need the Stripe secret key as a GitHub secret, the Stripe CLI forwarding webhooks to the runner, and Maestro driving Stripe's own payment sheet. Docker and an emulator cannot run on the development machine (ADR-019), so the flow only runs on GitHub.
+Decision:
+- **Cash for now.** The flow signs in, searches "milk", adds 12 Organic Whole milk ($21.48, over FRESH10's $20 minimum), applies FRESH10, checks out with the default address, the first free slot and cash, and expects "Order confirmed" on tracking. Card payment is covered by unit and Deno tests (ADR-038) and becomes its own flow later.
+- **Local Supabase on the runner.** `supabase start` gives the migrations, the seed (riya@freshcart.test with a default address, FRESH10 unused by her), Mailpit and the Edge Functions. Cash orders need no function secrets. No test touches the hosted project.
+- **The sign-in code comes from Mailpit.** `e2e/scripts/otp.js` reads the newest email to the test address through Mailpit's API. Local email templates (`supabase/templates/`) carry `{{ .Token }}`, as the hosted project's do (ADR-024).
+- **Gradle, not EAS.** `expo prebuild` and `./gradlew assembleRelease` (x86_64 only) on the runner: no Expo account or token, and the bundle is inside the APK, so the emulator needs no Metro.
+- **Plain HTTP only in E2E builds.** The emulator reaches the runner at `http://10.0.2.2:54321`; with `EXPO_PUBLIC_APP_ENV=e2e`, `app.config.ts` adds `expo-build-properties` with `usesCleartextTraffic`. Every other build stays HTTPS only, and a test checks it.
+- **When it runs.** Pushes to `Upstream` that touch the app, the packages or `supabase/`; pull requests labelled `e2e`; and by hand. About 40 minutes, so not on every PR.
+- **Notifications are allowed at launch** (`permissions: all: allow`), so Order placed shows no system prompt; without an EAS project id the app saves no push token (ADR-041).
+Consequences: Each change to the flow is tested by pushing and reading the uploaded report and screenshots. Seed changes to riya, her address, FRESH10 or milk prices can break the flow. Once EAS exists (FC-45), the build step can move to the `e2e` profile.
+
+## ADR-043: Order details and history (FC-30)
+
+Status: accepted
+Context: US-42 to US-44 ask for order history, order details at the price paid, and reorder. Tracking (FC-27) already reads one order with its lines, slot and address (`fetchOrder` → `TrackedOrder`).
+Decision:
+- **Details reuse tracking's query.** `/orders/[id]` reads `useOrder(id)`, the same `qk.order(id)` entry as `/orders/[id]/track`, so moving between them reads nothing twice and the cached order shows offline. `OrderGate` holds the not-found, error and loading states for both screens.
+- **Prices are the order's snapshots** (`order_items.unit_price_cents`, `name_snapshot`, `unit_snapshot`) and the totals are the order's own columns, never recomputed from today's catalog.
+- **Get help is a placeholder.** There is no support channel yet; the button says help is coming and gives the order number to quote. A real flow (email or chat with the order id) replaces it later.
+- **Three PRs:** details, then history (infinite list linking to details and tracking), then reorder (an RPC returning what was added and what was not).
+Consequences: Details and tracking share a cache entry and its staleness. "Get help" does not yet reach anyone.

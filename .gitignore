@@ -19,3 +19,6 @@ Thumbs.db
 !.vscode/extensions.json
 supabase/.temp/
 supabase/.branches/
+
+# Maestro reports and screenshots (FC-29)
+maestro-out/

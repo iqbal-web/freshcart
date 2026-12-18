@@ -1,13 +1,13 @@
-import { Button, EmptyState, Skeleton, Timeline } from '@freshcart/ui';
+import { Button, EmptyState, Timeline } from '@freshcart/ui';
 import { useRouter } from 'expo-router';
-import { Check, CircleX, CloudOff, PackageX } from 'lucide-react-native';
+import { Check, CircleX } from 'lucide-react-native';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, ScrollView, Text, View } from 'react-native';
 
 import type { TrackedOrder } from '@freshcart/types';
 
-import { useOrder, useOrderEvents } from '../hooks/useTracking';
+import { useOrderEvents } from '../hooks/useTracking';
 import {
   type Arrival,
   arrivalOf,
@@ -16,6 +16,8 @@ import {
   progressOf,
   TRACKING_STEPS,
 } from '../logic/tracking';
+
+import { Centered, OrderGate } from './OrderGate';
 
 import { useSession } from '@/features/auth/session';
 import { isAwaitingPayment, useCheckoutDraft } from '@/features/checkout/draftStore';
@@ -30,47 +32,12 @@ import { formatLocale, money } from '@/lib/money';
  * cancelled one says so instead of showing the timeline.
  */
 export function TrackingScreen({ id }: { id: string }) {
-  const { t } = useTranslation();
-  const router = useRouter();
-  const order = useOrder(id);
   const events = useOrderEvents(id);
-
-  if (order.data === null) {
-    return (
-      <Centered>
-        <EmptyState
-          icon={PackageX}
-          title={t('tracking.goneTitle')}
-          body={t('tracking.goneBody')}
-          action={{ label: t('common.startShopping'), onPress: () => router.navigate('/') }}
-        />
-      </Centered>
-    );
-  }
-  if (!order.data) {
-    return order.isError ? (
-      <Centered>
-        <EmptyState
-          icon={CloudOff}
-          title={t('tracking.loadError')}
-          body={t('common.checkConnection')}
-          action={{ label: t('common.tryAgain'), onPress: () => void order.refetch() }}
-        />
-      </Centered>
-    ) : (
-      <View
-        accessible
-        accessibilityRole="progressbar"
-        accessibilityLabel={t('tracking.loading')}
-        className="flex-1 gap-4 bg-surface px-gutter py-6"
-      >
-        <Skeleton className="h-button-lg w-full" />
-        <Skeleton shape="text" className="w-3/4" />
-        <Skeleton shape="text" className="w-1/2" />
-      </View>
-    );
-  }
-  return <Tracking order={order.data} events={events.data ?? []} />;
+  return (
+    <OrderGate id={id}>
+      {(order) => <Tracking order={order} events={events.data ?? []} />}
+    </OrderGate>
+  );
 }
 
 function Tracking({
@@ -239,8 +206,4 @@ function arrivalText(arrival: Arrival, locale: string, t: T): { heading: string;
     case 'cancelled':
       return { heading: '', value: t('tracking.cancelledTitle') };
   }
-}
-
-function Centered({ children }: { children: React.ReactNode }) {
-  return <View className="flex-1 justify-center bg-surface">{children}</View>;
 }

@@ -186,7 +186,27 @@
     "emptyTitle": "No orders yet",
     "emptyBody": "Your orders and their delivery status will show here.",
     "signInTitle": "Sign in to see your orders",
-    "signInBody": "Track deliveries and reorder your usual groceries."
+    "signInBody": "Track deliveries and reorder your usual groceries.",
+    "status": {
+      "pending_payment": "Waiting for payment",
+      "paid": "Confirmed",
+      "picking": "Picking your items",
+      "out_for_delivery": "On its way",
+      "delivered": "Delivered",
+      "cancelled": "Cancelled"
+    }
+  },
+  "orderDetails": {
+    "title": "Order details",
+    "placed": "Placed {{date}}",
+    "items": "Items",
+    "pricesPaid": "Prices as paid",
+    "line": "{{qty, number}} × {{price}}",
+    "delivery": "Delivery",
+    "addressGone": "This address is no longer saved",
+    "payment": "Payment",
+    "getHelp": "Get help with this order",
+    "helpComingSoon": "Order help is coming soon. Quote {{number}} when you contact us."
   },
   "account": {
     "signInTitle": "Sign in to your account",

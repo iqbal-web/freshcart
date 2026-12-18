@@ -63,11 +63,11 @@ gantt
 - [x] **FC-26** Stripe PaymentSheet (test) + `stripe-webhook` (idempotent) — 2 PRs (ADR-038): PaymentIntent from `place-order`, `stripe-webhook` with signature check and repeat-safe `record_payment`, unpaid card orders cancelled after 30 minutes, late payments refunded; PaymentSheet in the app, Finish paying (also after a restart), `order_expired` for an order cancelled unpaid
 - [x] **FC-27** Tracking screen: timeline, ETA, Realtime subscription — 2 PRs (ADR-039): `TrackedOrder`, `fetchOrder`, `fetchOrderEvents`, `subscribeOrderEvents` with merge by id, `Timeline` component; `/orders/[id]/track` with the arrival time from the slot, live timeline announced to screen readers, Finish paying, cancelled and not-found states; Track order from Order placed
 - [x] **FC-28** Push notifications: token registration, `notify` function, settings toggle — 3 PRs (ADR-040, ADR-041): 0013 trigger calling `notify` through `pg_net` with its URL and secret in Vault, `notify` Edge Function (Expo push in the shopper's language, quiet for the placing event and `pending_payment`, gone devices forgotten); `Switch` in `@freshcart/ui` and the Order updates switch on Account; permission asked on Order placed and from the switch, token saved while signed in and forgotten at sign-out, a tapped push opens tracking. Real pushes need a development build with an EAS project (FC-45)
-- [ ] **FC-29** Maestro `checkout.yaml` green on Android emulator in CI
+- [ ] **FC-29** Maestro `checkout.yaml` green on Android emulator in CI — `mobile-e2e.yml` and the flow written (ADR-042: local Supabase, Gradle APK, cash); tick once the first run on GitHub is green
 
 ## Phase 4 · Account, wishlist and admin (weeks 7–8)
 
-- [ ] **FC-30** Order history (infinite), order details with snapshot prices, reorder with unavailable list
+- [ ] **FC-30** Order history (infinite), order details with snapshot prices, reorder with unavailable list — 3 PRs (ADR-043); PR 1 done: `/orders/[id]` details (lines at the price paid, totals, delivery, payment, Track order, Get help placeholder), `OrderGate` shared with tracking. PR 2: history. PR 3: reorder
 - [ ] **FC-31** Wishlist: heart on cards, wishlist screen, price-dropped badge, add all to cart
 - [ ] **FC-32** Account: profile, counts, menus, notifications toggle, language switch, help, sign out
 - [ ] **FC-33** Back button rules for stacks opened from Account

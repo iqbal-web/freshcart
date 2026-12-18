@@ -48,6 +48,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
+    // E2E builds only (FC-29, ADR-042): the emulator reaches local Supabase over plain HTTP
+    // (http://10.0.2.2:54321), which Android release builds block by default. Every other build
+    // keeps HTTPS only.
+    ...(process.env.EXPO_PUBLIC_APP_ENV === 'e2e'
+      ? [['expo-build-properties', { android: { usesCleartextTraffic: true } }] as [string, object]]
+      : []),
     'expo-font',
     [
       'expo-splash-screen',

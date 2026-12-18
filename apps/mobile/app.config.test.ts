@@ -27,4 +27,26 @@ describe('app config', () => {
     );
     expect(plugin?.[1].defaultChannel).toBe('orders');
   });
+
+  describe('plain HTTP', () => {
+    const original = process.env.EXPO_PUBLIC_APP_ENV;
+    afterEach(() => {
+      if (original === undefined) delete process.env.EXPO_PUBLIC_APP_ENV;
+      else process.env.EXPO_PUBLIC_APP_ENV = original;
+    });
+    const cleartext = () =>
+      appConfig({ config: {} } as Parameters<typeof appConfig>[0]).plugins?.some(
+        (p) => Array.isArray(p) && p[0] === 'expo-build-properties',
+      );
+
+    it('is allowed in E2E builds, for local Supabase on the emulator host', () => {
+      process.env.EXPO_PUBLIC_APP_ENV = 'e2e';
+      expect(cleartext()).toBe(true);
+    });
+
+    it.each(['development', 'preview', 'production'])('stays blocked in %s builds', (env) => {
+      process.env.EXPO_PUBLIC_APP_ENV = env;
+      expect(cleartext()).toBe(false);
+    });
+  });
 });
