@@ -100,8 +100,9 @@ freshcart/
 │     ├─ app/(dashboard)/{orders,inventory,products,page.tsx}  # layout.tsx: requireAdmin + sidebar shell
 │     ├─ app/sign-in/, app/no-access/   # FC-34 (ADR-048)
 │     ├─ proxy.ts      # refreshes the Supabase session cookies, redirects signed-out visitors
-│     ├─ lib/supabase/ # server and proxy clients (@supabase/ssr, cookies)
-│     ├─ features/     # auth/ (requireAdmin, server actions), shell/ (sidebar nav, DashboardShell) …
+│     ├─ lib/supabase/ # server, proxy and browser clients (@supabase/ssr, cookies; browser one for Realtime)
+│     ├─ lib/queryClient.ts # TanStack Query defaults; QueryProvider wraps the dashboard
+│     ├─ features/     # auth/ (requireAdmin, server actions), shell/ (sidebar nav, DashboardShell, QueryProvider), orders/ (board: logic, hooks, components) …
 │     └─ e2e/          # Playwright
 ├─ packages/
 │  ├─ ui/              # tokens + components (RN) + web counterparts
