@@ -92,7 +92,9 @@ DB row types are generated with `supabase gen types typescript` into `packages/t
 | `useOrder(id)` | query | `fetchOrder()`: `orders` + `order_items` + slot + address → `TrackedOrder \| null` | null when it does not exist or is not yours (RLS) |
 | `useOrderEvents(id)` | query + realtime | `fetchOrderEvents()`, `subscribeOrderEvents()` | oldest first; subscribes channel `order:{id}`, merges into the cache by id (`mergeOrderEvents`), reads again on each (re)connect (ADR-039) |
 | `useReorder()` | mutation | Edge fn or RPC | returns `{ added, unavailable[] }` |
-| `useProfile()` / `useUpdateProfile()` | query / mutation | `profiles` | notifications, locale |
+| `useProfile()` | query | `fetchProfile()`: `profiles` by the caller's id → `Profile` | signed in only |
+| `useSetNotifyOrders()` | mutation | `setNotifyOrders()`: `profiles.notify_orders` | order updates switch on Account (FC-28); optimistic; rolls back with a toast; fails at once offline |
+| `useUpdateProfile()` | mutation | `profiles` | name, phone, locale (FC-32). The push token is saved with `savePushToken()` (FC-28) |
 
 ## Edge Functions
 
