@@ -12,8 +12,11 @@
     "test": "jest"
   },
   "dependencies": {
+    "@freshcart/api": "workspace:*",
+    "@freshcart/types": "workspace:*",
     "@freshcart/ui": "workspace:*",
     "@sentry/nextjs": "^11.27.0",
+    "@supabase/ssr": "^0.12.7",
     "next": "~16.5.1",
     "react": "19.3.0",
     "react-dom": "19.3.0"

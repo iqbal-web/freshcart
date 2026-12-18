@@ -18,5 +18,6 @@ pnpm --filter admin build
 | Figtree via `next/font` (`--font-figtree`) | `app/layout.tsx`, `tailwind.config.ts` |
 | ESLint: Next core-web-vitals + full `jsx-a11y` strict + shared base | `eslint.config.js` |
 | Jest (`next/jest`, jsdom) + Testing Library | `jest.config.js`, `jest.setup.ts` |
+| Sign in by emailed code, admin-only access (FC-34) | `proxy.ts`, `lib/supabase/`, `features/auth/` |
 
 Routes in `app/` stay thin and render components from `features/`. The sidebar layout arrives in FC-34.

@@ -98,7 +98,10 @@ freshcart/
 │  │  └─ e2e/          # Maestro flows
 │  └─ admin/
 │     ├─ app/(dashboard)/{orders,inventory,products,page.tsx}
-│     ├─ features/
+│     ├─ app/sign-in/, app/no-access/   # FC-34 (ADR-048)
+│     ├─ proxy.ts      # refreshes the Supabase session cookies, redirects signed-out visitors
+│     ├─ lib/supabase/ # server and proxy clients (@supabase/ssr, cookies)
+│     ├─ features/     # auth/ (requireAdmin, server actions), overview/ …
 │     └─ e2e/          # Playwright
 ├─ packages/
 │  ├─ ui/              # tokens + components (RN) + web counterparts

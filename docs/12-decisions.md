@@ -574,3 +574,16 @@ Decision:
 - **Screens opened from these stay where they are:** order details, tracking, product and the address editor are root-level pushed screens, so Back returns to whatever opened them, inside Account or not. Moving them into each tab would need one copy per tab for no visible gain.
 - **The back label follows the app language.** `backTitleOptions(t('common.back'))` is set as `screenOptions` on the root stack and on every tab stack, so each pushed screen gets it and it changes with the language; `pushedScreenOptions` no longer sets it. Android shows only the arrow.
 Consequences: Two URLs show order history (`/orders` and `/account/orders`); deep links use `/orders`.
+
+## ADR-048: Admin sign-in and role check (FC-34)
+
+Status: accepted
+Context: US-63 says only `role = 'admin'` can open the admin. docs/09 rules out a service-role key in the admin: actions run as the signed-in admin under RLS. Next.js 16 renamed middleware to `proxy.ts`, and its auth guide recommends an optimistic check there plus a real check in a data access layer.
+Decision:
+- **Session in cookies with `@supabase/ssr`.** `lib/supabase/server.ts` makes one client per request over Next's cookie store; `lib/supabase/proxySession.ts` refreshes tokens in the proxy and writes them to both request and response, with the no-store headers Supabase asks for. The mobile client factory in `packages/api` is untouched; the admin passes the same typed client (`FreshCartClient`) to the shared api functions.
+- **Two layers of checks.** `proxy.ts` only asks whether a session exists (`getClaims()`, which verifies the token): signed-out visitors go to `/sign-in?next=…`, signed-in ones away from sign in. `requireAdmin()` in `features/auth/dal.ts` verifies the user with Supabase Auth (`getUser()`), reads `profiles.role` and sends anyone else to `/no-access`. Every admin page and server action calls it first; RLS still guards every query. An unreadable profile counts as not an admin.
+- **Sign in by emailed code**, the same as the app (`sendSignInCode`, `verifyEmailCode`, so no new accounts are created here), as Server Actions with `useActionState`: the cookies are written on the server, and the form works before scripts load. `next` is followed only when it is a path inside the admin. Errors are announced (`role="alert"`) and tied to their field.
+- **No access** names the signed-in account and offers Sign out, so a manager can switch accounts. Sign out ends only this browser's session (`scope: 'local'`).
+- **English only** in the admin; the auth messages live in `features/auth/messages.ts`.
+- **Two PRs:** auth first (pages stay plain), then the sidebar layout.
+Consequences: Making someone an admin is still a database change (`profiles.role`, guarded by the role trigger, migration 0002). The proxy calls Supabase on every page request to verify or refresh the token. A Playwright sign-in flow joins with FC-39.
