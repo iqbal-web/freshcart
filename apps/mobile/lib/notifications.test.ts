@@ -5,6 +5,7 @@ import {
   getPushPermission,
   getPushToken,
   onPushOpened,
+  onPushTokenChanged,
   requestPushPermission,
   trackedOrderFrom,
 } from './notifications';
@@ -13,6 +14,8 @@ const mockConstants: { expoConfig: unknown; easConfig: unknown } = {
   expoConfig: null,
   easConfig: null,
 };
+let mockInExpoGo = false;
+jest.mock('expo', () => ({ isRunningInExpoGo: () => mockInExpoGo }));
 // Read lazily: the module under test loads expo-constants before this file's constants exist.
 jest.mock('expo-constants', () => ({
   __esModule: true,
@@ -54,6 +57,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockConstants.expoConfig = { extra: { eas: { projectId: 'project-1' } } };
   mockConstants.easConfig = null;
+  mockInExpoGo = false;
 });
 
 describe('getPushPermission', () => {
@@ -158,5 +162,29 @@ describe('onPushOpened', () => {
       remove: jest.Mock;
     };
     expect(subscription.remove).toHaveBeenCalled();
+  });
+});
+
+describe('Expo Go on Android', () => {
+  // Expo Go has had no remote pushes on Android since SDK 53, and throws when they are used.
+  beforeEach(() => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    mockInExpoGo = true;
+  });
+
+  it('leaves push alone, so the app still starts', async () => {
+    const unsubscribe = onPushTokenChanged(jest.fn());
+    expect(N.addPushTokenListener).not.toHaveBeenCalled();
+    expect(() => unsubscribe()).not.toThrow();
+    await expect(getPushToken()).resolves.toBeNull();
+    await expect(getPushPermission()).resolves.toBe('denied');
+    expect(N.getPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  it('still uses push in a development build on Android', () => {
+    mockInExpoGo = false;
+    N.addPushTokenListener.mockReturnValue({ remove: jest.fn() });
+    onPushTokenChanged(jest.fn());
+    expect(N.addPushTokenListener).toHaveBeenCalledTimes(1);
   });
 });

@@ -150,3 +150,5 @@ supabase.channel(`order:${id}`)
 ```
 
 Admin subscribes to `orders` (all) to update the kanban live.
+
+Admin orders board (FC-35, ADR-049): `fetchOrderBoard()` calls RPC `order_board()` → `BoardOrder[]`, key `qk.orderBoard()` = `['orders', 'board']`. `moveOrder({ orderId, from, to })` checks `BoardMove` (one step forward) and calls RPC `move_order`; refusals come back as `BoardError` with `code` `not_admin`, `stale_status` (refresh the board), `invalid_transition`, `order_not_found` or `unknown`.

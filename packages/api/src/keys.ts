@@ -24,4 +24,6 @@ export const qk = {
   order: (id: string) => ['order', id] as const,
   orderEvents: (id: string) => ['order', id, 'events'] as const,
   profile: () => ['profile'] as const,
+  /** Admin orders board (FC-35). Under 'orders', so anything that refreshes orders refreshes it. */
+  orderBoard: () => ['orders', 'board'] as const,
 };

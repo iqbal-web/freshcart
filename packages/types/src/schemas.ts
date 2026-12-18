@@ -206,6 +206,43 @@ export const AccountSummary = z.object({
 });
 export type AccountSummary = z.infer<typeof AccountSummary>;
 
+/**
+ * The statuses the admin orders board shows, in column order (FC-35, US-60, ADR-049). Unpaid and
+ * cancelled orders are not on it; delivered shows the last 24 hours.
+ */
+export const BoardStatus = z.enum(['paid', 'picking', 'out_for_delivery', 'delivered']);
+export type BoardStatus = z.infer<typeof BoardStatus>;
+
+/** A card on the orders board (migration 0018 `order_board()`). */
+export const BoardOrder = z.object({
+  id: Uuid,
+  number: z.string(),
+  status: BoardStatus,
+  /** Null when the shopper never gave a name. */
+  customerName: z.string().nullable(),
+  itemCount: z.number().int().nonnegative(),
+  totalCents: Money,
+  payMethod: PayMethod,
+  slotStartsAt: Timestamp,
+  slotEndsAt: Timestamp,
+  createdAt: Timestamp,
+  /** When the order last changed status; null for an order with no events. */
+  movedAt: Timestamp.nullable(),
+});
+export type BoardOrder = z.infer<typeof BoardOrder>;
+
+/** A step forward on the board: the status the manager saw and the next one. */
+export const BoardMove = z
+  .object({ orderId: Uuid, from: BoardStatus, to: BoardStatus })
+  .refine(({ from, to }) => nextBoardStatus(from) === to, { message: 'invalid_transition' });
+export type BoardMove = z.infer<typeof BoardMove>;
+
+/** The column an order moves to next, or null once it is delivered (docs/03 status diagram). */
+export function nextBoardStatus(status: BoardStatus): BoardStatus | null {
+  const i = BoardStatus.options.indexOf(status);
+  return BoardStatus.options[i + 1] ?? null;
+}
+
 export const PlaceOrderInput = z.object({
   addressId: Uuid,
   slotId: Uuid,

@@ -97,11 +97,11 @@ freshcart/
 │  │  ├─ locales/      # en.json, bn.json (keys typed via types/i18next.d.ts)
 │  │  └─ e2e/          # Maestro flows
 │  └─ admin/
-│     ├─ app/(dashboard)/{orders,inventory,products,page.tsx}
+│     ├─ app/(dashboard)/{orders,inventory,products,page.tsx}  # layout.tsx: requireAdmin + sidebar shell
 │     ├─ app/sign-in/, app/no-access/   # FC-34 (ADR-048)
 │     ├─ proxy.ts      # refreshes the Supabase session cookies, redirects signed-out visitors
 │     ├─ lib/supabase/ # server and proxy clients (@supabase/ssr, cookies)
-│     ├─ features/     # auth/ (requireAdmin, server actions), overview/ …
+│     ├─ features/     # auth/ (requireAdmin, server actions), shell/ (sidebar nav, DashboardShell) …
 │     └─ e2e/          # Playwright
 ├─ packages/
 │  ├─ ui/              # tokens + components (RN) + web counterparts

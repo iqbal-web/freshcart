@@ -586,4 +586,17 @@ Decision:
 - **No access** names the signed-in account and offers Sign out, so a manager can switch accounts. Sign out ends only this browser's session (`scope: 'local'`).
 - **English only** in the admin; the auth messages live in `features/auth/messages.ts`.
 - **Two PRs:** auth first (pages stay plain), then the sidebar layout.
+- **Sidebar layout (PR 2).** The pages live in an `app/(dashboard)` route group whose `layout.tsx` calls `requireAdmin()` and draws `DashboardShell`: a skip link to `#main`, the sidebar (`nav` labelled "Admin", the current page marked with `aria-current="page"`), the signed-in email and Sign out. Pages still call `requireAdmin()` themselves, because a layout does not re-run on every navigation. The nav items live in `features/shell/nav.ts`; Orders, Inventory and Products show a "coming soon" panel until FC-35 to FC-37, and Overview waits for FC-38.
 Consequences: Making someone an admin is still a database change (`profiles.role`, guarded by the role trigger, migration 0002). The proxy calls Supabase on every page request to verify or refresh the token. A Playwright sign-in flow joins with FC-39.
+
+## ADR-049: Admin orders board moves (FC-35)
+
+Status: accepted
+Context: US-60 asks for orders in columns by status, moved forward by a manager, with the shopper's app updating live. docs/03 says the caller inserts the `order_events` row after changing the status, which from the admin would be two requests: if the second failed, the shopper would never see the move or get its push. Two managers may also move the same card at once. The diagram also lets an admin cancel a paid order with a refund, which needs Stripe's secret key.
+Decision:
+- **One RPC per move.** `move_order(p_order, p_from, p_to)` (migration 0018) changes the status and writes the event in one transaction, as the admin under RLS, with no service-role key. It allows only the next step forward.
+- **Moves name the status they start from.** The update applies only while the order is still at `p_from`; otherwise `stale_status`, and the board refreshes instead of skipping a step or moving an order twice.
+- **One RPC for the board.** `order_board()` returns the cards with the customer's name, item count and slot, so the board loads in one round trip. Columns: Paid, Picking, Out for delivery, and Delivered for the last 24 hours, so the last column does not grow for ever. Unpaid orders are not on it: they are not the shop's to act on until paid.
+- **No cancel on the board yet.** Cancelling a paid card order must refund it through Stripe, so it needs an Edge Function; it is left for a later ticket, as is cancelling cash orders, so both kinds behave the same.
+- **Three PRs:** database and api, then the board with move buttons and Realtime, then drag and drop with keyboard support and the Playwright flow.
+Consequences: `order_events` keeps one row per move, which the shopper's timeline and push already read. The admin keeps the table-wide `update` grant on `orders` from 0002; the board itself only moves orders through `move_order`.

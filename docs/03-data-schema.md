@@ -502,7 +502,7 @@ stateDiagram-v2
   paid --> cancelled: admin (refund)
 ```
 
-Every transition inserts an `order_events` row (the caller inserts it: admin app or stripe-webhook). The `orders_apply_status` trigger in 0003 rejects any transition not in the diagram. On `cancelled` it releases `reserved_qty` and decrements `delivery_slots.booked`; on `delivered` it moves `reserved_qty` out of `stock_qty`. See ADR-019 for the other changes made to the SQL above (privileges, role guard, `for update of i`).
+Every transition inserts an `order_events` row (the caller inserts it: the admin board through `move_order` (0018), or stripe-webhook). The `orders_apply_status` trigger in 0003 rejects any transition not in the diagram. On `cancelled` it releases `reserved_qty` and decrements `delivery_slots.booked`; on `delivered` it moves `reserved_qty` out of `stock_qty`. See ADR-019 for the other changes made to the SQL above (privileges, role guard, `for update of i`).
 
 ## Migration `0015_wishlist_to_cart.sql`
 
@@ -519,5 +519,12 @@ Address edit and delete (FC-32, ADR-046). Adds `addresses.archived_at` and the c
 - `update_address(p_id, p_label, p_line1, p_city, p_line2?, p_lat?, p_lng?)` → `addresses`: same checks as `add_address` (`invalid_address`). An unused address changes in place; a used one is archived and the edit is inserted as a new row that takes its default flag. Raises `address_invalid` for an unknown, archived or other user's address.
 - `delete_address(p_id)`: removes an unused address, archives a used one; when it was the default, the oldest address left becomes the default. Raises `address_invalid` like `update_address`.
 - Trigger `orders_address_not_archived` (before insert on `orders`) raises `address_invalid` for an archived address, which `place-order` already returns as 409.
+
+## Migration `0018_order_board.sql`
+
+Admin orders board (FC-35, US-60, ADR-049). Both functions raise `not_admin` (42501) for anyone but an admin, run as security invoker under the admin's RLS, and are granted to `authenticated` only.
+
+- `order_board() returns jsonb`: one card per order that is `paid`, `picking` or `out_for_delivery`, plus orders `delivered` in the last 24 hours (by their latest `order_events` row), earliest delivery slot first: `[{ id, number, status, customerName, itemCount, totalCents, payMethod, slotStartsAt, slotEndsAt, createdAt, movedAt }]`. Unpaid and cancelled orders are not on the board.
+- `move_order(p_order, p_from, p_to)`: one step forward only (`paid → picking → out_for_delivery → delivered`, else `invalid_transition`, 22023). Updates the order only while it is still at `p_from`, then inserts its `order_events` row in the same transaction, so the shopper's timeline and push (0013) follow every move. An order that has left `p_from` raises `stale_status` (40001); an unknown one `order_not_found` (P0002). The `orders_apply_status` trigger still applies the stock effects of `delivered`.
 
 Both functions lock the caller's profile row like 0008. Security invoker; `authenticated` only. `fetchAddresses` leaves archived rows out; order details and tracking still read them through `orders.address_id`.

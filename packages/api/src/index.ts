@@ -1,12 +1,13 @@
 /**
  * @packageDocumentation
- * Supabase client factory, auth calls, catalog reads, cart, the wishlist, addresses, delivery slots, placing orders, order history, the profile, errors, query keys (qk) and row → schema mappers.
+ * Supabase client factory, auth calls, catalog reads, cart, the wishlist, addresses, delivery slots, placing orders, the admin orders board, order history, the profile, errors, query keys (qk) and row → schema mappers.
  * Query hooks are added with the features that first use them.
  */
 export { qk } from './keys';
 export * from './mappers';
 export * from './addresses';
 export * from './auth';
+export * from './board';
 export * from './cart';
 export * from './catalog';
 export * from './errors';

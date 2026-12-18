@@ -71,8 +71,8 @@ gantt
 - [x] **FC-31** Wishlist: heart on cards, wishlist screen, price-dropped badge, add all to cart — 2 PRs (ADR-044): hearts with offline queue, then the screen under Account and `wishlist_to_cart` RPC
 - [x] **FC-32** Account: profile, counts, menus, notifications toggle, language switch, help, sign out — 3 PRs (ADR-045, ADR-046): hub with counts and menus, edit profile with `profiles.locale`, address edit and delete (`update_address` / `delete_address`, archiving addresses orders used)
 - [x] **FC-33** Back button rules for stacks opened from Account — ADR-047: Orders pushed inside Account, back label in the app language
-- [ ] **FC-34** Admin auth (role check) and layout with sidebar — 2 PRs (ADR-048): sign in by emailed code with `requireAdmin` (done), sidebar layout
-- [ ] **FC-35** Admin orders kanban with Realtime and status moves
+- [x] **FC-34** Admin auth (role check) and layout with sidebar — 2 PRs (ADR-048): sign in by emailed code with `requireAdmin`, then the `(dashboard)` layout with a sidebar (Overview, Orders, Inventory, Products; current page marked, skip link, signed-in email and Sign out) and placeholder pages for FC-35 to FC-38
+- [ ] **FC-35** Admin orders kanban with Realtime and status moves — 3 PRs (ADR-049): `order_board` / `move_order` RPCs (0018) and api (done), board with move buttons and Realtime, drag and drop and Playwright flow
 - [ ] **FC-36** Admin inventory table (TanStack Table) with inline stock edit
 - [ ] **FC-37** Admin product CRUD with image upload to Storage
 - [ ] **FC-38** Admin sales chart (orders and revenue by hour, today)

@@ -3,6 +3,7 @@
  * permission, the Expo push token and the link a tapped push opens. The only file that talks to
  * expo-notifications, so the rest of the app reads plain values.
  */
+import { isRunningInExpoGo } from 'expo';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
@@ -15,11 +16,19 @@ export const ORDERS_CHANNEL = 'orders';
 /** `undetermined`: never asked, so asking shows the system prompt. `denied`: only Settings can change it. */
 export type PushPermission = 'granted' | 'undetermined' | 'denied';
 
-const supported = Platform.OS === 'ios' || Platform.OS === 'android';
+/**
+ * Whether this build can use push at all: a phone, and not Expo Go on Android, which has had no
+ * remote pushes since SDK 53 and throws when they are touched (a development build has them).
+ * Read on each call, so tests can switch platform.
+ */
+function supported(): boolean {
+  if (Platform.OS === 'ios') return true;
+  return Platform.OS === 'android' && !isRunningInExpoGo();
+}
 
 /** Pushes that arrive while the app is open show as a banner too. Call once, at start-up. */
 export function configureNotifications(): void {
-  if (!supported) return;
+  if (!supported()) return;
   Notifications.setNotificationHandler({
     handleNotification: () =>
       Promise.resolve({
@@ -50,13 +59,13 @@ function toPermission(status: Notifications.NotificationPermissionsStatus): Push
 }
 
 export async function getPushPermission(): Promise<PushPermission> {
-  if (!supported) return 'denied';
+  if (!supported()) return 'denied';
   return toPermission(await Notifications.getPermissionsAsync());
 }
 
 /** Shows the system prompt when it still can; otherwise returns the current answer. */
 export async function requestPushPermission(): Promise<PushPermission> {
-  if (!supported) return 'denied';
+  if (!supported()) return 'denied';
   await ensureOrdersChannel();
   return toPermission(await Notifications.requestPermissionsAsync());
 }
@@ -74,7 +83,7 @@ function easProjectId(): string | null {
  */
 export async function getPushToken(): Promise<string | null> {
   const projectId = easProjectId();
-  if (!supported || projectId === null) return null;
+  if (!supported() || projectId === null) return null;
   try {
     if ((await getPushPermission()) !== 'granted') return null;
     await ensureOrdersChannel();
@@ -102,7 +111,7 @@ export function trackedOrderFrom(data: unknown): string | null {
  * ones.
  */
 export function onPushOpened(open: (orderId: string) => void): () => void {
-  if (!supported) return () => undefined;
+  if (!supported()) return () => undefined;
   // The tap that started the app can come both from the last response and the listener.
   const opened = new Set<string>();
   const handle = (response: Notifications.NotificationResponse | null) => {
@@ -133,7 +142,7 @@ export function onPushOpened(open: (orderId: string) => void): () => void {
 
 /** Calls `changed` when the system hands the app a new push token. */
 export function onPushTokenChanged(changed: () => void): () => void {
-  if (!supported) return () => undefined;
+  if (!supported()) return () => undefined;
   const subscription = Notifications.addPushTokenListener(() => changed());
   return () => subscription.remove();
 }

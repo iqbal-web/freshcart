@@ -32,4 +32,8 @@ describe('qk', () => {
   it('keeps the account counts under orders, so a new order refreshes them', () => {
     expect(qk.accountSummary().slice(0, 1)).toEqual(qk.orders());
   });
+
+  it('keeps the orders board under orders', () => {
+    expect(qk.orderBoard().slice(0, 1)).toEqual(qk.orders());
+  });
 });

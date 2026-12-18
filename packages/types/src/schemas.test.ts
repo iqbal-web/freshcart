@@ -10,6 +10,10 @@ import {
 
 import { Constants } from './db';
 import {
+  BoardMove,
+  BoardOrder,
+  BoardStatus,
+  nextBoardStatus,
   AddressForm,
   AddressInput,
   CartLine,
@@ -307,5 +311,51 @@ describe('CheckoutDraft', () => {
     expect(CheckoutDraft.safeParse({ ...draft, step: 'gift-wrap' }).success).toBe(false);
     expect(CheckoutDraft.safeParse({ ...draft, payMethod: 'crypto' }).success).toBe(false);
     expect(CheckoutDraft.safeParse({ ...draft, slotDay: 'Friday' }).success).toBe(false);
+  });
+});
+
+describe('BoardOrder', () => {
+  const card = {
+    id: '99999999-0000-4000-8000-000000000001',
+    number: 'FC-1043',
+    status: 'paid',
+    customerName: null,
+    itemCount: 3,
+    totalCents: 1500,
+    payMethod: 'cash',
+    slotStartsAt: '2026-12-18T10:00:00+00:00',
+    slotEndsAt: '2026-12-18T11:00:00+00:00',
+    createdAt: '2026-12-18T08:12:30.123456+00:00',
+    movedAt: null,
+  };
+
+  it('accepts a card as order_board() sends it', () => {
+    expect(BoardOrder.parse(card)).toEqual(card);
+  });
+
+  it('refuses statuses that are not on the board, and money that is not cents', () => {
+    expect(BoardOrder.safeParse({ ...card, status: 'pending_payment' }).success).toBe(false);
+    expect(BoardOrder.safeParse({ ...card, status: 'cancelled' }).success).toBe(false);
+    expect(BoardOrder.safeParse({ ...card, totalCents: 15.5 }).success).toBe(false);
+  });
+});
+
+describe('board moves', () => {
+  it('lists the columns in the order an order moves through them', () => {
+    expect(BoardStatus.options).toEqual(['paid', 'picking', 'out_for_delivery', 'delivered']);
+    expect(nextBoardStatus('paid')).toBe('picking');
+    expect(nextBoardStatus('picking')).toBe('out_for_delivery');
+    expect(nextBoardStatus('out_for_delivery')).toBe('delivered');
+    expect(nextBoardStatus('delivered')).toBeNull();
+  });
+
+  it('accepts one step forward only', () => {
+    const orderId = '99999999-0000-4000-8000-000000000001';
+    expect(BoardMove.safeParse({ orderId, from: 'paid', to: 'picking' }).success).toBe(true);
+    expect(BoardMove.safeParse({ orderId, from: 'paid', to: 'delivered' }).success).toBe(false);
+    expect(BoardMove.safeParse({ orderId, from: 'picking', to: 'paid' }).success).toBe(false);
+    expect(BoardMove.safeParse({ orderId, from: 'delivered', to: 'delivered' }).success).toBe(
+      false,
+    );
   });
 });

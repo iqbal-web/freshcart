@@ -643,6 +643,15 @@ export type Database = {
       cancel_unpaid_orders: { Args: { p_age?: unknown }; Returns: number }
       delete_address: { Args: { p_id: string }; Returns: undefined }
       ensure_delivery_slots: { Args: { p_days?: number }; Returns: number }
+      move_order: {
+        Args: {
+          p_from: Database["public"]["Enums"]["order_status"]
+          p_order: string
+          p_to: Database["public"]["Enums"]["order_status"]
+        }
+        Returns: undefined
+      }
+      order_board: { Args: never; Returns: Json }
       place_order: {
         Args: {
           p_address_id: string
