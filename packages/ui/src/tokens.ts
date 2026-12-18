@@ -126,6 +126,8 @@ export const sizes = {
   iconButtonSm: 36,
   /** Bottom tab bar height, above the bottom safe area. Toasts sit this far up on tab screens. */
   tabBar: 64,
+  /** Initials circle at the top of Account. */
+  avatar: 56,
   /** Cart count badge minimum width / height. */
   badge: 18,
   /** `Timeline` step circle. */

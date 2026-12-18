@@ -3,7 +3,7 @@
  * RLS lets a user change only their own row, and a trigger keeps `role` out of reach
  * (migration 0002). Each call names the user, since an admin's select would see every row.
  */
-import type { Profile } from '@freshcart/types';
+import { AccountSummary, type Profile } from '@freshcart/types';
 
 import { PROFILE_SELECT, mapProfile } from './mappers';
 
@@ -70,4 +70,13 @@ export async function forgetPushToken(
     .eq('id', userId)
     .eq('push_token', token);
   if (error) throw new ProfileError('unknown', error);
+}
+
+/** Orders placed, coupon savings and the order "Buy again" repeats (US-50, migration 0016). */
+export async function fetchAccountSummary(client: FreshCartClient): Promise<AccountSummary> {
+  const { data, error } = await client.rpc('account_summary');
+  if (error) throw new ProfileError('unknown', error);
+  const parsed = AccountSummary.safeParse(data);
+  if (!parsed.success) throw new ProfileError('unknown', parsed.error);
+  return parsed.data;
 }

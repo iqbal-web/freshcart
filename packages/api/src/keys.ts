@@ -19,6 +19,8 @@ export const qk = {
   orders: () => ['orders'] as const,
   /** Home "Buy again" rail. Under 'orders', so a new order refreshes it. */
   buyAgain: () => ['orders', 'buy-again'] as const,
+  /** Account counts. Under 'orders', so a new order refreshes them. */
+  accountSummary: () => ['orders', 'summary'] as const,
   order: (id: string) => ['order', id] as const,
   orderEvents: (id: string) => ['order', id, 'events'] as const,
   profile: () => ['profile'] as const,

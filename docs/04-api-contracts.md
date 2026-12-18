@@ -19,6 +19,7 @@ export const qk = {
   order: (id: string) => ['order', id] as const,
   orderEvents: (id: string) => ['order', id, 'events'] as const,
   profile: () => ['profile'] as const,
+  accountSummary: () => ['orders', 'summary'] as const,
 };
 ```
 
@@ -94,6 +95,7 @@ DB row types are generated with `supabase gen types typescript` into `packages/t
 | `useReorder()` | mutation | `reorder(orderId)`: RPC `reorder(p_order)` → `ReorderResult` `{ added: [{ productId, qty }], unavailable: [{ productId, name }] }` | adds on top of the cart as far as stock allows (0014); not optimistic; refreshes the cart; toast with what was added, out-of-stock names and View cart; fails at once offline (ADR-043) |
 | `useProfile()` | query | `fetchProfile()`: `profiles` by the caller's id → `Profile` | signed in only |
 | `useSetNotifyOrders()` | mutation | `setNotifyOrders()`: `profiles.notify_orders` | order updates switch on Account (FC-28); optimistic; rolls back with a toast; fails at once offline |
+| `useAccountSummary()` | query | `fetchAccountSummary()`: RPC `account_summary()` → `AccountSummary` `{ orderCount, savedCents, lastOrderId }` | key `qk.accountSummary()` = `['orders', 'summary']`, so a new order refreshes it (0016, ADR-045) |
 | `useUpdateProfile()` | mutation | `profiles` | name, phone, locale (FC-32) |
 | (no hook) | — | `savePushToken()`, `forgetPushToken()`: `profiles.push_token` | this device's Expo token, saved while signed in and forgotten at sign-out only if the profile still holds it (FC-28, ADR-041) |
 

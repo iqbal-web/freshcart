@@ -535,3 +535,18 @@ Decision:
 - **"Add all to cart" is one RPC** (`wishlist_to_cart`, migration 0015), not a client-side batch upsert: only the server knows the stock, and RLS on `cart_items` would still need the cart id. Each saved product the cart lacks goes in at 1; a line the cart already holds is left alone, so a second tap adds nothing. It returns the reorder shape, so reorder and the wishlist share one toast (`showAddManyToast`, strings under `cart.addMany`). The wishlist is kept: shoppers buy the same things again. Renamed `useAddAllToCart` because nothing is moved.
 - **The screen lives in the Account tab** (`/account/wishlist`), like Addresses (ADR-034), so the tab bar stays and back returns to Account.
 Consequences: The "Syncing" banner counts queued cart writes only; queued wishlist writes replay without it. A guest's heart tap is not remembered across sign-in. `db.ts` gained `wishlist_to_cart` by hand; regenerate once 0015 is pushed.
+
+## ADR-045: Account hub (FC-32)
+
+Status: accepted
+Context: US-50 asks for a profile, counts (orders, wishlist, saved with deals) and menus for history, wishlist, buy again, addresses, payments, notifications, language, help and sign out. Two pieces were deferred here: profile editing with `profiles.locale` (ADR-033) and address edit and delete (ADR-034).
+Decision:
+- **Three PRs:** the hub (header, counts, menus), then edit profile (name, phone, and the language choice written to `profiles.locale`), then address edit and delete.
+- **Counts in one RPC** (`account_summary`, migration 0016) rather than paging through order history: the order count, coupon savings and the newest order not cancelled. It filters on `auth.uid()` because RLS lets an admin read every order. Its key sits under `['orders']`, so placing an order refreshes it like the Buy again rail. The wishlist count comes from `useFavorites()`, already cached.
+- **"Saved with deals" is coupon savings only** (`orders.discount_cents` on orders not cancelled). Compare-at savings are not stored on order lines, so they are not counted; adding a compare-at snapshot to `order_items` would make them countable later.
+- **Buy again repeats the last order** with `useReorder` (ADR-043), as the prototype's "Last order" does. Hidden before a first order.
+- **Order history** switches to the Orders tab for now; FC-33 makes it a pushed screen with a back button to Account.
+- **Payment methods is information, not a screen:** cards go through Stripe PaymentSheet at checkout and nothing is saved (no Stripe customer), so the row says so and does not open anything.
+- **Help is a placeholder toast**, like Get help on order details (ADR-043), until there is a support channel.
+- **Header:** initials (decorative, hidden from screen readers) from the name, else the email's first letter; the name as the header, or "Your account" when none is set; email and phone below. A new `avatar` size token (56 pt) sizes the circle.
+Consequences: Savings under-report deals bought at a compare-at price. Help and payments do nothing yet. `db.ts` gained `account_summary` by hand; regenerate once 0016 is pushed.

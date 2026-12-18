@@ -602,6 +602,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      account_summary: { Args: never; Returns: Json }
       add_address: {
         Args: {
           p_city: string

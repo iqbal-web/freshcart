@@ -1,4 +1,11 @@
-import { fetchAddresses, fetchFavorites, fetchProfile, setNotifyOrders } from '@freshcart/api';
+import {
+  fetchAccountSummary,
+  fetchAddresses,
+  fetchFavorites,
+  fetchProfile,
+  reorder,
+  setNotifyOrders,
+} from '@freshcart/api';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Linking } from 'react-native';
@@ -11,9 +18,15 @@ import { createTestQueryClient } from '@/test/queryClient';
 
 const mockSignOut = jest.fn(() => Promise.resolve());
 const mockPush = jest.fn();
+const mockNavigate = jest.fn();
 let mockSession: { status: string; session: unknown } = { status: 'signedOut', session: null };
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush, navigate: mockNavigate }),
+  get router() {
+    return { push: mockPush, navigate: mockNavigate };
+  },
+}));
 jest.mock('@/features/auth/session', () => ({ useSession: () => mockSession }));
 jest.mock('@/features/auth/useSignOut', () => ({ useSignOut: () => mockSignOut }));
 jest.mock('@/lib/secureStorage');
@@ -22,6 +35,8 @@ jest.mock('@freshcart/api', () => ({
   ...jest.requireActual<object>('@freshcart/api'),
   fetchAddresses: jest.fn(),
   fetchFavorites: jest.fn(),
+  fetchAccountSummary: jest.fn(),
+  reorder: jest.fn(),
   fetchProfile: jest.fn(),
   setNotifyOrders: jest.fn(),
 }));
@@ -44,10 +59,12 @@ const signedIn = {
   status: 'signedIn',
   session: { user: { id: USER, email: 'riya@example.com' } },
 };
+const LAST_ORDER = '00000000-0000-4000-8000-0000000000d1';
+const summary = { orderCount: 3, savedCents: 640, lastOrderId: LAST_ORDER };
 const profile = (notifyOrders: boolean) => ({
   id: USER,
-  fullName: null,
-  phone: null,
+  fullName: 'Riya Sen',
+  phone: '+8801700000000',
   role: 'shopper' as const,
   locale: 'en',
   notifyOrders,
@@ -57,6 +74,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(fetchAddresses).mockResolvedValue([]);
   jest.mocked(fetchFavorites).mockResolvedValue([]);
+  jest.mocked(fetchAccountSummary).mockResolvedValue(summary);
   jest.mocked(fetchProfile).mockResolvedValue(profile(true));
   jest.mocked(setNotifyOrders).mockResolvedValue(undefined);
   jest.mocked(askForPush).mockResolvedValue('granted');
@@ -74,7 +92,10 @@ describe('AccountScreen', () => {
   it('shows who is signed in and signs out (US-A8)', async () => {
     mockSession = signedIn;
     await renderAccount();
-    expect(screen.getByText('riya@example.com')).toBeOnTheScreen();
+    expect(await screen.findByRole('header', { name: 'Riya Sen' })).toBeOnTheScreen();
+    // Decorative: hidden from screen readers, which hear the name.
+    expect(screen.getByText('RS', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getByText('riya@example.com · +8801700000000')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
     await waitFor(() => expect(mockSignOut).toHaveBeenCalledTimes(1));
@@ -197,5 +218,62 @@ describe('AccountScreen', () => {
     await fireEvent.press(await screen.findByRole('switch', { name: 'Order updates' }));
     expect(askForPush).not.toHaveBeenCalled();
     await saveSettled();
+  });
+
+  it('shows the email when there is no name yet', async () => {
+    mockSession = signedIn;
+    jest.mocked(fetchProfile).mockResolvedValue({ ...profile(true), fullName: null, phone: null });
+    await renderAccount();
+    expect(await screen.findByRole('header', { name: 'Your account' })).toBeOnTheScreen();
+    expect(screen.getByText('riya@example.com')).toBeOnTheScreen();
+  });
+
+  it('shows orders, wishlist and savings, opening what they count (US-50)', async () => {
+    mockSession = signedIn;
+    await renderAccount();
+    await fireEvent.press(await screen.findByRole('button', { name: '3 3 orders' }));
+    expect(mockNavigate).toHaveBeenCalledWith('/orders');
+    await fireEvent.press(screen.getByRole('button', { name: '0 saved items' }));
+    expect(mockPush).toHaveBeenCalledWith('/account/wishlist');
+    expect(screen.getByLabelText('$6.40 saved with deals')).toBeOnTheScreen();
+  });
+
+  it('opens order history from the menu', async () => {
+    mockSession = signedIn;
+    await renderAccount();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Order history, 3 orders' }));
+    expect(mockNavigate).toHaveBeenCalledWith('/orders');
+  });
+
+  it('puts the last order back in the cart with Buy again', async () => {
+    mockSession = signedIn;
+    jest
+      .mocked(reorder)
+      .mockResolvedValue({ added: [{ productId: USER, qty: 2 }], unavailable: [] });
+    await renderAccount();
+    await fireEvent.press(await screen.findByRole('button', { name: /^Buy again/ }));
+    await waitFor(() => expect(reorder).toHaveBeenCalledWith({}, LAST_ORDER));
+    await waitFor(() =>
+      expect(useToastStore.getState().queue.at(-1)?.message).toBe('Added 2 items to your cart'),
+    );
+  });
+
+  it('hides Buy again before a first order', async () => {
+    mockSession = signedIn;
+    jest
+      .mocked(fetchAccountSummary)
+      .mockResolvedValue({ orderCount: 0, savedCents: 0, lastOrderId: null });
+    await renderAccount();
+    expect(
+      await screen.findByRole('button', { name: 'Order history, 0 orders' }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Buy again/ })).not.toBeOnTheScreen();
+  });
+
+  it('says help is coming', async () => {
+    mockSession = signedIn;
+    await renderAccount();
+    await fireEvent.press(screen.getByRole('button', { name: 'Help and support' }));
+    expect(useToastStore.getState().queue.at(-1)?.message).toBe('Help is coming soon.');
   });
 });

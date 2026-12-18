@@ -28,4 +28,8 @@ describe('qk', () => {
     ].map((k) => k[0]);
     expect(new Set(roots).size).toBe(roots.length);
   });
+
+  it('keeps the account counts under orders, so a new order refreshes them', () => {
+    expect(qk.accountSummary().slice(0, 1)).toEqual(qk.orders());
+  });
 });

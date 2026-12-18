@@ -69,6 +69,7 @@ const preset = {
       'button-md': px(sizes.buttonMd),
       'button-lg': px(sizes.buttonLg),
       'icon-sm': px(sizes.iconButtonSm),
+      avatar: px(sizes.avatar),
       badge: px(sizes.badge),
       'tab-bar': px(sizes.tabBar),
       'timeline-dot': px(sizes.timelineDot),

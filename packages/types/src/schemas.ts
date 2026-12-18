@@ -195,6 +195,17 @@ export const Profile = z.object({
 });
 export type Profile = z.infer<typeof Profile>;
 
+/**
+ * The numbers at the top of Account (FC-32, US-50, migration 0016): orders placed, coupon
+ * savings on orders not cancelled, and the newest order not cancelled, for "Buy again".
+ */
+export const AccountSummary = z.object({
+  orderCount: z.number().int().nonnegative(),
+  savedCents: z.number().int().nonnegative(),
+  lastOrderId: Uuid.nullable(),
+});
+export type AccountSummary = z.infer<typeof AccountSummary>;
+
 export const PlaceOrderInput = z.object({
   addressId: Uuid,
   slotId: Uuid,

@@ -3,6 +3,7 @@ import { fakeQueryClient } from '../test/fakeQuery';
 import { PROFILE_SELECT, type ProfileRow } from './mappers';
 import {
   ProfileError,
+  fetchAccountSummary,
   fetchProfile,
   forgetPushToken,
   savePushToken,
@@ -94,5 +95,19 @@ describe('forgetPushToken', () => {
   it('throws when the update fails', async () => {
     const { client } = fakeQueryClient({ data: null, error: { message: 'boom' } });
     await expect(forgetPushToken(client, USER, 'x')).rejects.toBeInstanceOf(ProfileError);
+  });
+});
+
+describe('fetchAccountSummary', () => {
+  it('reads the counts in one call', async () => {
+    const summary = { orderCount: 3, savedCents: 200, lastOrderId: null };
+    const { client, calls } = fakeQueryClient({ data: summary, error: null });
+    await expect(fetchAccountSummary(client)).resolves.toEqual(summary);
+    expect(calls).toEqual([['rpc', 'account_summary', undefined]]);
+  });
+
+  it('rejects an answer of the wrong shape', async () => {
+    const { client } = fakeQueryClient({ data: { orderCount: -1 }, error: null });
+    await expect(fetchAccountSummary(client)).rejects.toBeInstanceOf(ProfileError);
   });
 });

@@ -505,3 +505,7 @@ Every transition inserts an `order_events` row (the caller inserts it: admin app
 ## Migration `0015_wishlist_to_cart.sql`
 
 "Add all to cart" (FC-31, US-21, ADR-044). `wishlist_to_cart()` puts each product on the caller's wishlist that the caller's cart does not hold yet into the cart with a quantity of 1, newest saved first. Lines the cart already holds are left as they are, so a second call adds nothing. Saved products with no stock left are returned by name; products no longer sold are hidden by RLS and skipped. The wishlist is kept. Returns the `reorder` shape `{ added: [{ productId, qty }], unavailable: [{ productId, name }] }`; raises `not_authenticated`. Security invoker; `authenticated` only.
+
+## Migration `0016_account_summary.sql`
+
+Account counts (FC-32, US-50, ADR-045). `account_summary()` returns `{ orderCount, savedCents, lastOrderId }` for the caller's own orders: every order placed, the sum of `discount_cents` on orders not cancelled, and the newest order not cancelled (for "Buy again"), or null. Filters on `auth.uid()` as well as RLS, so an admin sees only their own numbers. Security invoker, stable; `authenticated` only.

@@ -1,11 +1,23 @@
 import { Button, ListRow, Switch } from '@freshcart/ui';
 import { useRouter } from 'expo-router';
-import { ChevronRight, Heart, MapPin } from 'lucide-react-native';
+import {
+  ChevronRight,
+  CircleHelp,
+  CreditCard,
+  Heart,
+  MapPin,
+  Package,
+  RotateCcw,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 
+import { useAccountSummary } from '../hooks/useAccountSummary';
 import { useProfile, useSetNotifyOrders } from '../hooks/useProfile';
+import { initials } from '../logic/initials';
+
+import type { ReactNode } from 'react';
 
 import { useAddresses } from '@/features/addresses/hooks/useAddresses';
 import { SignInPrompt } from '@/features/auth/components/SignInPrompt';
@@ -14,14 +26,16 @@ import { useSignOut } from '@/features/auth/useSignOut';
 import { showToast } from '@/features/feedback/toastStore';
 import { TabScreen } from '@/features/navigation/components/TabScreen';
 import { askForPush } from '@/features/notifications/push';
+import { useReorder } from '@/features/orders/hooks/useReorder';
 import { LanguagePicker } from '@/features/settings/components/LanguagePicker';
 import { useFavorites } from '@/features/wishlist/hooks/useFavorites';
+import { money } from '@/lib/money';
 
 /**
- * Account tab. Guests are asked to sign in (US-A6). Signed in: who you are and Sign out
- * (US-A8), saved addresses (FC-22), the wishlist (FC-31) and order updates (FC-28); profile, menus and the rest of
- * the settings arrive in FC-32. The language choice (FC-21) is here for
- * everyone, guests included.
+ * Account tab (FC-32, US-50). Guests are asked to sign in (US-A6) and keep the language choice.
+ * Signed in: who you are, counts (orders, wishlist, saved with deals), then menus: Shopping
+ * (order history, wishlist, buy again), Saved details (addresses, payments) and Settings (order
+ * updates, language, help), and Sign out (US-A8, US-52).
  */
 export function AccountScreen() {
   const { t } = useTranslation();
@@ -44,13 +58,30 @@ export function AccountScreen() {
 
   return (
     <TabScreen>
-      <View className="gap-1">
-        <Text className="font-sans text-caption text-ink-muted">{t('account.signedInAs')}</Text>
-        <Text className="font-sans text-body text-ink">{session.session.user.email}</Text>
-      </View>
-      <AddressesRow />
-      <WishlistRow />
-      <OrderUpdatesSwitch userId={session.session.user.id} />
+      <ProfileHeader email={session.session.user.email ?? ''} />
+      <Stats />
+      <Section title={t('account.shopping')}>
+        <OrderHistoryRow />
+        <WishlistRow />
+        <BuyAgainRow />
+      </Section>
+      <Section title={t('account.savedDetails')}>
+        <AddressesRow />
+        <ListRow title={t('account.payments')} meta={t('account.paymentsNote')} icon={CreditCard} />
+      </Section>
+      <Section title={t('account.settings')}>
+        <View className="px-gutter">
+          <OrderUpdatesSwitch userId={session.session.user.id} />
+        </View>
+        <View className="px-gutter py-3">
+          <LanguagePicker />
+        </View>
+        <ListRow
+          title={t('account.help')}
+          icon={CircleHelp}
+          onPress={() => showToast({ message: t('account.helpComingSoon') })}
+        />
+      </Section>
       <Button
         label={t('account.signOut')}
         variant="secondary"
@@ -62,8 +93,133 @@ export function AccountScreen() {
           void signOut().finally(() => setSigningOut(false));
         }}
       />
-      <LanguagePicker />
     </TabScreen>
+  );
+}
+
+/** A titled group of rows, edge to edge (ListRow brings its own gutter). */
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View className="-mx-gutter">
+      <Text
+        accessibilityRole="header"
+        className="px-gutter pb-1 font-sans text-caption text-ink-muted"
+      >
+        {title}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+/** Initials, name (or "Add your name") and email · phone. */
+function ProfileHeader({ email }: { email: string }) {
+  const { t } = useTranslation();
+  const profile = useProfile().data;
+  const name = profile?.fullName?.trim() || null;
+  const contact = profile?.phone ? `${email} · ${profile.phone}` : email;
+  return (
+    <View className="flex-row items-center gap-4">
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        className="h-avatar w-avatar items-center justify-center rounded-full bg-brand"
+      >
+        <Text className="font-sans text-title text-on-brand">
+          {initials(profile?.fullName ?? null, email)}
+        </Text>
+      </View>
+      <View className="flex-1 gap-1">
+        <Text accessibilityRole="header" className="font-sans text-title text-ink">
+          {name ?? t('account.noName')}
+        </Text>
+        <Text className="font-sans text-caption text-ink-muted">{contact}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** Orders, wishlist and saved with deals. Shown once the counts have loaded. */
+function Stats() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const summary = useAccountSummary().data;
+  const saved = useFavorites().data;
+  if (!summary) return null;
+  return (
+    <View className="flex-row gap-3">
+      <Stat
+        value={String(summary.orderCount)}
+        label={t('account.statOrders', { count: summary.orderCount })}
+        onPress={() => router.navigate('/orders')}
+      />
+      <Stat
+        value={String(saved?.length ?? 0)}
+        label={t('account.statWishlist', { count: saved?.length ?? 0 })}
+        onPress={() => router.push('/account/wishlist')}
+      />
+      <Stat value={money(summary.savedCents)} label={t('account.statSaved')} />
+    </View>
+  );
+}
+
+function Stat({ value, label, onPress }: { value: string; label: string; onPress?: () => void }) {
+  const body = (
+    <>
+      <Text className="font-sans text-title text-ink">{value}</Text>
+      <Text className="font-sans text-caption text-ink-muted" numberOfLines={2}>
+        {label}
+      </Text>
+    </>
+  );
+  const box = 'min-h-touch flex-1 gap-1 rounded-lg border border-line bg-surface-soft p-3';
+  return onPress ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${value} ${label}`}
+      onPress={onPress}
+      className={box}
+    >
+      {body}
+    </Pressable>
+  ) : (
+    <View accessible accessibilityLabel={`${value} ${label}`} className={box}>
+      {body}
+    </View>
+  );
+}
+
+/** "Order history · 3 orders", the Orders tab (FC-33 turns it into a pushed screen). */
+function OrderHistoryRow() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const count = useAccountSummary().data?.orderCount;
+  return (
+    <ListRow
+      title={t('account.orderHistory')}
+      {...(count === undefined ? {} : { meta: t('account.statOrders', { count }) })}
+      icon={Package}
+      chevron={ChevronRight}
+      onPress={() => router.navigate('/orders')}
+    />
+  );
+}
+
+/** "Buy again": the last order back in the cart (US-44's reorder). Hidden before a first order. */
+function BuyAgainRow() {
+  const { t } = useTranslation();
+  const lastOrderId = useAccountSummary().data?.lastOrderId ?? null;
+  const reorder = useReorder();
+  if (lastOrderId === null) return null;
+  return (
+    <ListRow
+      title={t('account.buyAgain')}
+      meta={t('account.buyAgainNote')}
+      icon={RotateCcw}
+      onPress={() => {
+        if (!reorder.isPending) reorder.mutate(lastOrderId);
+      }}
+    />
   );
 }
 
@@ -73,16 +229,13 @@ function AddressesRow() {
   const router = useRouter();
   const count = useAddresses().data?.length;
   return (
-    // ListRow brings its own gutter; this cancels the screen's so the row spans the width.
-    <View className="-mx-gutter">
-      <ListRow
-        title={t('addresses.title')}
-        {...(count === undefined ? {} : { meta: t('addresses.saved', { count }) })}
-        icon={MapPin}
-        chevron={ChevronRight}
-        onPress={() => router.push('/account/addresses')}
-      />
-    </View>
+    <ListRow
+      title={t('addresses.title')}
+      {...(count === undefined ? {} : { meta: t('addresses.saved', { count }) })}
+      icon={MapPin}
+      chevron={ChevronRight}
+      onPress={() => router.push('/account/addresses')}
+    />
   );
 }
 
@@ -92,15 +245,13 @@ function WishlistRow() {
   const router = useRouter();
   const count = useFavorites().data?.length;
   return (
-    <View className="-mx-gutter">
-      <ListRow
-        title={t('wishlist.title')}
-        {...(count === undefined ? {} : { meta: t('wishlist.saved', { count }) })}
-        icon={Heart}
-        chevron={ChevronRight}
-        onPress={() => router.push('/account/wishlist')}
-      />
-    </View>
+    <ListRow
+      title={t('wishlist.title')}
+      {...(count === undefined ? {} : { meta: t('wishlist.saved', { count }) })}
+      icon={Heart}
+      chevron={ChevronRight}
+      onPress={() => router.push('/account/wishlist')}
+    />
   );
 }
 
