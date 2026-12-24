@@ -1,5 +1,4 @@
 import { Banner, Chip, EmptyState, OptionCard, Skeleton } from '@freshcart/ui';
-import { CalendarX, CloudOff } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
@@ -19,6 +18,7 @@ import {
 
 import type { CheckoutEvent, CheckoutState } from '../logic/machine';
 
+import { CalendarX, CloudOff } from '@/lib/icons';
 import { formatLocale } from '@/lib/money';
 
 type Props = { state: CheckoutState; send: (event: CheckoutEvent) => void };

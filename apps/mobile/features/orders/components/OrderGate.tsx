@@ -1,6 +1,5 @@
 import { EmptyState, Skeleton } from '@freshcart/ui';
 import { useRouter } from 'expo-router';
-import { CloudOff, PackageX } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
@@ -9,6 +8,8 @@ import type { TrackedOrder } from '@freshcart/types';
 import { useOrder } from '../hooks/useTracking';
 
 import type { ReactNode } from 'react';
+
+import { CloudOff, PackageX } from '@/lib/icons';
 
 /**
  * One order for a screen (tracking FC-27, details FC-30): renders `children` once it is read,

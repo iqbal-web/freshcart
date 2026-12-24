@@ -1,6 +1,5 @@
 import { Button, EmptyState, Timeline } from '@freshcart/ui';
 import { useRouter } from 'expo-router';
-import { Check, CircleX } from 'lucide-react-native';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, ScrollView, Text, View } from 'react-native';
@@ -23,6 +22,7 @@ import { useSession } from '@/features/auth/session';
 import { isAwaitingPayment, useCheckoutDraft } from '@/features/checkout/draftStore';
 import { dayLabel, slotTime, STORE_TIME_ZONE, storeDay } from '@/features/checkout/logic/slots';
 import { NetworkBanner } from '@/features/network/components/NetworkBanner';
+import { Check, CircleX } from '@/lib/icons';
 import { formatLocale, money } from '@/lib/money';
 
 /**

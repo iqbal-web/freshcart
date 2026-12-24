@@ -2,7 +2,6 @@ import { type PlaceOrderFailure, qk } from '@freshcart/api';
 import { Button, EmptyState, spacing, StepIndicator } from '@freshcart/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { Stack, usePreventRemove, useRouter } from 'expo-router';
-import { ShoppingCart } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, ScrollView, View } from 'react-native';
@@ -32,6 +31,7 @@ import { showToast } from '@/features/feedback/toastStore';
 import { TabScreen } from '@/features/navigation/components/TabScreen';
 import { NetworkBanner } from '@/features/network/components/NetworkBanner';
 import { useIsOnline } from '@/features/network/useNetworkStatus';
+import { ShoppingCart } from '@/lib/icons';
 import { money } from '@/lib/money';
 import { cardPaymentsEnabled } from '@/lib/stripe';
 

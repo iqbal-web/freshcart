@@ -1,6 +1,5 @@
 import { Chip, EmptyState, useThemeColors } from '@freshcart/ui';
 import { useRouter } from 'expo-router';
-import { Clock, CloudOff, Search } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -16,6 +15,7 @@ import {
   usePopular,
 } from '@/features/catalog/hooks/useCatalog';
 import { TabScreen } from '@/features/navigation/components/TabScreen';
+import { Clock, CloudOff, Search } from '@/lib/icons';
 
 /**
  * Home tab (FC-15, US-01): delivery promise, search entry, category chips, deals and buy-again

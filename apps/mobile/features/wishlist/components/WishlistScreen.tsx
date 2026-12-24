@@ -1,6 +1,5 @@
 import { Button, EmptyState } from '@freshcart/ui';
 import { useRouter } from 'expo-router';
-import { CloudOff, Heart, ShoppingCart } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { RefreshControl, ScrollView, View } from 'react-native';
 
@@ -15,6 +14,7 @@ import { useSession } from '@/features/auth/session';
 import { TabScreen } from '@/features/navigation/components/TabScreen';
 import { NetworkBanner } from '@/features/network/components/NetworkBanner';
 import { useIsOnline } from '@/features/network/useNetworkStatus';
+import { CloudOff, Heart, ShoppingCart } from '@/lib/icons';
 
 /**
  * Wishlist (FC-31, US-21), pushed from Account: saved products newest first with today's price,

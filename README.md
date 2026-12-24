@@ -109,7 +109,7 @@ pnpm lint && pnpm typecheck && pnpm test   # must pass before every commit
 | Dashboard end to end | Playwright with axe accessibility checks | `apps/admin/e2e/` |
 | App end to end | Maestro on an Android emulator | `apps/mobile/e2e/` |
 
-GitHub Actions runs each layer, and the badges at the top show the latest run on `Upstream`: `ci.yml` (lint, types, tests), `db.yml`, `functions.yml`, `admin-e2e.yml` and `mobile-e2e.yml`. The two end-to-end jobs run against a local Supabase started on the runner. See [docs/09-ci-cd-and-environments.md](docs/09-ci-cd-and-environments.md).
+GitHub Actions runs each layer, and the badges at the top show the latest run on `Upstream`: `ci.yml` (lint, types, tests), `db.yml`, `functions.yml`, `admin-e2e.yml`, `mobile-e2e.yml` and `bundle.yml` (the app's JS bundle against its size budget). The two end-to-end jobs run against a local Supabase started on the runner. See [docs/09-ci-cd-and-environments.md](docs/09-ci-cd-and-environments.md).
 
 The component library is published as Storybook: https://freshcart-storybook.vercel.app
 

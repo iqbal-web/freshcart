@@ -1,10 +1,11 @@
 import { Button, iconSize, useThemeColors } from '@freshcart/ui';
 import { type Href, useRouter } from 'expo-router';
-import { UserRound } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { useAuthStore } from '../store';
+
+import { UserRound } from '@/lib/icons';
 
 type Props = {
   title: string;

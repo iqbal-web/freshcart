@@ -1,15 +1,5 @@
 import { Button, IconButton, ListRow, Switch } from '@freshcart/ui';
 import { useRouter } from 'expo-router';
-import {
-  ChevronRight,
-  CircleHelp,
-  CreditCard,
-  Heart,
-  MapPin,
-  Package,
-  Pencil,
-  RotateCcw,
-} from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, Text, View } from 'react-native';
@@ -30,6 +20,16 @@ import { askForPush } from '@/features/notifications/push';
 import { useReorder } from '@/features/orders/hooks/useReorder';
 import { LanguagePicker } from '@/features/settings/components/LanguagePicker';
 import { useFavorites } from '@/features/wishlist/hooks/useFavorites';
+import {
+  ChevronRight,
+  CircleHelp,
+  CreditCard,
+  Heart,
+  MapPin,
+  Package,
+  Pencil,
+  RotateCcw,
+} from '@/lib/icons';
 import { money } from '@/lib/money';
 
 /**

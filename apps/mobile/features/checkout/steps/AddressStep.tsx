@@ -1,6 +1,5 @@
 import { Button, EmptyState, OptionCard, Skeleton } from '@freshcart/ui';
 import { useRouter } from 'expo-router';
-import { CloudOff, MapPin, Plus } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
@@ -9,6 +8,7 @@ import type { CheckoutEvent, CheckoutState } from '../logic/machine';
 
 import { useAddresses } from '@/features/addresses/hooks/useAddresses';
 import { addressSummary } from '@/features/addresses/logic/addresses';
+import { CloudOff, MapPin, Plus } from '@/lib/icons';
 
 type Props = { state: CheckoutState; send: (event: CheckoutEvent) => void };
 

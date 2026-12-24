@@ -1,7 +1,6 @@
 import { Button, EmptyState, Skeleton, sizes, spacing, useThemeColors } from '@freshcart/ui';
 import { FlashList } from '@shopify/flash-list';
 import { useRouter } from 'expo-router';
-import { CloudOff, ReceiptText } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, RefreshControl, Text, View } from 'react-native';
 
@@ -15,6 +14,7 @@ import { SignInPrompt } from '@/features/auth/components/SignInPrompt';
 import { useSession } from '@/features/auth/session';
 import { TabScreen } from '@/features/navigation/components/TabScreen';
 import { NetworkBanner } from '@/features/network/components/NetworkBanner';
+import { CloudOff, ReceiptText } from '@/lib/icons';
 import { formatLocale, money } from '@/lib/money';
 
 /**

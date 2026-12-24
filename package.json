@@ -20,6 +20,7 @@
     "e2e:mobile": "maestro test apps/mobile/e2e",
     "a11y:contrast": "pnpm --filter @freshcart/ui a11y:contrast",
     "gen:seed": "tsx scripts/gen-seed.ts",
+    "bundle:check": "tsx scripts/bundle-budget.ts",
     "local:up": "supabase start && tsx scripts/local-env.ts",
     "local:env": "tsx scripts/local-env.ts",
     "gen:types": "supabase gen types typescript --remote > packages/types/src/db.ts",

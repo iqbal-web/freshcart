@@ -9,7 +9,6 @@ import {
 } from '@freshcart/ui';
 import { Image } from 'expo-image';
 import { Stack, useRouter } from 'expo-router';
-import { CloudOff, Heart, PackageX, ShoppingBasket } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,6 +26,7 @@ import type { ReactNode } from 'react';
 import { useCartLine } from '@/features/cart/hooks/useSetCartQty';
 import { NetworkBanner } from '@/features/network/components/NetworkBanner';
 import { useFavouriteHeart } from '@/features/wishlist/hooks/useToggleFavorite';
+import { CloudOff, Heart, PackageX, ShoppingBasket } from '@/lib/icons';
 import { formatLocale } from '@/lib/money';
 
 /**

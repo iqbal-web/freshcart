@@ -82,7 +82,7 @@ gantt
 
 - [ ] **FC-40** VoiceOver + TalkBack pass on every screen; fix findings
 - [ ] **FC-41** Dynamic Type 200% pass; Bangla length pass
-- [ ] **FC-42** Performance: Flashlight scroll test, start-time trace, bundle budget in CI
+- [ ] **FC-42** Performance: Flashlight scroll test, start-time trace, bundle budget in CI — bundle check in CI done and the bundle cut from 12 to 9.4 MB (ADR-057); Flashlight and the start-time trace need a device
 - [x] **FC-43** Motion polish (badge bump, stepper, timeline) with reduce-motion support
 - [ ] **FC-44** Maestro `sign-in.yaml`, `reorder.yaml` — flows written and run by `mobile-e2e.yml` with checkout (ADR-054); tick once a run on GitHub is green
 - [ ] **FC-45** EAS Build profiles, Android APK release, iOS TestFlight or Expo Go link

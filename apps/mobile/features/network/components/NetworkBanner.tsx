@@ -1,8 +1,9 @@
 import { Banner } from '@freshcart/ui';
-import { CloudOff, RefreshCw } from 'lucide-react-native';
 import { View } from 'react-native';
 
 import { useNetworkBanner } from '../useNetworkStatus';
+
+import { CloudOff, RefreshCw } from '@/lib/icons';
 
 /**
  * Offline / syncing strip at the top of a screen's content (docs/05 Banner, US-15).

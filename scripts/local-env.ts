@@ -27,13 +27,18 @@ export function parseStatus(output: string): Record<string, string> {
   return values;
 }
 
-/** The first non-internal IPv4 address, or null without a network. */
+/** Adapters for VMs and containers (Hyper-V, WSL, Docker, VirtualBox), which a phone cannot reach. */
+const VIRTUAL = /vEthernet|WSL|docker|br-|veth|virbr|VirtualBox|VMware|utun|tailscale/i;
+
+/** The computer's address on the local network, preferring real adapters; null without one. */
 function lanAddress(): string | null {
-  for (const addresses of Object.values(networkInterfaces())) {
-    const found = addresses?.find((a) => a.family === 'IPv4' && !a.internal);
-    if (found) return found.address;
-  }
-  return null;
+  const candidates = Object.entries(networkInterfaces()).flatMap(([name, addresses]) =>
+    (addresses ?? [])
+      .filter((a) => a.family === 'IPv4' && !a.internal)
+      .map((a) => ({ name, address: a.address })),
+  );
+  const real = candidates.find((c) => !VIRTUAL.test(c.name));
+  return (real ?? candidates[0])?.address ?? null;
 }
 
 export function envFiles(status: Record<string, string>, phoneHost: string) {

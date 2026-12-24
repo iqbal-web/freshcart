@@ -11,6 +11,7 @@ Every pull request is linted, type-checked and tested in under 10 minutes. `main
 | `functions.yml` | PR or push to `Upstream` touching `supabase/functions/**` or `packages/types/**` | Deno 2 → `deno lint` → `deno check` → `deno test`, for `place-order`, `stripe-webhook` and `notify` |
 | `admin-e2e.yml` | PR or push to `Upstream` touching `apps/admin/**`, `packages/**` or `supabase/**`; by hand | local Supabase (seed, Mailpit) → `next build` with its URL and anon key → Playwright (Chromium) → upload report and traces on failure (ADR-049) |
 | `mobile-e2e.yml` | push to `Upstream` touching the app, packages or `supabase/`; PR label `e2e`; by hand | local Supabase (seed, Mailpit, Edge Functions) → `expo prebuild` + Gradle release APK (`EXPO_PUBLIC_APP_ENV=e2e`) → emulator (API 34) → Maestro (checkout, reorder, sign-in, ADR-054) → upload report and screenshots (ADR-042) |
+| `bundle.yml` | PR or push to `Upstream` touching the app, `packages/**` or the lockfile | `expo export --platform android` → `pnpm bundle:check`: fails over `apps/mobile/bundle-budget.json`'s ceiling, reports the distance to docs/10's goal in the job summary (ADR-057) |
 | `lighthouse.yml` | Vercel preview deployed | Lighthouse CI against preview URL, budgets enforced |
 | `release.yml` | tag `v*` | EAS Build Android + iOS (`production`) → GitHub Release with APK → EAS Update `production` |
 

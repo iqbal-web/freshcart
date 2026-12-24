@@ -1,7 +1,8 @@
 import { IconButton } from '@freshcart/ui';
 import { Stack, useRouter } from 'expo-router';
-import { X } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
+
+import { X } from '@/lib/icons';
 
 /**
  * Auth screens: a plain stack with no tab bar (US-A1). Welcome has no header; the others get a

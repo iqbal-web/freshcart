@@ -1,7 +1,6 @@
 import { Chip, EmptyState, SearchField, sizes, spacing, useThemeColors } from '@freshcart/ui';
 import { FlashList } from '@shopify/flash-list';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { CloudOff, Search, SearchX, X } from 'lucide-react-native';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
@@ -20,6 +19,7 @@ import { CardSkeleton } from './CardSkeleton';
 import { CatalogCard } from './CatalogCard';
 
 import { NetworkBanner } from '@/features/network/components/NetworkBanner';
+import { CloudOff, Search, SearchX, X } from '@/lib/icons';
 
 /** US-02: the query runs once typing has paused this long. */
 export const SEARCH_DEBOUNCE_MS = 200;

@@ -3,7 +3,6 @@ import { SignUpForm, type SignUpFormInput } from '@freshcart/types';
 import { Button, Checkbox, TextField } from '@freshcart/ui';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +14,7 @@ import { useAuthStore } from '../store';
 import { AuthScreen } from './AuthScreen';
 import { SocialButtons } from './SocialButtons';
 
+import { Check } from '@/lib/icons';
 import { supabase } from '@/lib/supabase';
 
 /**

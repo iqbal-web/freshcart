@@ -1,5 +1,4 @@
 import { Badge, Button, IconButton, PriceTag, QuantityStepper } from '@freshcart/ui';
-import { Heart, Minus, Plus, Trash2 } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
@@ -9,6 +8,7 @@ import { wasCents } from '../logic/wishlist';
 
 import { useCartLine } from '@/features/cart/hooks/useSetCartQty';
 import { cardLabels } from '@/features/catalog/logic/productCard';
+import { Heart, Minus, Plus, Trash2 } from '@/lib/icons';
 import { formatLocale, money } from '@/lib/money';
 
 const STEPPER_ICONS = { increase: Plus, decrease: Minus, remove: Trash2 };

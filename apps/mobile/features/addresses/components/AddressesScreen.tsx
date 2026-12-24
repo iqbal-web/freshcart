@@ -1,6 +1,5 @@
 import { Button, EmptyState, IconButton, OptionCard, Skeleton } from '@freshcart/ui';
 import { useRouter } from 'expo-router';
-import { CloudOff, MapPin, Pencil, Plus } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
@@ -10,6 +9,7 @@ import { addressSummary } from '../logic/addresses';
 import { SignInPrompt } from '@/features/auth/components/SignInPrompt';
 import { useSession } from '@/features/auth/session';
 import { TabScreen } from '@/features/navigation/components/TabScreen';
+import { CloudOff, MapPin, Pencil, Plus } from '@/lib/icons';
 
 /**
  * Saved addresses (FC-22), opened from Account. Choosing a card makes it the default, which

@@ -17,7 +17,6 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
-import { Check, LocateFixed, MapPin } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -31,6 +30,7 @@ import { fromGeocode, pinOf, START_REGION } from '../logic/addresses';
 import { validationMessage } from '@/features/auth/messages';
 import { showToast } from '@/features/feedback/toastStore';
 import { NetworkBanner } from '@/features/network/components/NetworkBanner';
+import { Check, LocateFixed, MapPin } from '@/lib/icons';
 
 /**
  * Add an address (FC-22). The map moves under a fixed pin, which is easier to aim than dragging

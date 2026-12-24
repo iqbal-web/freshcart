@@ -1,6 +1,5 @@
 import { Button, iconSize, spacing, useThemeColors } from '@freshcart/ui';
 import { useRouter } from 'expo-router';
-import { CircleCheck } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dayLabel, slotTime, storeDay } from '../logic/slots';
 
 import { useAskForPushAfterOrder } from '@/features/notifications/usePush';
+import { CircleCheck } from '@/lib/icons';
 import { formatLocale, money } from '@/lib/money';
 
 export type OrderPlacedParams = {

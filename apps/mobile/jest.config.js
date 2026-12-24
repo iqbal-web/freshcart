@@ -1,3 +1,5 @@
+const path = require('node:path');
+
 const expoPreset = require('jest-expo/jest-preset');
 
 /** @type {import('jest').Config} */
@@ -21,5 +23,7 @@ module.exports = {
   moduleNameMapper: {
     // jest-expo resolves the "react-native" export (ESM .mjs); Jest needs the CommonJS build.
     '^lucide-react-native$': require.resolve('lucide-react-native'),
+    // Icons are imported one file each (lib/icons.ts, FC-42): the same CommonJS build.
+    '^lucide-react-native/icons/(.*)$': `${path.dirname(require.resolve('lucide-react-native'))}/icons/$1.js`,
   },
 };

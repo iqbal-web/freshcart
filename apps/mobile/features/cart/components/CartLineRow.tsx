@@ -1,11 +1,11 @@
 import { QuantityStepper } from '@freshcart/ui';
-import { Minus, Plus, Trash2 } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 
 import type { CartItem } from '@freshcart/types';
 
 import { cardLabels } from '@/features/catalog/logic/productCard';
+import { Minus, Plus, Trash2 } from '@/lib/icons';
 import { money } from '@/lib/money';
 
 const STEPPER_ICONS = { increase: Plus, decrease: Minus, remove: Trash2 };

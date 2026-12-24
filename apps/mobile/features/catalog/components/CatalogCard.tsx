@@ -1,6 +1,5 @@
 import { ProductCard } from '@freshcart/ui';
 import { useRouter } from 'expo-router';
-import { Heart, Minus, Plus, Trash2 } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 
 import type { Product } from '@freshcart/types';
@@ -9,6 +8,7 @@ import { cardLabels, toCardData } from '../logic/productCard';
 
 import { useCartLine } from '@/features/cart/hooks/useSetCartQty';
 import { useFavouriteHeart } from '@/features/wishlist/hooks/useToggleFavorite';
+import { Heart, Minus, Plus, Trash2 } from '@/lib/icons';
 import { formatLocale } from '@/lib/money';
 
 const ICONS = { favourite: Heart, add: Plus, decrease: Minus, remove: Trash2 };
