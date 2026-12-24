@@ -28,6 +28,9 @@ type Props = {
 
 const isAndroid = Platform.OS === 'android';
 
+/** How far tab labels grow with the font scale (FC-41): 130%, so the longest Bangla label fits. */
+export const TAB_LABEL_MAX_SCALE = 1.3;
+
 /**
  * Bottom tab bar (docs/05 §4). iOS: icon and label, active in `brand`. Android: Material 3
  * navigation bar with a pill behind the active icon. Each tab is announced as a tab with its
@@ -84,6 +87,9 @@ export function TabBar({ items, activeKey, onPress, onLongPress, bottomInset }: 
             <Text
               className={`font-sans text-micro ${active ? 'text-brand' : 'text-ink-muted'}`}
               numberOfLines={1}
+              // Five labels share the width, so they grow only so far with the font scale, as on
+              // the platforms' own tab bars; the tab's accessible name is always the full label.
+              maxFontSizeMultiplier={TAB_LABEL_MAX_SCALE}
             >
               {label}
             </Text>

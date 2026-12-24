@@ -41,3 +41,16 @@ export const WithIcon: Story = { args: { icon: ShoppingCart } };
 export const Loading: Story = { args: { label: 'Place order', loading: true, size: 'lg' } };
 export const Disabled: Story = { args: { disabled: true } };
 export const FullWidth: Story = { args: { fullWidth: true, size: 'lg' } };
+/** Two buttons sharing a row, as on order history, with Bangla labels: they wrap, never cut off. */
+export const BanglaSideBySide: Story = {
+  render: (args) => (
+    <View className="flex-row gap-3">
+      <View className="flex-1">
+        <Button {...args} label="বিস্তারিত" variant="secondary" fullWidth />
+      </View>
+      <View className="flex-1">
+        <Button {...args} label="ফ্রি ডেলিভারির জন্য আরও যোগ করুন" fullWidth />
+      </View>
+    </View>
+  ),
+};

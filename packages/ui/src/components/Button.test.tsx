@@ -38,4 +38,11 @@ describe('Button', () => {
     await rerender(<Button label="Save" onPress={jest.fn()} icon={Icon} loading />);
     expect(screen.queryByText('icon', { includeHiddenElements: true })).not.toBeOnTheScreen();
   });
+
+  it('wraps a long label instead of cutting it off (Bangla, large text)', async () => {
+    const label = 'ফ্রি ডেলিভারির জন্য আরও $4.20 যোগ করুন';
+    await render(<Button label={label} onPress={jest.fn()} />);
+    expect(screen.getByText(label)).not.toHaveProp('numberOfLines');
+    expect(screen.getByRole('button', { name: label })).toBeOnTheScreen();
+  });
 });

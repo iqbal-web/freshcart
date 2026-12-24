@@ -81,7 +81,7 @@ gantt
 ## Phase 5 · Polish and ship (weeks 9–10)
 
 - [ ] **FC-40** VoiceOver + TalkBack pass on every screen; fix findings
-- [ ] **FC-41** Dynamic Type 200% pass; Bangla length pass
+- [ ] **FC-41** Dynamic Type 200% pass; Bangla length pass — code pass done: all 362 strings translated, 51 Bangla ones 30%+ longer; buttons and checkout steps now wrap, tab labels capped at 130% (ADR-058); the 200% pass on a device is still to do
 - [ ] **FC-42** Performance: Flashlight scroll test, start-time trace, bundle budget in CI — bundle check in CI done and the bundle cut from 12 to 9.4 MB (ADR-057); Flashlight and the start-time trace need a device
 - [x] **FC-43** Motion polish (badge bump, stepper, timeline) with reduce-motion support
 - [ ] **FC-44** Maestro `sign-in.yaml`, `reorder.yaml` — flows written and run by `mobile-e2e.yml` with checkout (ADR-054); tick once a run on GitHub is green
@@ -89,7 +89,7 @@ gantt
 - [ ] **FC-46** EAS Update channels (preview, production)
 - [ ] **FC-47** README with GIFs, architecture diagram, 3-command run — README, diagram and `pnpm local:up` done (ADR-055); tick once the GIFs are recorded on a device
 - [ ] **FC-48** 2-minute walkthrough video
-- [ ] **FC-49** Case study post on portfolio: problem, decisions, trade-offs, metrics
+- [ ] **FC-49** Case study post on portfolio: problem, decisions, trade-offs, metrics — draft in `docs/case-study.md`; tick once it is on the portfolio site
 - [ ] **FC-50** CI badges (build, tests, coverage) — badges, `codecov.yml` and whole-package coverage done (ADR-056); tick once the repo is public, `CODECOV_TOKEN` is set and the badges show on GitHub
 
 ## Portfolio deliverables
