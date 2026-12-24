@@ -1,0 +1,12 @@
+# Which flows `maestro test apps/mobile/e2e` runs, and in what order (FC-44). Only the files at
+# the top of e2e/; subflows/ holds steps the flows share. Every flow signs in as the same seeded
+# shopper and the database is not reset between them: checkout.yaml needs riya's cart empty, and
+# reorder.yaml fills it, so checkout runs first.
+flows:
+  - '*'
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - checkout
+    - reorder
+    - sign-in

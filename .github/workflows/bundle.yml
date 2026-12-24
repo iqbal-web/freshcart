@@ -1,0 +1,54 @@
+# FC-42: the Android JS bundle from `expo export` against apps/mobile/bundle-budget.json.
+# The size and the distance to docs/10's goal go in the job summary. See ADR-057.
+name: bundle
+
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
+      - 'scripts/bundle-budget.ts'
+      - '.github/workflows/bundle.yml'
+  push:
+    branches: [Upstream]
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
+      - 'scripts/bundle-budget.ts'
+      - '.github/workflows/bundle.yml'
+
+concurrency:
+  group: bundle-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  android-bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Public placeholders: the export only inlines them, and they do not change its size much.
+      EXPO_PUBLIC_APP_ENV: production
+      EXPO_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: placeholder
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Export the Android bundle
+        run: pnpm --filter mobile exec expo export --platform android --output-dir dist
+
+      - name: Check the budget
+        run: pnpm bundle:check apps/mobile/dist

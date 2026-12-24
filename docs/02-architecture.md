@@ -43,7 +43,7 @@ flowchart TB
 | Mobile | Expo (latest stable SDK), React Native, TypeScript | One codebase for iOS + Android; EAS builds Android without a Mac |
 | Navigation | Expo Router | File-based routes like Next.js; typed routes; deep links |
 | Styling | NativeWind + shared Tailwind preset | Same tokens as admin |
-| Server state | TanStack Query (+ persist to MMKV) | Cache, retries, optimistic updates, offline |
+| Server state | TanStack Query (+ persisted to AsyncStorage, MMKV later; ADR-032) | Cache, retries, optimistic updates, offline |
 | Client state | Zustand + MMKV | Small, typed, persisted |
 | Forms | React Hook Form + zod | Shared validation with Edge Functions |
 | Lists / images / motion | FlashList, expo-image, Reanimated, Gesture Handler | 60 fps and polish |
@@ -68,29 +68,41 @@ freshcart/
 │  │  ├─ (auth)/sign-up.tsx
 │  │  ├─ (auth)/verify.tsx       # 6-digit email code
 │  │  │  ├─ (tabs)/_layout.tsx   # Home, Search, Cart, Orders, Account
-│  │  │  ├─ (tabs)/index.tsx
-│  │  │  ├─ (tabs)/search.tsx
-│  │  │  ├─ (tabs)/cart.tsx
+│  │  │  ├─ (tabs)/(home)/index.tsx   # each tab is a folder with its own stack (ADR-026)
+│  │  │  ├─ (tabs)/search/index.tsx
+│  │  │  ├─ (tabs)/cart/index.tsx
 │  │  │  ├─ (tabs)/orders/index.tsx
 │  │  │  ├─ (tabs)/account/index.tsx
+│  │  │  ├─ (tabs)/account/addresses/index.tsx   # saved addresses, pushed from Account (ADR-034)
+│  │  │  ├─ (tabs)/account/wishlist/index.tsx    # wishlist, pushed from Account (ADR-044)
+│  │  │  ├─ (tabs)/account/profile/index.tsx     # edit profile, pushed from Account (ADR-045)
+│  │  │  ├─ (tabs)/account/orders/index.tsx      # order history, pushed from Account (ADR-047)
+│  │  │  ├─ addresses/new.tsx    # add with a map pin, pushed from the list or checkout
+│  │  │  ├─ addresses/[id].tsx   # edit or delete, pushed from the list (ADR-046)
 │  │  │  ├─ product/[id].tsx
 │  │  │  ├─ orders/[id].tsx      # order details
 │  │  │  ├─ orders/[id]/track.tsx
-│  │  │  ├─ wishlist.tsx
-│  │  │  └─ checkout/[step].tsx
+│  │  │  ├─ checkout.tsx         # all three steps; the step lives in the draft (ADR-035)
+│  │  │  └─ order-placed.tsx     # replaces checkout once the order is placed (ADR-037)
 │  │  ├─ features/
 │  │  │  ├─ catalog/   { components/, hooks/, logic/ }
 │  │  │  ├─ cart/      { components/, hooks/, logic/, store.ts }
-│  │  │  ├─ wishlist/
-│  │  │  ├─ checkout/  { machine.ts, steps/ }
+│  │  │  ├─ wishlist/  { components/, hooks/, logic/, mutationKeys.ts }   # ADR-044
+│  │  │  ├─ checkout/  { components/, hooks/, logic/machine.ts, draftStore.ts, steps/ }   # ADR-035
 │  │  │  ├─ orders/
-│  │  │  └─ account/
+│  │  │  ├─ account/
+│  │  │  ├─ addresses/ { components/, hooks/, logic/ }
+│  │  │  └─ settings/  { components/, languageStore.ts }   # language choice (ADR-033)
 │  │  ├─ lib/          # queryClient, offlineQueue, supabase, sentry, i18n
-│  │  ├─ locales/      # en.json, bn.json
+│  │  ├─ locales/      # en.json, bn.json (keys typed via types/i18next.d.ts)
 │  │  └─ e2e/          # Maestro flows
 │  └─ admin/
-│     ├─ app/(dashboard)/{orders,inventory,products,page.tsx}
-│     ├─ features/
+│     ├─ app/(dashboard)/{orders,inventory,products,page.tsx}  # layout.tsx: requireAdmin + sidebar shell
+│     ├─ app/sign-in/, app/no-access/   # FC-34 (ADR-048)
+│     ├─ proxy.ts      # refreshes the Supabase session cookies, redirects signed-out visitors
+│     ├─ lib/supabase/ # server, proxy and browser clients (@supabase/ssr, cookies; browser one for Realtime)
+│     ├─ lib/queryClient.ts # TanStack Query defaults; QueryProvider wraps the dashboard
+│     ├─ features/     # auth/ (requireAdmin, server actions), shell/ (sidebar nav, DashboardShell, QueryProvider), orders/ (board: logic, hooks, components) …
 │     └─ e2e/          # Playwright
 ├─ packages/
 │  ├─ ui/              # tokens + components (RN) + web counterparts

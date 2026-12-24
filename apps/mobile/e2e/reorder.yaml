@@ -1,0 +1,44 @@
+# Reorder end to end (FC-44, docs/07, US-44): Account → Order history → Details → Reorder, then
+# the cart has the order's items. The seed gives riya a delivered order 16 days ago; if
+# checkout.yaml ran first her newest order is the milk one, which reorders just the same.
+# Leaves items in riya's cart, so config.yaml runs it after checkout.yaml.
+appId: dev.freshcart.app
+name: reorder
+env:
+  EMAIL: riya@freshcart.test
+---
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+
+# --- Account → Order history (US-42)
+- tapOn: 'Account'
+- scrollUntilVisible:
+    element:
+      text: 'Order history'
+    direction: DOWN
+    timeout: 15000
+- tapOn: 'Order history'
+- extendedWaitUntil:
+    visible: 'Details'
+    timeout: 20000
+
+# --- The newest order's details, then Reorder
+- tapOn:
+    text: 'Details'
+    index: 0
+- extendedWaitUntil:
+    visible: 'Prices as paid'
+    timeout: 20000
+- tapOn: 'Reorder'
+- extendedWaitUntil:
+    visible: 'Added \d+ items? to your cart.*|Your cart already has everything from this order'
+    timeout: 20000
+
+# --- The toast's View cart: the items are in the cart
+- tapOn: 'View cart'
+- extendedWaitUntil:
+    visible: 'Subtotal \(\d+ items?\)'
+    timeout: 15000
+- assertVisible: 'Checkout · .*'

@@ -5,12 +5,58 @@
   "type": "module",
   "main": "src/index.ts",
   "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens": "./src/tokens.ts",
+    "./format": "./src/format.ts",
+    "./tailwind-preset": "./src/tailwindPreset.ts"
+  },
   "scripts": {
     "lint": "eslint . --max-warnings=0",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "jest",
+    "a11y:contrast": "tsx scripts/contrast.ts",
+    "storybook": "storybook dev -p 6006 --no-open",
+    "build-storybook": "storybook build -o storybook-static",
+    "deploy:storybook": "pnpm build-storybook && tsx scripts/deploy-storybook.ts"
   },
-  "dependencies": {},
+  "peerDependencies": {
+    "expo-image": ">=58.0.0",
+    "nativewind": "^4.2.0",
+    "react": ">=19.3.0",
+    "react-native": ">=0.88.0",
+    "tailwindcss": "^3.4.0"
+  },
   "devDependencies": {
-    "@freshcart/config": "workspace:*"
+    "@babel/core": "^7.29.19",
+    "@expo-google-fonts/figtree": "^0.4.1",
+    "@freshcart/config": "workspace:*",
+    "@storybook/addon-a11y": "~11.0.6",
+    "@storybook/react-native-web-vite": "~11.0.6",
+    "@testing-library/react-native": "^14.1.1",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.20.8",
+    "@types/react": "~19.3.4",
+    "autoprefixer": "^10.7.1",
+    "babel-jest": "^30.5.2",
+    "babel-preset-expo": "~58.0.30",
+    "expo-image": "~58.0.19",
+    "jest": "^30.5.2",
+    "jest-expo": "~58.0.16",
+    "lucide-react": "1.92.0",
+    "lucide-react-native": "^1.92.0",
+    "nativewind": "^4.2.7",
+    "postcss": "^8.5.35",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-reanimated": "4.7.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-svg": "15.16.0",
+    "react-native-web": "^0.21.4",
+    "react-native-worklets": "0.13.0",
+    "storybook": "~11.0.6",
+    "tailwindcss": "^3.4.19",
+    "vite": "~8.4.4"
   }
 }

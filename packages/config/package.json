@@ -6,9 +6,14 @@
   "exports": {
     "./tsconfig.base.json": "./tsconfig.base.json",
     "./eslint": "./eslint.config.js",
-    "./prettier": "./prettier.config.js"
+    "./prettier": "./prettier.config.js",
+    "./eslint-native": "./eslint-native.js"
   },
   "scripts": {
     "lint": "eslint . --max-warnings=0"
+  },
+  "dependencies": {
+    "eslint-plugin-react-native-a11y": "^3.5.1",
+    "eslint-plugin-testing-library": "^7.16.3"
   }
 }

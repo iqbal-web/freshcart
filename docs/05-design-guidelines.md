@@ -4,7 +4,7 @@ FreshCart looks fresh, calm and fast: white or near-black surfaces, one confiden
 
 ## 1. Tokens
 
-Tokens live in `packages/ui/src/tokens.ts` and feed the shared Tailwind preset (`packages/config/tailwind-preset.js`) used by NativeWind and the admin.
+Tokens live in `packages/ui/src/tokens.ts` and feed the shared Tailwind preset (`@freshcart/ui/tailwind-preset`, see ADR-011) used by NativeWind and the admin.
 
 ### Colour
 
@@ -20,7 +20,9 @@ Tokens live in `packages/ui/src/tokens.ts` and feed the shared Tailwind preset (
 | `brand-deep` | `#0B5A2D` | `#0B5A2D` | Headers, splash |
 | `on-brand` | `#FFFFFF` | `#08140C` | Text/icons on `brand` |
 | `accent` | `#FF5A36` | `#FF5A36` | Deal badges, cart badge, favourite heart, destructive |
-| `warning` | `#B8741A` | `#D8891F` | Low stock |
+| `on-accent` | `#122017` | `#122017` | Text on `accent` fills (cart count, deal badge); see ADR-012 |
+| `warning` | `#9B6116` | `#D8891F` | Low stock text (darkened for AA, see ADR-012) |
+| `danger` | `#B42318` | `#FF8A73` | Form error text and invalid-field borders (`accent` is too light for text; ADR-024) |
 | `offline` | `#3B2A12` / text `#FFD79A` | same | Offline banner |
 
 Rules:
@@ -64,14 +66,19 @@ Lucide (`lucide-react-native` / `lucide-react`), 24 pt in tabs, 20 pt inline, st
 | `IconButton` | `size` 36/40/44 | Requires `accessibilityLabel` (TS-enforced) |
 | `Chip` | `selected` | Category filters; `accessibilityState.selected` |
 | `QuantityStepper` | `value`, `max`, `onChange`, `compact` | Minus at 1 → remove (with Undo); announces new value |
-| `ProductCard` | `product`, `layout` grid/rail | Heart top-right, badge top-left (deal or low stock), add → stepper |
+| `ProductCard` | `product`, `layout` grid/rail | Heart top-right, badge top-left (deal or low stock), add → stepper, which grows out of the + button (`ExpandIn`) |
 | `PriceTag` | `cents`, `compareAtCents` | Strikethrough compare price, never colour alone |
 | `Badge` | `deal`, `lowStock`, `count` | Cart count on tab |
 | `ListRow` | `icon`, `title`, `meta`, `chevron`, `right` | Account menus, settings |
+| `TextField` | `label`, `error`, `hint`, `disabled`, `ref` | 16 pt text, 44 pt min height; error turns the border `danger` and is read with the field |
+| `SearchField` | `value`, `onChangeText`, `label`, `clearLabel`, `icons` | search role; leading icon, clear button once there is text; 16 pt text, 44 pt min height |
+| `Checkbox` | `label`, `checked`, `icon`, `error` | Whole row is the 44 pt target; `accessibilityRole="checkbox"` |
+| `OtpInput` | `value`, `onChange`, `onComplete`, `error` | 6 boxes over one hidden field: auto-advance, backspace, paste, one-time-code autofill |
+| `TabBar` | `items`, `activeKey`, `badge` | iOS icon + label, active in `brand`; Android adds a pill behind the active icon; count read with the tab name; badge bounces when the count goes up (static under reduce motion) |
 | `Switch` | | Native switch per platform |
 | `OptionCard` | radio/checkbox | Address, slot, payment selection; `disabled` with reason text |
 | `StepIndicator` | `steps`, `current` | Checkout; `accessibilityRole="progressbar"` |
-| `Timeline` | `steps`, `current` | Order tracking |
+| `Timeline` | `steps`, `current`, `finished`, `label`, `stateLabels`, `icon` | Order tracking: done steps filled with a check, the current one pulsing; a step finished while the screen is open fills its line and pops its check in, one step after another (static under reduce motion); a list read one step at a time with its state |
 | `ProgressBar` | `value` | Free delivery progress |
 | `Toast` | `message`, `action` | Bottom, above tab bar, 2.6 s (4 s with action) |
 | `Banner` | `offline`, `syncing`, `info` | Under the app bar, pushes content down |
@@ -110,7 +117,7 @@ Use `Platform.select` only inside `@freshcart/ui` components, never in feature s
 - Durations: 150 ms (press), 250 ms (toast, banner), 350 ms (sheet, screen).
 - Easing: standard ease-out for enter, ease-in for exit.
 - Signature moments: cart badge bump on add, stepper expand from + button, timeline step fill, push banner drop-in.
-- `useReducedMotion()` from Reanimated disables all non-essential animation.
+- `useReducedMotion()` from `@freshcart/ui` (built on `AccessibilityInfo`, ADR-016 and ADR-053) disables all non-essential animation: under reduce motion every signature moment shows its end state at once.
 
 ## 6. Content and tone
 

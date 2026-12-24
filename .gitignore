@@ -19,3 +19,10 @@ Thumbs.db
 !.vscode/extensions.json
 supabase/.temp/
 supabase/.branches/
+
+# Maestro reports and screenshots (FC-29)
+maestro-out/
+
+# Playwright reports and traces (FC-35)
+playwright-report/
+test-results/

@@ -34,7 +34,7 @@ Use these before merging a PR and at the end of each phase.
 | --- | --- | --- |
 | Android cold start (mid-range device) | < 2.5 s | Sentry app start / Flashlight |
 | Scroll 1,000-item list | ≥ 58 fps average | Flashlight |
-| JS bundle (Android, production) | < 3.5 MB | `expo export` size check in CI |
+| JS bundle (Android, production) | < 3.5 MB (goal; today 9.4 MB, CI ceiling 10 MB, ADR-057) | `expo export` Hermes bytecode, `bundle.yml` (`pnpm bundle:check`) |
 | Product image | ≤ 60 KB, WebP, sized per device | Storage transform |
 | Time to first product (warm cache) | < 300 ms | Sentry span |
 | Admin LCP | < 2.0 s | Lighthouse CI |

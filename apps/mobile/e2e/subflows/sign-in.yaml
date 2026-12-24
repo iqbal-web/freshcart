@@ -1,0 +1,40 @@
+# Shared by every flow (FC-44): a fresh app, then sign in as EMAIL with the code emailed to
+# local Supabase's Mailpit, ending on Home. Not a test on its own: config.yaml runs only the
+# flows at the top of e2e/.
+appId: dev.freshcart.app
+---
+# Notifications allowed up front, so no system prompt gets in the way (ADR-041).
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible: 'Sign in'
+    timeout: 60000
+- tapOn: 'Sign in'
+- tapOn: 'Email'
+- inputText: ${EMAIL}
+- hideKeyboard
+# The newest email to EMAIL before sending, so a code from an earlier flow is never used.
+- runScript:
+    file: ../scripts/inbox-mark.js
+    env:
+      EMAIL: ${EMAIL}
+- tapOn: 'Send code'
+- extendedWaitUntil:
+    visible: 'Check your email'
+    timeout: 20000
+- retry:
+    maxRetries: 3
+    commands:
+      - runScript:
+          file: ../scripts/otp.js
+          env:
+            EMAIL: ${EMAIL}
+            AFTER: ${output.lastMailId}
+# The sixth digit signs in; the gate then opens Home.
+- tapOn: '6-digit code'
+- inputText: ${output.otp}
+- extendedWaitUntil:
+    visible: 'Delivery in about 45 min'
+    timeout: 20000

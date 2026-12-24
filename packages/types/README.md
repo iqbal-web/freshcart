@@ -6,5 +6,11 @@ zod schemas for every boundary (API responses, Edge Function input, forms) plus 
 - TypeScript types are inferred from schemas with `z.infer`, never written twice.
 
 ```ts
-import { productSchema, type Product } from '@freshcart/types';
+import { Product, ProductFilter } from '@freshcart/types';
+
+const p: Product = Product.parse(data); // one name: the schema and its inferred type
 ```
+
+## Tests
+
+`pnpm --filter @freshcart/types test`. Factories for other tests live in `test/factories.ts` (`makeProduct({ priceCents: 199 })`); each one parses its result, so they never build data the schemas reject.

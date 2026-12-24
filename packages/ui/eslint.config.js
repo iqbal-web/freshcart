@@ -1,3 +1,3 @@
-import base from '@freshcart/config/eslint';
+import native from '@freshcart/config/eslint-native';
 
-export default base;
+export default native;

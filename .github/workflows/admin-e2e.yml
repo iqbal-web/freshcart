@@ -1,0 +1,88 @@
+# FC-35 / FC-39: the admin's Playwright flows, a production build of Next.js against local
+# Supabase and its seed. See docs/07, docs/09 and ADR-049.
+name: admin-e2e
+
+on:
+  pull_request:
+    paths:
+      - 'apps/admin/**'
+      - 'packages/**'
+      - 'supabase/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/admin-e2e.yml'
+  push:
+    branches: [Upstream]
+    paths:
+      - 'apps/admin/**'
+      - 'packages/**'
+      - 'supabase/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/admin-e2e.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: admin-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  playwright:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      SUPABASE_URL: http://127.0.0.1:54321
+      MAILPIT_URL: http://127.0.0.1:54324
+      # No Sentry auth token here; the build skips the source-map upload.
+      NEXT_PUBLIC_SENTRY_DSN: ''
+    steps:
+      - uses: actions/checkout@v4
+
+      # Version comes from the packageManager field in package.json.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Keep in step with the `supabase` devDependency in package.json (and db.yml).
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.6.0
+
+      # Migrations, seed.sql (admin@freshcart.test, riya@freshcart.test) and Auth with Mailpit.
+      # The service-role key is local Supabase's own, used only by the test helpers.
+      - name: Start local Supabase
+        run: |
+          supabase start
+          eval "$(supabase status -o env)"
+          echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=${ANON_KEY:-$PUBLISHABLE_KEY}" >> "$GITHUB_ENV"
+          echo "::add-mask::${SERVICE_ROLE_KEY:-$SECRET_KEY}"
+          echo "SUPABASE_SERVICE_ROLE_KEY=${SERVICE_ROLE_KEY:-$SECRET_KEY}" >> "$GITHUB_ENV"
+
+      # NEXT_PUBLIC_* values are read at build time, so the build comes after Supabase.
+      - name: Build the admin
+        run: pnpm --filter admin build
+
+      - name: Install Chromium
+        run: pnpm --filter admin exec playwright install --with-deps chromium
+
+      - name: Run the flows
+        run: pnpm e2e:admin
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-${{ github.run_id }}
+          path: |
+            apps/admin/playwright-report
+            apps/admin/test-results
+          if-no-files-found: ignore
+
+      - if: ${{ !cancelled() }}
+        run: supabase stop --no-backup
