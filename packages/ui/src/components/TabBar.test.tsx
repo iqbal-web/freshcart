@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Animated, Text } from 'react-native';
 
-import { TabBar, type TabBarItem } from './TabBar';
+import { TAB_LABEL_MAX_SCALE, TabBar, type TabBarItem } from './TabBar';
 
 const Icon = () => <Text>•</Text>;
 const ITEMS: TabBarItem[] = [
@@ -56,5 +56,12 @@ describe('TabBar', () => {
     await rerender(bar(2));
     expect(sequence).toHaveBeenCalledTimes(1);
     sequence.mockRestore();
+  });
+
+  it('keeps labels on one line, growing at most to the cap with the font scale', async () => {
+    await render(<TabBar items={ITEMS} activeKey="home" onPress={jest.fn()} bottomInset={0} />);
+    for (const { label } of ITEMS) {
+      expect(screen.getByText(label)).toHaveProp('maxFontSizeMultiplier', TAB_LABEL_MAX_SCALE);
+    }
   });
 });

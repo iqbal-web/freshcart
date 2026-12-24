@@ -48,8 +48,10 @@ const FOREGROUND: Record<ButtonVariant, ColorToken> = {
 };
 
 const SIZE: Record<ButtonSize, string> = {
-  md: 'h-button-md rounded-md px-4',
-  lg: 'h-button-lg rounded-lg px-5',
+  // Heights are minimums: a long label (Bangla, or text at 200%) wraps and the button grows
+  // (docs/05 §3, FC-41).
+  md: 'min-h-button-md rounded-md px-4 py-2',
+  lg: 'min-h-button-lg rounded-lg px-5 py-2',
 };
 
 /**
@@ -92,9 +94,7 @@ export function Button({
           <Icon size={iconSize.inline} color={foreground} strokeWidth={iconSize.strokeWidth} />
         ) : null}
       </View>
-      <Text className={`font-sans text-label ${LABEL[variant]}`} numberOfLines={1}>
-        {label}
-      </Text>
+      <Text className={`shrink text-center font-sans text-label ${LABEL[variant]}`}>{label}</Text>
     </Pressable>
   );
 }

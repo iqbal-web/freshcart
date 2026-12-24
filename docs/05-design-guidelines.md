@@ -46,7 +46,7 @@ Font: **Figtree** (Google Fonts, loaded with `expo-font`), fallback system sans.
 | `caption` | 13 / 18 | 400 | Units, meta, helper text |
 | `micro` | 11 / 14 | 600–700 | Tab labels, badges only |
 
-All text scales with Dynamic Type / font scale up to 200%. Layouts must wrap, never truncate prices.
+All text scales with Dynamic Type / font scale up to 200%. Layouts must wrap, never truncate prices. Button and step labels wrap and the control grows (heights are minimums). The one exception is tab labels: five share the bar's width, so they grow to 130% at most, as on the platforms' own tab bars, and each tab's accessible name is its full label (ADR-058).
 
 ### Spacing, radius, elevation
 

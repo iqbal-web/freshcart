@@ -32,7 +32,6 @@ export function StepIndicator({ steps, current, label, valueText }: Props) {
           <View key={name} className="flex-1 gap-2">
             <View className={`h-1 rounded-full ${reached ? 'bg-brand' : 'bg-line'}`} />
             <Text
-              numberOfLines={1}
               className={`font-sans text-caption ${
                 i === current ? 'text-ink' : reached ? 'text-brand' : 'text-ink-muted'
               }`}

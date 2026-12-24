@@ -24,4 +24,16 @@ describe('StepIndicator', () => {
     );
     for (const name of STEPS) expect(screen.getByText(name)).toBeOnTheScreen();
   });
+
+  it('lets a long step name wrap instead of cutting it off', async () => {
+    await render(
+      <StepIndicator
+        steps={['ঠিকানা', 'ডেলিভারির সময়', 'পেমেন্ট']}
+        current={0}
+        label="Checkout progress"
+        valueText="Step 1 of 3"
+      />,
+    );
+    expect(screen.getByText('ডেলিভারির সময়')).not.toHaveProp('numberOfLines');
+  });
 });

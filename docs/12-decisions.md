@@ -700,3 +700,14 @@ Decision:
 - **No experimental tree shaking.** Expo's `EXPO_UNSTABLE_TREE_SHAKING` with `experimentalImportSupport` would drop most of Sentry's unused code, but with this SDK the Hermes compiler fails on its output. Revisit when it is stable.
 Consequences: The 3.5 MB goal is not met. The next cuts, in order of size: Sentry (only through tree shaking, or by loading it lazily after start), zod (`zod/mini` in the app, a wide change to shared schemas), then Reanimated, which NativeWind needs. To see what grew: `expo export --platform android --no-bytecode --source-maps`, then sum each module's span in the sectioned source map by package. Cold start and scroll frame rate still need a device (Flashlight, Sentry), so FC-42 stays open.
 
+## ADR-058: Long labels wrap; tab labels capped (FC-41)
+
+Status: accepted
+Context: docs/05 says text scales to 200%, layouts wrap and buttons fit Bangla text 30% longer than English. A pass over the catalogues found every English string translated, and 51 Bangla strings 30% or more longer, short labels included: "আবার অর্ডার করুন" for "Reorder" (16 characters for 7), "প্রয়োগ করুন" for "Apply", "ফিরিয়ে আনুন" for "Undo". `Button`, `StepIndicator` and `TabBar` set `numberOfLines={1}`, so a long label in a half-width button (Details and Reorder share a row on order history), or any label at a large font scale, was cut off with an ellipsis: lost text, against WCAG 1.4.4.
+Decision:
+- **Buttons wrap.** The label wraps and is centred; the button's height token is now a minimum (`min-h-button-md`, `min-h-button-lg`, with `py-2`), so it grows. At the default font scale nothing changes: one line still fits the minimum height.
+- **Checkout step names wrap** under their bars.
+- **Tab labels stay on one line and grow to 130% at most** (`maxFontSizeMultiplier`, `TAB_LABEL_MAX_SCALE`). Five labels share the bar's width, wrapping would break its height, and the platforms' own tab bars do not scale their labels with Dynamic Type either. Each tab's accessible name is its full label, so screen readers are unaffected.
+- **Tests** check that button and step labels are not limited to one line and that tab labels carry the cap; a Storybook story shows two Bangla buttons sharing a row.
+Consequences: Tall buttons are possible at large font scales; screens already scroll. Whether "অ্যাকাউন্ট" fits its tab at 130% on a small phone, and the whole 200% pass (docs/10), still need a device, so FC-41 stays open.
+
