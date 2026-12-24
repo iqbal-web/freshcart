@@ -44,4 +44,19 @@ describe('ProductCartControls', () => {
     );
     expect(screen.getByRole('button', { name: 'Out of stock' })).toBeDisabled();
   });
+
+  it('grows the stepper in after Add to cart, but not when it opens already in the cart', async () => {
+    const h = handlers();
+    const { rerender } = await render(
+      <ProductCartControls product={avocado} quantity={0} {...h} />,
+    );
+    await rerender(<ProductCartControls product={avocado} quantity={1} {...h} />);
+    expect(screen.getByTestId('expand-in-playing')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'View cart' })).toBeOnTheScreen();
+  });
+
+  it('shows the stepper as is when the screen opens with the product in the cart', async () => {
+    await render(<ProductCartControls product={avocado} quantity={2} {...handlers()} />);
+    expect(screen.queryByTestId('expand-in-playing')).toBeNull();
+  });
 });

@@ -72,25 +72,25 @@ gantt
 - [x] **FC-32** Account: profile, counts, menus, notifications toggle, language switch, help, sign out — 3 PRs (ADR-045, ADR-046): hub with counts and menus, edit profile with `profiles.locale`, address edit and delete (`update_address` / `delete_address`, archiving addresses orders used)
 - [x] **FC-33** Back button rules for stacks opened from Account — ADR-047: Orders pushed inside Account, back label in the app language
 - [x] **FC-34** Admin auth (role check) and layout with sidebar — 2 PRs (ADR-048): sign in by emailed code with `requireAdmin`, then the `(dashboard)` layout with a sidebar (Overview, Orders, Inventory, Products; current page marked, skip link, signed-in email and Sign out) and placeholder pages for FC-35 to FC-38
-- [ ] **FC-35** Admin orders kanban with Realtime and status moves — 3 PRs (ADR-049): `order_board` / `move_order` RPCs (0018) and api (done), board with move buttons and Realtime (done), drag and drop and Playwright flow
-- [ ] **FC-36** Admin inventory table (TanStack Table) with inline stock edit
-- [ ] **FC-37** Admin product CRUD with image upload to Storage
-- [ ] **FC-38** Admin sales chart (orders and revenue by hour, today)
-- [ ] **FC-39** Playwright flows green in CI
+- [x] **FC-35** Admin orders kanban with Realtime and status moves — 3 PRs (ADR-049): `order_board` / `move_order` RPCs (0018) and api, board with move buttons and Realtime, drag and drop with the `orders-board.spec.ts` Playwright flow and `admin-e2e.yml`
+- [x] **FC-36** Admin inventory table (TanStack Table) with inline stock edit (ADR-050): `fetchInventory` / `setStock` (never below reserved), TanStack Table v9 with sorting, search and pages, inline stock cell, `inventory.spec.ts`
+- [x] **FC-37** Admin product CRUD with image upload to Storage (ADR-051): migration 0019 (`product-images` bucket and policies, `create_product` with its stock row), list, add and edit pages, photo upload; hidden instead of deleted. Needs `supabase db push` on the hosted project
+- [x] **FC-38** Admin sales chart (orders and revenue by hour, today) (ADR-052): migration 0020 `sales_by_hour()`, Overview with three stat tiles against yesterday by this hour, revenue and orders charts (Recharts), table view. Needs `supabase db push` on the hosted project
+- [ ] **FC-39** Playwright flows green in CI — `admin-e2e.yml` and `orders-board.spec.ts` written (FC-35); `inventory.spec.ts` (FC-36) written; tick once both are green on GitHub
 
 ## Phase 5 · Polish and ship (weeks 9–10)
 
 - [ ] **FC-40** VoiceOver + TalkBack pass on every screen; fix findings
 - [ ] **FC-41** Dynamic Type 200% pass; Bangla length pass
 - [ ] **FC-42** Performance: Flashlight scroll test, start-time trace, bundle budget in CI
-- [ ] **FC-43** Motion polish (badge bump, stepper, timeline) with reduce-motion support
-- [ ] **FC-44** Maestro `sign-in.yaml`, `reorder.yaml`
+- [x] **FC-43** Motion polish (badge bump, stepper, timeline) with reduce-motion support
+- [ ] **FC-44** Maestro `sign-in.yaml`, `reorder.yaml` — flows written and run by `mobile-e2e.yml` with checkout (ADR-054); tick once a run on GitHub is green
 - [ ] **FC-45** EAS Build profiles, Android APK release, iOS TestFlight or Expo Go link
 - [ ] **FC-46** EAS Update channels (preview, production)
-- [ ] **FC-47** README with GIFs, architecture diagram, 3-command run
+- [ ] **FC-47** README with GIFs, architecture diagram, 3-command run — README, diagram and `pnpm local:up` done (ADR-055); tick once the GIFs are recorded on a device
 - [ ] **FC-48** 2-minute walkthrough video
 - [ ] **FC-49** Case study post on portfolio: problem, decisions, trade-offs, metrics
-- [ ] **FC-50** CI badges (build, tests, coverage)
+- [ ] **FC-50** CI badges (build, tests, coverage) — badges, `codecov.yml` and whole-package coverage done (ADR-056); tick once the repo is public, `CODECOV_TOKEN` is set and the badges show on GitHub
 
 ## Portfolio deliverables
 

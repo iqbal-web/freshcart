@@ -528,3 +528,16 @@ Admin orders board (FC-35, US-60, ADR-049). Both functions raise `not_admin` (42
 - `move_order(p_order, p_from, p_to)`: one step forward only (`paid → picking → out_for_delivery → delivered`, else `invalid_transition`, 22023). Updates the order only while it is still at `p_from`, then inserts its `order_events` row in the same transaction, so the shopper's timeline and push (0013) follow every move. An order that has left `p_from` raises `stale_status` (40001); an unknown one `order_not_found` (P0002). The `orders_apply_status` trigger still applies the stock effects of `delivered`.
 
 Both functions lock the caller's profile row like 0008. Security invoker; `authenticated` only. `fetchAddresses` leaves archived rows out; order details and tracking still read them through `orders.address_id`.
+
+## Migration `0019_product_admin.sql`
+
+Products from the admin (FC-37, ADR-051).
+
+- Storage bucket `product-images`: public (photos load by public URL), at most 2 MB, `image/jpeg`, `image/png` or `image/webp`. Policies on `storage.objects` let only admins read the bucket's listing, upload, replace and remove objects in it.
+- `create_product(p_category, p_name, p_unit, p_price_cents, p_compare_at_cents?, p_description?, p_is_active? = true) returns uuid`: admin only (`not_admin`, 42501), security invoker. Inserts the product, trimmed, with an empty description as null and a slug from `private.product_slug(name)` ("Organic Bananas!" → `organic-bananas`, then `-2`, `-3` when taken), and its `inventory` row at 0, in one transaction. Raises `category_not_found` (P0002) and `invalid_product` (22023, blank name or unit); price checks are the table's (23514).
+- Editing is a plain `update` on `products` under "admin update products" (0004); the slug never changes. Products are hidden (`is_active = false`), not deleted: `order_items` and `cart_items` reference them without cascade, and `place_order` already refuses hidden products.
+
+## Migration `0020_sales_by_hour.sql`
+
+Admin Overview (FC-38, US-62, ADR-052). `sales_by_hour() returns jsonb`: admin only (`not_admin`, 42501), security invoker, `authenticated` only. `{ day: 'YYYY-MM-DD', currentHour, hours: [{ hour, orders, revenueCents, ordersYesterday, revenueCentsYesterday }] }` with all 24 hours of the store's day (`store_time_zone()`), quiet ones as zeros. An order counts in the store-clock hour it was placed (`created_at`) once it is paid and not cancelled: every status but `pending_payment` and `cancelled` (cash orders are paid when placed). Revenue is `total_cents`.
+

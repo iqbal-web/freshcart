@@ -128,6 +128,74 @@ describe('OrderBoard', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  describe('dragging', () => {
+    function fakeTransfer() {
+      return { setData: jest.fn(), effectAllowed: 'none', dropEffect: 'none' };
+    }
+
+    function card(number: string) {
+      return screen.getByRole('article', { name: number });
+    }
+
+    it('lets only cards with a next step be picked up', () => {
+      showBoard();
+      expect(card('FC-1001')).toHaveAttribute('draggable', 'true');
+      expect(card('FC-1003')).toHaveAttribute('draggable', 'false');
+    });
+
+    it('marks the next column and moves the card when dropped there', async () => {
+      mockRpc.mockImplementation((fn) =>
+        Promise.resolve(
+          fn === 'move_order'
+            ? { data: null, error: null }
+            : { data: [{ ...paid, status: 'picking' }, picking, delivered], error: null },
+        ),
+      );
+      showBoard();
+      const transfer = fakeTransfer();
+
+      fireEvent.dragStart(card('FC-1001'), { dataTransfer: transfer });
+
+      expect(transfer.setData).toHaveBeenCalledWith('application/x-freshcart-order', paid.id);
+      expect(within(column('Picking')).getByText('Drop to move FC-1001 to Picking')).toBeVisible();
+      expect(screen.getAllByText(/^Drop to move/)).toHaveLength(1);
+      // A cancelled dragover is how a column says it takes the drop.
+      expect(fireEvent.dragOver(column('Picking'), { dataTransfer: transfer })).toBe(false);
+      fireEvent.drop(column('Picking'), { dataTransfer: transfer });
+
+      expect(
+        await within(column('Picking')).findByRole('article', { name: 'FC-1001' }),
+      ).toHaveFocus();
+      expect(screen.queryByText(/^Drop to move/)).not.toBeInTheDocument();
+      expect(mockRpc).toHaveBeenCalledWith('move_order', {
+        p_order: paid.id,
+        p_from: 'paid',
+        p_to: 'picking',
+      });
+      expect(await screen.findByText('FC-1001 moved to Picking.')).toBeInTheDocument();
+    });
+
+    it('refuses a drop on any other column', () => {
+      showBoard();
+      const transfer = fakeTransfer();
+
+      fireEvent.dragStart(card('FC-1001'), { dataTransfer: transfer });
+
+      expect(fireEvent.dragOver(column('Out for delivery'), { dataTransfer: transfer })).toBe(true);
+      expect(fireEvent.dragOver(column('Paid'), { dataTransfer: transfer })).toBe(true);
+      fireEvent.drop(column('Out for delivery'), { dataTransfer: transfer });
+      expect(mockRpc).not.toHaveBeenCalledWith('move_order', expect.anything());
+      expect(within(column('Paid')).getByRole('article', { name: 'FC-1001' })).toBeInTheDocument();
+    });
+
+    it('clears the drop hint when the drag is called off', () => {
+      showBoard();
+      fireEvent.dragStart(card('FC-1001'), { dataTransfer: fakeTransfer() });
+      fireEvent.dragEnd(card('FC-1001'));
+      expect(screen.queryByText(/^Drop to move/)).not.toBeInTheDocument();
+    });
+  });
+
   it('refetches when Realtime reports a change, and unsubscribes on leaving', async () => {
     const fresh = makeBoardOrder({ number: 'FC-1009', status: 'paid' });
     mockRpc.mockResolvedValue({ data: [paid, fresh, picking, delivered], error: null });

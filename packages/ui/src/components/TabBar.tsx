@@ -113,18 +113,18 @@ function BouncingBadge({
     const grew = count > previous.current;
     previous.current = count;
     if (!grew || isReducedMotion) return;
-    const easing = Easing.out(Easing.quad);
+    // Up easing out, back easing in (docs/05 §5: ease-out to enter, ease-in to exit).
     Animated.sequence([
       Animated.timing(scale, {
         toValue: 1.3,
         duration: duration.press,
-        easing,
+        easing: Easing.out(Easing.quad),
         useNativeDriver: true,
       }),
       Animated.timing(scale, {
         toValue: 1,
         duration: duration.press,
-        easing,
+        easing: Easing.in(Easing.quad),
         useNativeDriver: true,
       }),
     ]).start();

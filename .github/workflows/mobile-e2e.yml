@@ -1,4 +1,5 @@
-# FC-29: the Maestro checkout flow on an Android emulator, against local Supabase and its seed.
+# FC-29, FC-44: the Maestro flows (checkout, reorder, sign-in) on an Android emulator, against
+# local Supabase and its seed.
 # A release APK is built here with Gradle (no EAS project yet). See docs/09 and ADR-042.
 name: mobile-e2e
 

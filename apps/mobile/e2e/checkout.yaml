@@ -3,41 +3,16 @@
 # on tracking. Runs against local Supabase and its seed: riya@freshcart.test has a default
 # address and has not used FRESH10. Card payment (4242) is a later flow.
 appId: dev.freshcart.app
+name: checkout
 env:
   EMAIL: riya@freshcart.test
   PRODUCT: Organic Whole milk
 ---
-# Notifications allowed up front, so Order placed shows no system prompt (ADR-041).
-- launchApp:
-    clearState: true
-    permissions:
-      all: allow
-
-# --- Sign in with the emailed code (US-A3)
-- extendedWaitUntil:
-    visible: 'Sign in'
-    timeout: 60000
-- tapOn: 'Sign in'
-- tapOn: 'Email'
-- inputText: ${EMAIL}
-- hideKeyboard
-- tapOn: 'Send code'
-- extendedWaitUntil:
-    visible: 'Check your email'
-    timeout: 20000
-- retry:
-    maxRetries: 3
-    commands:
-      - runScript:
-          file: scripts/otp.js
-          env:
-            EMAIL: ${EMAIL}
-# The sixth digit signs in; the gate then opens Home.
-- tapOn: '6-digit code'
-- inputText: ${output.otp}
-- extendedWaitUntil:
-    visible: 'Search'
-    timeout: 20000
+# --- Sign in with the emailed code (US-A3), shared with the other flows (FC-44)
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
 
 # --- Find milk and add 12 (12 × $1.79 = $21.48, over FRESH10's $20 minimum)
 - tapOn: 'Search'

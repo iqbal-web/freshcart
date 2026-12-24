@@ -8,6 +8,7 @@ import { duration } from '../tokens';
 
 import { Badge } from './Badge';
 import { type IconProps } from './Button';
+import { ExpandIn, useJustAdded } from './ExpandIn';
 import { IconButton } from './IconButton';
 import { pressFeedback } from './pressFeedback';
 import { PriceTag } from './PriceTag';
@@ -76,6 +77,8 @@ function ProductCardComponent({
   const palette = useThemeColors();
   const { pressedClassName, ...feedback } = pressFeedback(palette.line);
   const isSoldOut = product.stockQty <= 0;
+  // The stepper grows out of the + button only on a real add, not when a cell is reused.
+  const justAdded = useJustAdded(product.id, quantity);
   const { compareAtCents } = product;
   const dealCompareAt =
     compareAtCents !== null && compareAtCents > product.priceCents ? compareAtCents : null;
@@ -145,14 +148,16 @@ function ProductCardComponent({
         {isSoldOut ? (
           <Text className="flex-1 font-sans text-caption text-ink-muted">{labels.outOfStock}</Text>
         ) : quantity > 0 ? (
-          <QuantityStepper
-            value={quantity}
-            max={product.stockQty}
-            onChange={onChangeQuantity}
-            icons={{ increase: icons.add, decrease: icons.decrease, remove: icons.remove }}
-            labels={labels.stepper}
-            compact
-          />
+          <ExpandIn play={justAdded}>
+            <QuantityStepper
+              value={quantity}
+              max={product.stockQty}
+              onChange={onChangeQuantity}
+              icons={{ increase: icons.add, decrease: icons.decrease, remove: icons.remove }}
+              labels={labels.stepper}
+              compact
+            />
+          </ExpandIn>
         ) : (
           <IconButton
             icon={icons.add}

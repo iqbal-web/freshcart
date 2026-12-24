@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, Text } from 'react-native';
+import { AccessibilityInfo, Animated, Text } from 'react-native';
+
+import { duration } from '../tokens';
 
 import { Timeline } from './Timeline';
 
@@ -52,6 +54,61 @@ describe('Timeline', () => {
     await renderTimeline(4, true);
     expect(screen.getAllByTestId('timeline-dot-done')).toHaveLength(5);
     expect(screen.getByLabelText('Delivered, done, Enjoy your groceries')).toBeOnTheScreen();
+  });
+
+  it('fills in the steps done while it is open, one after another', async () => {
+    const timing = jest.spyOn(Animated, 'timing');
+    const fills = () => timing.mock.calls.filter(([, c]) => c.duration === duration.screen);
+    const pops = () => timing.mock.calls.filter(([, c]) => c.duration === duration.base);
+    const delay = jest.spyOn(Animated, 'delay');
+    const timeline = (current: number) => (
+      <Timeline
+        steps={STEPS}
+        current={current}
+        label="Order progress"
+        stateLabels={STATES}
+        icon={Check}
+      />
+    );
+
+    const { rerender } = await render(timeline(1));
+    expect(screen.queryByTestId('timeline-line-filling')).toBeNull();
+    expect(fills()).toHaveLength(0);
+
+    await rerender(timeline(3));
+    // Steps 1 and 2 are newly done: their lines fill and their checks pop in, step 2 after step 1.
+    expect(screen.getAllByTestId('timeline-line-filling')).toHaveLength(2);
+    expect(fills()).toHaveLength(2);
+    expect(pops()).toHaveLength(2);
+    expect(delay.mock.calls.map(([ms]) => ms).sort((a, b) => a - b)).toEqual([
+      0,
+      0,
+      duration.screen,
+      duration.screen,
+    ]);
+    expect(
+      screen.getByLabelText('Picking your items, done, A shopper is filling your bags'),
+    ).toBeOnTheScreen();
+    jest.restoreAllMocks();
+  });
+
+  it('does not fill when going back or on first render', async () => {
+    const timing = jest.spyOn(Animated, 'timing');
+    const fills = () => timing.mock.calls.filter(([, c]) => c.duration === duration.screen);
+    const { rerender } = await renderTimeline(4, true);
+    expect(fills()).toHaveLength(0);
+    await rerender(
+      <Timeline
+        steps={STEPS}
+        current={1}
+        label="Order progress"
+        stateLabels={STATES}
+        icon={Check}
+      />,
+    );
+    expect(fills()).toHaveLength(0);
+    expect(screen.queryByTestId('timeline-line-filling')).toBeNull();
+    jest.restoreAllMocks();
   });
 
   it('keeps still under reduce motion', async () => {

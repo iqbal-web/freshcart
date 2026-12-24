@@ -72,7 +72,8 @@ describe('AddressesScreen (FC-22)', () => {
     await screen.findByLabelText('Default address');
 
     await fireEvent.press(card('Work', 2));
-    expect(card('Work', 2)).toBeChecked();
+    // The optimistic update lands once the mutation's onMutate has run, a tick after the press.
+    await waitFor(() => expect(card('Work', 2)).toBeChecked());
     expect(card('Home', 1)).not.toBeChecked();
     expect(setDefaultMock).toHaveBeenCalledWith({}, work.id);
   });

@@ -428,3 +428,155 @@ export const CheckoutDraft = z.object({
   awaitingPayment: z.boolean().default(false),
 });
 export type CheckoutDraft = z.infer<typeof CheckoutDraft>;
+
+/** The most a manager can enter for one product's stock: a typo guard, well inside `int`. */
+export const MAX_STOCK = 99_999;
+
+/** A row of the admin inventory table (FC-36, US-61): a product and its stock. */
+export const InventoryItem = z.object({
+  productId: Uuid,
+  name: z.string(),
+  unit: z.string(),
+  category: z.string(),
+  priceCents: Money,
+  /** Hidden products stay in the table: their stock still counts once they are shown again. */
+  isActive: z.boolean(),
+  stockQty: z.number().int().nonnegative(),
+  /** Held by placed orders not yet delivered or cancelled; stock cannot go below it. */
+  reservedQty: z.number().int().nonnegative(),
+  updatedAt: Timestamp,
+});
+export type InventoryItem = z.infer<typeof InventoryItem>;
+
+/** A manager's stock edit: a whole number from 0 to MAX_STOCK (US-61). */
+export const StockEdit = z.object({
+  productId: Uuid,
+  stockQty: z.number().int().nonnegative().max(MAX_STOCK),
+});
+export type StockEdit = z.infer<typeof StockEdit>;
+
+/** The stock as saved, which may show reservations made since the table loaded. */
+export const StockLevel = InventoryItem.pick({
+  stockQty: true,
+  reservedQty: true,
+  updatedAt: true,
+});
+export type StockLevel = z.infer<typeof StockLevel>;
+
+/** A product as the admin lists and edits it (FC-37, ADR-051), hidden ones included. */
+export const AdminProduct = z.object({
+  id: Uuid,
+  categoryId: Uuid,
+  categoryName: z.string(),
+  name: z.string(),
+  slug: z.string(),
+  unit: z.string(),
+  priceCents: Money,
+  compareAtCents: Money.nullable(),
+  description: z.string().nullable(),
+  imageUrl: z.url().nullable(),
+  isActive: z.boolean(),
+});
+export type AdminProduct = z.infer<typeof AdminProduct>;
+
+/** What the admin saves for a product: checked again by the database. */
+export const ProductInput = z
+  .object({
+    categoryId: Uuid,
+    name: z.string().trim().min(2).max(80),
+    unit: z.string().trim().min(1).max(30),
+    priceCents: Money.max(9_999_999),
+    compareAtCents: Money.max(9_999_999).nullable(),
+    description: z.string().trim().max(1000).nullable(),
+    isActive: z.boolean(),
+  })
+  .refine((p) => p.compareAtCents === null || p.compareAtCents > p.priceCents, {
+    path: ['compareAtCents'],
+    message: 'compare_at_not_above',
+  });
+export type ProductInput = z.infer<typeof ProductInput>;
+
+/** "2.49" → 249. Up to 99,999.99, with at most two decimals; money never passes a float. */
+export function priceTextToCents(text: string): number | null {
+  const match = /^(\d{1,5})(?:\.(\d{1,2}))?$/.exec(text.trim());
+  if (!match) return null;
+  const [, whole = '0', fraction = ''] = match;
+  return Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
+}
+
+const PriceText = z.string().transform((text, ctx) => {
+  const cents = priceTextToCents(text);
+  if (cents === null) {
+    ctx.addIssue({ code: 'custom', message: text.trim() === '' ? 'required' : 'price_format' });
+    return z.NEVER;
+  }
+  return cents;
+});
+
+/**
+ * The product form as typed (strings and a checkbox) → `ProductInput`. Messages are codes the
+ * admin turns into words: required, too_short, too_long, price_format, compare_at_not_above.
+ */
+export const ProductForm = z
+  .object({
+    categoryId: z.string().min(1, 'required').pipe(Uuid),
+    name: z
+      .string()
+      .trim()
+      .min(1, { message: 'required', abort: true })
+      .min(2, 'too_short')
+      .max(80, 'too_long'),
+    unit: z.string().trim().min(1, 'required').max(30, 'too_long'),
+    price: PriceText,
+    compareAt: z.string(),
+    description: z.string().trim().max(1000, 'too_long'),
+    isActive: z.boolean(),
+  })
+  .transform((form, ctx): ProductInput => {
+    let compareAtCents: number | null = null;
+    if (form.compareAt.trim() !== '') {
+      compareAtCents = priceTextToCents(form.compareAt);
+      if (compareAtCents === null) {
+        ctx.addIssue({ code: 'custom', path: ['compareAt'], message: 'price_format' });
+        return z.NEVER;
+      }
+      if (compareAtCents <= form.price) {
+        ctx.addIssue({ code: 'custom', path: ['compareAt'], message: 'compare_at_not_above' });
+        return z.NEVER;
+      }
+    }
+    return {
+      categoryId: form.categoryId,
+      name: form.name,
+      unit: form.unit,
+      priceCents: form.price,
+      compareAtCents,
+      description: form.description === '' ? null : form.description,
+      isActive: form.isActive,
+    };
+  });
+export type ProductFormValues = z.input<typeof ProductForm>;
+
+/** Product photos (bucket `product-images`, migration 0019): the types and size it accepts. */
+export const PRODUCT_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export const PRODUCT_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+
+/** One hour of the store's day on the admin Overview (FC-38, US-62, migration 0020). */
+export const HourSales = z.object({
+  hour: z.number().int().min(0).max(23),
+  orders: z.number().int().nonnegative(),
+  revenueCents: Money,
+  ordersYesterday: z.number().int().nonnegative(),
+  revenueCentsYesterday: Money,
+});
+export type HourSales = z.infer<typeof HourSales>;
+
+/** Today's sales by hour on the store clock, with yesterday's beside them. */
+export const SalesByHour = z.object({
+  /** The store's date, e.g. "2026-12-24". */
+  day: z.iso.date(),
+  /** The hour it is now on the store clock; later hours have no sales yet. */
+  currentHour: z.number().int().min(0).max(23),
+  hours: z.array(HourSales).length(24),
+});
+export type SalesByHour = z.infer<typeof SalesByHour>;

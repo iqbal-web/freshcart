@@ -4,7 +4,15 @@
  * @type {import('jest').Config}
  */
 const config = {
-  collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/**/*.test.{ts,tsx}', '!src/index.ts'],
+  // The first test in a file also loads the component; with coverage and every package's tests
+  // running at once, as in CI, that can pass 5 s (FC-50).
+  testTimeout: 15000,
+  collectCoverageFrom: [
+    'src/**/*.{ts,tsx}',
+    '!src/**/*.test.{ts,tsx}',
+    '!src/**/*.stories.tsx',
+    '!src/index.ts',
+  ],
   projects: [
     {
       displayName: 'logic',

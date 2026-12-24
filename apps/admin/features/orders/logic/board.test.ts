@@ -1,6 +1,7 @@
 import { makeBoardOrder } from '../testing/factories';
 
 import {
+  canDrop,
   formatSlot,
   groupByStatus,
   itemCountLabel,
@@ -37,6 +38,17 @@ describe('withMove', () => {
     expect(withMove([card], { orderId: card.id, from: 'paid', to: 'picking' }, 'T')).toEqual([
       card,
     ]);
+  });
+});
+
+describe('canDrop', () => {
+  it('takes a card only into the next column', () => {
+    expect(canDrop('paid', 'picking')).toBe(true);
+    expect(canDrop('out_for_delivery', 'delivered')).toBe(true);
+    expect(canDrop('paid', 'paid')).toBe(false);
+    expect(canDrop('paid', 'out_for_delivery')).toBe(false);
+    expect(canDrop('picking', 'paid')).toBe(false);
+    expect(canDrop('delivered', 'delivered')).toBe(false);
   });
 });
 

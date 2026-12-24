@@ -9,8 +9,8 @@ Every pull request is linted, type-checked and tested in under 10 minutes. `main
 | `ci.yml` | PR, push to `Upstream` | install (pnpm cache) → format check → `turbo run lint typecheck` → `turbo run test --coverage` (`--affected` on PRs) → coverage upload |
 | `db.yml` | PR or push to `Upstream` touching `supabase/**` | `supabase start` (applies migrations and seed) → `supabase test db` |
 | `functions.yml` | PR or push to `Upstream` touching `supabase/functions/**` or `packages/types/**` | Deno 2 → `deno lint` → `deno check` → `deno test`, for `place-order`, `stripe-webhook` and `notify` |
-| `admin-e2e.yml` | PR touching `apps/admin/**` or `packages/**` | build admin → local Supabase → Playwright → upload trace on failure |
-| `mobile-e2e.yml` | push to `Upstream` touching the app, packages or `supabase/`; PR label `e2e`; by hand | local Supabase (seed, Mailpit, Edge Functions) → `expo prebuild` + Gradle release APK (`EXPO_PUBLIC_APP_ENV=e2e`) → emulator (API 34) → Maestro → upload report and screenshots (ADR-042) |
+| `admin-e2e.yml` | PR or push to `Upstream` touching `apps/admin/**`, `packages/**` or `supabase/**`; by hand | local Supabase (seed, Mailpit) → `next build` with its URL and anon key → Playwright (Chromium) → upload report and traces on failure (ADR-049) |
+| `mobile-e2e.yml` | push to `Upstream` touching the app, packages or `supabase/`; PR label `e2e`; by hand | local Supabase (seed, Mailpit, Edge Functions) → `expo prebuild` + Gradle release APK (`EXPO_PUBLIC_APP_ENV=e2e`) → emulator (API 34) → Maestro (checkout, reorder, sign-in, ADR-054) → upload report and screenshots (ADR-042) |
 | `lighthouse.yml` | Vercel preview deployed | Lighthouse CI against preview URL, budgets enforced |
 | `release.yml` | tag `v*` | EAS Build Android + iOS (`production`) → GitHub Release with APK → EAS Update `production` |
 
@@ -23,6 +23,8 @@ The real file is `.github/workflows/ci.yml` (FC-03, ADR-021). In short:
 - Turbo's local cache (`.turbo/cache`) is kept between runs with `actions/cache`. No remote cache.
 - Steps: `pnpm format:check` → `turbo run lint typecheck` → `turbo run test -- --coverage` → Codecov upload (non-blocking; needs the `CODECOV_TOKEN` secret).
 - On pull requests the turbo runs add `--affected`, so only changed packages and their dependents are checked.
+- Coverage counts every source file in each package, tested or not (`collectCoverageFrom`). `codecov.yml` makes Codecov's checks report only, and the README's coverage badge reads `Upstream` (ADR-056).
+- The README shows a badge per workflow (`ci`, `db`, `functions`, `admin-e2e`, `mobile-e2e`), each for its latest run on `Upstream`.
 
 ## EAS
 

@@ -1,0 +1,23 @@
+# Codecov (FC-50): the coverage badge and the report on each PR. Uploaded by ci.yml.
+# Coverage never fails a build here: the checks report only (docs/07 sets the 80% goal for logic).
+coverage:
+  status:
+    project:
+      default:
+        target: auto
+        threshold: 1%
+        informational: true
+    patch:
+      default:
+        informational: true
+
+comment:
+  layout: 'condensed_header, diff, flags'
+  require_changes: true
+
+ignore:
+  - '**/*.stories.tsx'
+  - '**/testing/**'
+  - '**/e2e/**'
+  - 'supabase/**'
+  - 'scripts/**'

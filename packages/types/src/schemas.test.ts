@@ -13,6 +13,13 @@ import {
   BoardMove,
   BoardOrder,
   BoardStatus,
+  AdminProduct,
+  InventoryItem,
+  ProductForm,
+  ProductInput,
+  priceTextToCents,
+  MAX_STOCK,
+  StockEdit,
   nextBoardStatus,
   AddressForm,
   AddressInput,
@@ -357,5 +364,111 @@ describe('board moves', () => {
     expect(BoardMove.safeParse({ orderId, from: 'delivered', to: 'delivered' }).success).toBe(
       false,
     );
+  });
+});
+
+describe('inventory', () => {
+  const productId = '99999999-0000-4000-8000-000000000001';
+
+  it('accepts a row as the admin reads it', () => {
+    const row = {
+      productId,
+      name: 'Organic whole milk',
+      unit: '1 l',
+      category: 'Dairy & eggs',
+      priceCents: 349,
+      isActive: true,
+      stockQty: 40,
+      reservedQty: 3,
+      updatedAt: '2026-12-18T08:12:30.123456+00:00',
+    };
+    expect(InventoryItem.parse(row)).toEqual(row);
+    expect(InventoryItem.safeParse({ ...row, stockQty: -1 }).success).toBe(false);
+  });
+
+  it('takes whole stock counts from 0 to the maximum', () => {
+    expect(StockEdit.safeParse({ productId, stockQty: 0 }).success).toBe(true);
+    expect(StockEdit.safeParse({ productId, stockQty: MAX_STOCK }).success).toBe(true);
+    expect(StockEdit.safeParse({ productId, stockQty: -1 }).success).toBe(false);
+    expect(StockEdit.safeParse({ productId, stockQty: 2.5 }).success).toBe(false);
+    expect(StockEdit.safeParse({ productId, stockQty: MAX_STOCK + 1 }).success).toBe(false);
+  });
+});
+
+describe('admin products', () => {
+  const categoryId = '99999999-0000-4000-8000-000000000001';
+  const form = {
+    categoryId,
+    name: '  Crunchy pears ',
+    unit: '1 kg',
+    price: '2.49',
+    compareAt: '',
+    description: '  ',
+    isActive: true,
+  };
+
+  function issues(values: Partial<typeof form>) {
+    const result = ProductForm.safeParse({ ...form, ...values });
+    return result.success
+      ? {}
+      : Object.fromEntries(result.error.issues.map((i) => [i.path.join('.'), i.message]));
+  }
+
+  it('reads typed prices as whole cents', () => {
+    expect(priceTextToCents('2.49')).toBe(249);
+    expect(priceTextToCents('2.5')).toBe(250);
+    expect(priceTextToCents(' 3 ')).toBe(300);
+    expect(priceTextToCents('0.07')).toBe(7);
+    expect(priceTextToCents('2.499')).toBeNull();
+    expect(priceTextToCents('-1')).toBeNull();
+    expect(priceTextToCents('1e3')).toBeNull();
+    expect(priceTextToCents('100000')).toBeNull();
+  });
+
+  it('turns the form into what is saved', () => {
+    expect(ProductForm.parse(form)).toEqual({
+      categoryId,
+      name: 'Crunchy pears',
+      unit: '1 kg',
+      priceCents: 249,
+      compareAtCents: null,
+      description: null,
+      isActive: true,
+    });
+    expect(ProductForm.parse({ ...form, compareAt: '2.99' }).compareAtCents).toBe(299);
+  });
+
+  it('names what is wrong with each field', () => {
+    expect(issues({ name: ' ', unit: '', price: '', categoryId: '' })).toEqual({
+      name: 'required',
+      unit: 'required',
+      price: 'required',
+      categoryId: 'required',
+    });
+    expect(issues({ name: 'P' })).toEqual({ name: 'too_short' });
+    expect(issues({ price: '2,49' })).toEqual({ price: 'price_format' });
+    expect(issues({ compareAt: '2.49' })).toEqual({ compareAt: 'compare_at_not_above' });
+    expect(issues({ compareAt: 'abc' })).toEqual({ compareAt: 'price_format' });
+    expect(issues({ description: 'x'.repeat(1001) })).toEqual({ description: 'too_long' });
+  });
+
+  it('checks the saved shape again, compare-at included', () => {
+    const input = ProductForm.parse(form);
+    expect(ProductInput.safeParse({ ...input, compareAtCents: 249 }).success).toBe(false);
+    expect(
+      AdminProduct.safeParse({
+        id: categoryId,
+        categoryId,
+        categoryName: 'Fruit',
+        name: 'Pears',
+        slug: 'pears',
+        unit: '1 kg',
+        priceCents: 249,
+        compareAtCents: null,
+        description: null,
+        imageUrl: null,
+        isActive: false,
+      }).success,
+    ).toBe(true);
   });
 });

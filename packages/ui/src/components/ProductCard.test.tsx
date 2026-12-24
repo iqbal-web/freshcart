@@ -102,4 +102,24 @@ describe('ProductCard', () => {
     expect(screen.getByText('Out of stock')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Add Bananas to cart' })).not.toBeOnTheScreen();
   });
+
+  it('grows the stepper out of the plus button on an add, and only then', async () => {
+    const { props, view } = setup({ quantity: 0 });
+    const { rerender } = await view;
+    expect(screen.queryByTestId('expand-in-playing')).toBeNull();
+
+    await rerender(<ProductCard {...props} quantity={1} />);
+    expect(screen.getByTestId('expand-in-playing')).toBeOnTheScreen();
+    expect(screen.getByLabelText('1 Bananas in cart')).toBeOnTheScreen();
+  });
+
+  it('shows the stepper as is when it was already in the cart or the cell is reused', async () => {
+    const { props, view } = setup({ quantity: 2 });
+    const { rerender } = await view;
+    expect(screen.queryByTestId('expand-in-playing')).toBeNull();
+
+    await rerender(<ProductCard {...props} quantity={0} product={{ ...bananas, id: 'p2' }} />);
+    await rerender(<ProductCard {...props} quantity={1} product={{ ...bananas, id: 'p3' }} />);
+    expect(screen.queryByTestId('expand-in-playing')).toBeNull();
+  });
 });

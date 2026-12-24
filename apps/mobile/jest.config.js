@@ -3,6 +3,15 @@ const expoPreset = require('jest-expo/jest-preset');
 /** @type {import('jest').Config} */
 module.exports = {
   preset: 'jest-expo',
+  // Every source file counts toward coverage (FC-50), tested or not.
+  collectCoverageFrom: [
+    '{app,features,lib}/**/*.{ts,tsx}',
+    '!**/*.test.{ts,tsx}',
+    '!**/__mocks__/**',
+  ],
+  // Whole screens (checkout, addresses) can take over 5 s when every package's tests run at once
+  // with coverage, as in CI (FC-50).
+  testTimeout: 15000,
   // FlashList measures its parent; the setup gives it a phone-sized viewport in tests.
   setupFiles: [require.resolve('@shopify/flash-list/jestSetup'), '<rootDir>/test/setup.ts'],
   // FlashList ships ES modules; add it to the packages jest-expo already compiles.

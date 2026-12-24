@@ -1,0 +1,21 @@
+# Sign in end to end (FC-44, docs/07, US-A3): the seeded shopper asks for a code by email, types
+# it in and lands on Home, signed in (her name on Account, not the guest prompt).
+appId: dev.freshcart.app
+name: sign-in
+env:
+  EMAIL: riya@freshcart.test
+---
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+- tapOn: 'Account'
+- extendedWaitUntil:
+    visible: 'Riya Shopper'
+    timeout: 15000
+- assertNotVisible: 'Sign in to your account'
+- scrollUntilVisible:
+    element:
+      text: 'Sign out'
+    direction: DOWN
+    timeout: 15000

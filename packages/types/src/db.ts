@@ -641,6 +641,18 @@ export type Database = {
         Returns: undefined
       }
       cancel_unpaid_orders: { Args: { p_age?: unknown }; Returns: number }
+      create_product: {
+        Args: {
+          p_category: string
+          p_compare_at_cents?: number
+          p_description?: string
+          p_is_active?: boolean
+          p_name: string
+          p_price_cents: number
+          p_unit: string
+        }
+        Returns: string
+      }
       delete_address: { Args: { p_id: string }; Returns: undefined }
       ensure_delivery_slots: { Args: { p_days?: number }; Returns: number }
       move_order: {
@@ -671,6 +683,7 @@ export type Database = {
         Returns: string
       }
       reorder: { Args: { p_order: string }; Returns: Json }
+      sales_by_hour: { Args: never; Returns: Json }
       set_cart_qty: {
         Args: { p_product: string; p_qty: number }
         Returns: number

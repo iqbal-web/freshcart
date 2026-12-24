@@ -26,4 +26,11 @@ export const qk = {
   profile: () => ['profile'] as const,
   /** Admin orders board (FC-35). Under 'orders', so anything that refreshes orders refreshes it. */
   orderBoard: () => ['orders', 'board'] as const,
+  /** Admin inventory table (FC-36). */
+  inventory: () => ['inventory'] as const,
+  /** Admin Overview sales (FC-38). Under 'orders', so a new order or a move refreshes it. */
+  salesToday: () => ['orders', 'sales', 'today'] as const,
+  /** Admin products (FC-37). */
+  adminProducts: () => ['admin-products'] as const,
+  adminProduct: (id: string) => ['admin-products', id] as const,
 };

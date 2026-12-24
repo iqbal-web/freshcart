@@ -13,12 +13,22 @@ type Props = {
   /** Focus the card, after the manager moved it with the keyboard into this column. */
   focus: boolean;
   onMove: (move: BoardMove) => void;
+  /** The manager picked the card up with the pointer; the board marks where it can land. */
+  onDragStart: (card: BoardOrder) => void;
+  onDragEnd: () => void;
 };
+
+/** Marks a drag as a board card, so text fields and other pages ignore the drop. */
+export const CARD_DRAG_TYPE = 'application/x-freshcart-order';
 
 const PAY_LABEL = { cash: 'Cash', card: 'Card' } as const;
 
-/** One order on the board (US-60): who, what, when, and the step forward. */
-export function OrderCard({ card, saving, focus, onMove }: Props) {
+/**
+ * One order on the board (US-60): who, what, when, and the step forward. The card can also be
+ * dragged into the next column; the button stays as the keyboard and single-click way to move
+ * it (WCAG 2.5.7, ADR-049).
+ */
+export function OrderCard({ card, saving, focus, onMove, onDragStart, onDragEnd }: Props) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     if (focus) ref.current?.focus();
@@ -27,13 +37,24 @@ export function OrderCard({ card, saving, focus, onMove }: Props) {
   const next = nextBoardStatus(card.status);
   const label = moveLabel(card.status);
   const headingId = `order-${card.id}`;
+  const movable = next !== null && !saving;
 
   return (
+    // Dragging only adds to the "Move to …" button, the accessible way to move a card (ADR-049).
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- see above
     <article
       ref={ref}
       tabIndex={-1}
       aria-labelledby={headingId}
-      className="flex flex-col gap-2 rounded-md border border-line bg-surface p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
+      draggable={movable}
+      onDragStart={(e) => {
+        // Firefox starts a drag only when it carries data.
+        e.dataTransfer.setData(CARD_DRAG_TYPE, card.id);
+        e.dataTransfer.effectAllowed = 'move';
+        onDragStart(card);
+      }}
+      onDragEnd={onDragEnd}
+      className={`flex flex-col gap-2 rounded-md border border-line bg-surface p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand ${movable ? 'cursor-grab active:cursor-grabbing' : ''}`}
     >
       <div className="flex items-baseline justify-between gap-2">
         <h3 id={headingId} className="text-label text-ink">

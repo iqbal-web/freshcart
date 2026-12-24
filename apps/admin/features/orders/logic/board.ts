@@ -43,6 +43,11 @@ export function withMove(
   );
 }
 
+/** A dragged card can land only in the next column: moves go one step forward (ADR-049). */
+export function canDrop(from: BoardStatus, to: BoardStatus): boolean {
+  return nextBoardStatus(from) === to;
+}
+
 /** The button under a card, or null in the last column. */
 export function moveLabel(status: BoardStatus): string | null {
   const next = nextBoardStatus(status);

@@ -2,6 +2,18 @@
 
 Step-by-step bootstrapping of the monorepo. Use the latest stable versions of each tool at the time you run these; pin them in `package.json` once installed.
 
+## Quick start (existing clone, local Supabase)
+
+The steps below bootstrap the monorepo from nothing. To run a clone of it, with Docker running:
+
+```bash
+pnpm install
+pnpm local:up      # supabase start, then scripts/local-env.ts writes apps/*/.env.local
+pnpm dev:mobile    # or pnpm dev:admin
+```
+
+`local:up` points the phone at the computer's LAN address; `pnpm local:env --host 10.0.2.2` writes the Android emulator's address instead. It never overwrites an `.env.local` it did not write. Sign in as `riya@freshcart.test` (app) or `admin@freshcart.test` (dashboard) with the code from Mailpit at http://127.0.0.1:54324 (ADR-055).
+
 ## Prerequisites
 
 - Node.js LTS (20 or newer) and pnpm (`corepack enable`)

@@ -17,6 +17,7 @@ export { Button, type ButtonSize, type ButtonVariant, type IconProps } from './c
 export { Checkbox } from './components/Checkbox';
 export { Chip } from './components/Chip';
 export { EmptyState } from './components/EmptyState';
+export { ExpandIn, useJustAdded } from './components/ExpandIn';
 export { IconButton, type IconButtonSize } from './components/IconButton';
 export { ListRow } from './components/ListRow';
 export { OptionCard } from './components/OptionCard';

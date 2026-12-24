@@ -57,14 +57,16 @@ Most tests are fast unit tests on pure logic. A thin layer of component tests co
 
 ### Mobile (Maestro, `apps/mobile/e2e/`)
 
-1. `sign-in.yaml`: email OTP with the test inbox code → lands on Home.
+1. `sign-in.yaml`: riya asks for a code, types the one from Mailpit → lands on Home; Account shows her name and Sign out (ADR-054).
 2. `checkout.yaml`: sign in as the seeded `riya@freshcart.test` with the code from Mailpit → search "milk" → add 12 Organic Whole milk → cart → apply FRESH10 → checkout (default address, first free slot, cash) → tracking shows "Order confirmed" (ADR-042). Card 4242 comes in a later flow.
-3. `reorder.yaml`: Account → Order history → Details → Reorder → cart has items.
+3. `reorder.yaml`: Account → Order history → Details of the newest order → Reorder → the toast's View cart → the cart has items.
+
+All three sign in through `subflows/sign-in.yaml`. `e2e/config.yaml` runs them in the order checkout, reorder, sign-in against one seeded database, because reorder leaves items in riya's cart (ADR-054).
 
 ### Admin (Playwright, `apps/admin/e2e/`)
 
-1. `orders-board.spec.ts`: admin signs in, moves an order from Paid to Picking; shopper's events table has a new row.
-2. `inventory.spec.ts`: edits stock inline, sees validation for negative values, value persists after reload.
+1. `orders-board.spec.ts`: makes its own paid order for riya, admin signs in with the code from Mailpit, axe finds nothing on the board, the card is dragged from Paid to Picking; `order_events` has the new row and the move survives a reload (ADR-049).
+2. `inventory.spec.ts`: edits Bananas' stock inline, sees why -5 is refused, the new count is saved and persists after reload; axe finds nothing; the seeded count is put back (ADR-050).
 
 ## Test data
 
@@ -83,7 +85,7 @@ Most tests are fast unit tests on pure logic. A thin layer of component tests co
 
 | Gate | Fails the build when |
 | --- | --- |
-| `pnpm test --coverage` | Logic coverage < 80% or any test fails |
+| `pnpm test --coverage` | Any test fails. Coverage is reported to Codecov and shown in the README badge; the 80% goal for logic is not enforced yet (ADR-056) |
 | `supabase test db` | Any pgTAP test fails |
 | Playwright | Any admin flow fails |
 | Maestro (Android emulator) | Any mobile flow fails (runs on `main` and labelled PRs) |
