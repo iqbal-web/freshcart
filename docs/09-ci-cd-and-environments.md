@@ -43,8 +43,8 @@ Runtime version policy: `appVersion`. JS-only fixes ship with `eas update --chan
 ## Vercel (Storybook)
 
 - Project `freshcart-storybook`, a static deploy of `packages/ui/storybook-static`: https://freshcart-storybook.vercel.app
-- `pnpm deploy:storybook` builds and deploys to production. It deploys from a temp copy outside the repo, because Vercel blocks deploys whose git commit author is not a team member.
-- Manual for now; a CI job with a `VERCEL_TOKEN` GitHub secret can run the same command on `main`.
+- **Deploys on push.** The project is connected to the GitHub repo: a push to `Upstream` deploys to production, and other branches get preview deploys. Its build settings live in the Vercel dashboard: root directory `packages/ui`, build command `pnpm build-storybook`, output `storybook-static`.
+- **Fallback:** `pnpm deploy:storybook` builds and deploys to production from this machine. It deploys from a temp copy outside the repo, because Vercel blocks CLI deploys whose git commit author is not a team member.
 
 ## Vercel (admin)
 
