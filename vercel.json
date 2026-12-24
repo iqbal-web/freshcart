@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npx --yes pnpm@12.29.0 install --frozen-lockfile",
+  "buildCommand": "npx --yes pnpm@12.29.0 --filter @freshcart/ui build-storybook",
+  "outputDirectory": "packages/ui/storybook-static",
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- packages/ui packages/config pnpm-lock.yaml vercel.json"
+}
